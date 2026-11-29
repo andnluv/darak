@@ -11,6 +11,7 @@
  */
 
 import { addComposerButton, removeComposerButton } from './composer.js';
+import { displayScripts, protectStatus, buildPayload, restoreStatus, STATUS_RULE } from './status-protect.js';
 
 export const INPUT_LANGUAGES = Object.freeze({
     en: { label: 'English', prompt: 'English' },
@@ -417,10 +418,16 @@ export class MessageTranslator {
         const source = String(message.mes ?? '');
         if (!source.trim()) return;
         if (!redo && this.koreanFor(message)) return;
-        if (!manual && hangulRatio(source) > 0.5) return;
+        // 상태창처럼 정규식으로 그려지는 부분은 형식을 지키고, 그 안의 값만 따로 번역한다.
+        let guard = { text: source, blocks: [], values: [] };
+        try { guard = protectStatus(source, await displayScripts(ctx)); } catch (error) { console.warn('[DARAK] status protect', error); }
+        // 한국어 판정은 상태창을 뺀 본문으로 한다 (한국어 상태창 때문에 영어 응답을 건너뛰지 않게).
+        if (!manual && hangulRatio(guard.text) > 0.5) return;
         this.onStatus(`#${id} 번역 중…`);
         const controller = new AbortController(); this.controller = controller;
-        const korean = await this.request(outputPrompt(this.getSettings()) + speakers(ctx, message) + glossaryBlock(this.getGlossary(), true) + pairsBlock(previousPairs(ctx, id)), source, controller.signal);
+        const system = outputPrompt(this.getSettings()) + (guard.blocks.length ? `\n\n${STATUS_RULE}` : '') + speakers(ctx, message) + glossaryBlock(this.getGlossary(), true) + pairsBlock(previousPairs(ctx, id));
+        const raw = await this.request(system, guard.blocks.length ? buildPayload(guard) : source, controller.signal);
+        const korean = guard.blocks.length ? restoreStatus(raw, guard) : raw;
         const now = this.ctx();
         // The chat may have changed, or the message may have been edited or swiped while waiting.
         if (!this.enabled || now?.getCurrentChatId?.() !== chatId || now.chat[id] !== message || message.mes !== source) return;
