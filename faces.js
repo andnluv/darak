@@ -4,7 +4,8 @@
  *  - a small face is put in front of each dialogue span (`span.ttk-dialogue`, made by the design module);
  *  - a registered `[이름]` tag right before a dialogue is hidden (`span.ttk-ftag`) — it stays in the chat data,
  *    so the model keeps seeing and following the format.
- * Who is speaking: (1) the `[이름]` tag, (2) otherwise the nearest registered name/alias around the dialogue.
+ * Who is speaking: (1) the `[이름]` tag, (2) otherwise the nearest registered name/alias around the dialogue —
+ *  skipped for quotes inside narration and for every untagged quote in a message that uses tags (v1.7.19).
  * A face can be changed by hand (tap the face → 바꾸기); that choice is kept in message.extra.ttk_face_pick.
  * Pictures are ordinary user files (/api/files/upload), settings only hold their paths.
  */
@@ -84,6 +85,24 @@ export function buildIndex(entries, minLen = 2) {
     const uniq = keys.filter(({ k }) => owners.get(k).size === 1); // 두 인물이 같이 쓰는 이름(성 등)은 추정에서 제외
     uniq.sort((a, b) => b.k.length - a.k.length);
     return uniq;
+}
+/** v1.7.19: 문장 속 인용(「그는 “답을 가지고 다시 오라”는 말을 듣고는」, 「听完“请带着答案再来”那几句」)인지.
+ *  따옴표 안이 문장부호로 끝나지 않고, (한국어) 닫는 따옴표 바로 뒤에 띄어쓰기 없이 한글이 붙거나
+ *  (중국어 등) 여는 따옴표 바로 앞에 쌍점 없이 한자가 붙으면 인용으로 본다. 인용에는 이름 추정으로 사진을 붙이지 않는다. */
+const QUOTE_END_PUNCT = /[.!?…~。！？‥⋯—–\-]$/;
+export function isInlineQuote(quote, beforeText, afterText) {
+    const inner = String(quote || '').slice(1, -1).trim();
+    if (!inner || QUOTE_END_PUNCT.test(inner)) return false;
+    if (/^[\uAC00-\uD7A3]/.test(String(afterText || ''))) return true;
+    if (/[\u3400-\u9FFF\uF900-\uFAFF]$/.test(String(beforeText || ''))) return true;
+    return false;
+}
+/** v1.7.19: 글에 대사 바로 앞 [이름] 표기가 하나라도 있는지(등록하지 않은 이름도 센다: 그 메시지가 표기 방식을 쓴다는 뜻). */
+const TAG_ANY_RE = /[\[［【〔]\s*([^\]］】〕\n]{1,20}?)\s*[\]］】〕]\s*[:：]?\s*[“"「『]/g;
+export function hasSpeakerTag(text) {
+    if (!text) return false;
+    TAG_ANY_RE.lastIndex = 0; const hit = TAG_ANY_RE.test(String(text)); TAG_ANY_RE.lastIndex = 0;
+    return hit;
 }
 export const NPC_ID = '__npc';
 const NPC_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#9aa0a6"/><circle cx="32" cy="25" r="11" fill="#e8eaed"/><path d="M10 60c2-14 12-20 22-20s20 6 22 20z" fill="#e8eaed"/></svg>';
@@ -231,12 +250,14 @@ export class Faces {
         const npcNames = new Set([c?.name2, c?.characters?.[c?.characterId]?.name].filter(Boolean).map(norm));
         const mesId = mes ? Number(mes.getAttribute('mesid')) : NaN, msg = Number.isNaN(mesId) ? null : c?.chat?.[mesId];
         const pick = msg?.extra?.ttk_face_pick || {};
+        // v1.7.19: 먼저 모든 대사의 표기를 읽는다. 이 메시지가 [이름] 표기를 쓰고 있으면(화면 또는 원문에 하나라도) 표기 없는 따옴표에는 이름 추정을 하지 않는다.
+        const found = spans.map(span => { const r = this.around(host, span, spans); return { textBefore: r.before.toString(), textAfter: r.after.toString(), tag: this.tagBefore(r.before, tagIndex, npcNames) }; });
+        const tagged = found.some(f => f.tag) || hasSpeakerTag(host.textContent) || hasSpeakerTag(msg?.mes);
         spans.forEach((span, ord) => {
-            let id = null, tag = null;
-            const { before, after } = this.around(host, span, spans);
-            tag = this.tagBefore(before, tagIndex, npcNames);
+            let id = null;
+            const { textBefore, textAfter, tag } = found[ord];
             if (tag) id = tag.id;
-            else id = firstMention(index, after.toString()) || lastMention(index, before.toString());
+            else if (!tagged && !isInlineQuote(span.textContent, textBefore, textAfter)) id = firstMention(index, textAfter) || lastMention(index, textBefore);
             let mood = '';
             if (Object.prototype.hasOwnProperty.call(pick, ord)) { const [pid, pm] = String(pick[ord] || '').split('#'); id = pid || null; mood = pm || ''; }
             if (tag) { // hide the tag on screen; the text stays in the data
@@ -576,7 +597,7 @@ export class Faces {
     buildPanel(btn) {
         const root = el('div', 'ttk-controls'), self = this;
         root.append(el('p', 'ttk-note', '여러 인물이 나오는 봇에서 대사 앞에 말한 인물의 사진을 보여 줍니다. 인물 목록은 카드마다 따로 저장되고, 채팅에 보이는 모양만 바꿉니다. 디자인 모듈이 켜져 있어야 대사가 인식됩니다.'));
-        root.append(el('p', 'ttk-note', '화자는 대사 바로 앞의 [이름] 표기로 찾고, 없으면 대사 앞뒤 글에 나온 등록된 이름으로 추정합니다(한 글자 이름은 표기로만 인식, 번역문에 사진을 보이려면 번역된 이름을 “다른 이름”에 넣으세요). 화면에서는 표기를 숨기며, 채팅 내용에는 그대로 남습니다. 사진을 누르면 이름과 [바꾸기]가 나옵니다.'));
+        root.append(el('p', 'ttk-note', '화자는 대사 바로 앞의 [이름] 표기로 찾고, 없으면 대사 앞뒤 글에 나온 등록된 이름으로 추정합니다(한 글자 이름은 표기로만 인식, 번역문에 사진을 보이려면 번역된 이름을 “다른 이름”에 넣으세요). 지문 속에 옮긴 말(“…”는, “…”라는)과 [이름] 표기를 쓰는 메시지의 표기 없는 따옴표에는 추정하지 않습니다. 화면에서는 표기를 숨기며, 채팅 내용에는 그대로 남습니다. 사진을 누르면 이름과 [바꾸기]가 나옵니다.'));
         const promptRow = el('label', 'ttk-style-check'); const pc = el('input'); pc.type = 'checkbox'; pc.checked = this.S().prompt !== false;
         pc.addEventListener('change', () => { this.S().prompt = pc.checked; this.save(); this.syncPrompt(); });
         promptRow.append(pc, el('span', '', '대사 앞에 [이름]을 붙이도록 AI에게 지시문 보내기')); root.append(promptRow);
