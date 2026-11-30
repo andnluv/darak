@@ -8,10 +8,12 @@ html[data-ttk-opt~=effects] *::before,
 html[data-ttk-opt~=effects] *::after {backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
 html[data-ttk-opt~=effects] :is(#chat .mes,#send_form,#top-bar,#top-settings-holder,.drawer-content,#sheld,.popup,.avatar img,.menu_button) {box-shadow:none!important}
 html[data-ttk-opt~=effects] #chat .mes {filter:none!important}
-/* offscreen — messages outside the viewport skip layout and paint. optimization.js measures each message
-   first and stores its height inline (contain-intrinsic-size), so the scroll position does not jump.
-   The newest message and any message being edited stay fully rendered so menus and editors are never clipped. */
-html[data-ttk-opt~=offscreen] #chat .mes.ttk-cv:not(.last_mes):not(:has(textarea)):not(:focus-within) {content-visibility:auto;flex-shrink:0!important}
+/* offscreen — v1.8.0: only messages farther than the chosen distance (screens) from the viewport skip layout and paint.
+   optimization.js marks them with .ttk-cv after measuring their real height (contain-intrinsic-size), so the scroll
+   position does not jump. Messages on screen carry no containment at all, so theme decorations drawn outside the
+   message box (::before/::after, protruding avatars, shadows) are never clipped.
+   The newest message and any message being edited stay fully rendered. */
+html[data-ttk-opt~=offscreen] #chat .mes.ttk-cv:not(.last_mes):not(:has(textarea)):not(:focus-within) {content-visibility:hidden;flex-shrink:0!important}
 /* #chat is a flex column. A skipped message has no content to hold its height, so without flex-shrink:0 the
    browser squeezes it to its padding and the scroll length collapses. */
 /* motion */

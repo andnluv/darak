@@ -1,0 +1,45 @@
+/* ==========================================================================
+   v1.8.0 — CSS 서랍 · 이름 치환 · 최적화 거리
+   설정 창(.ttk-win)의 입력칸 색은 70-window.css가 정하므로, 여기서는 배치만 잡습니다.
+   ========================================================================== */
+#ttk-panel .ttk-opt-distance{padding:10px 0;border-bottom:1px solid rgba(128,128,128,.17)}
+#ttk-panel .ttk-opt-distance .ttk-note{margin:0}
+
+/* ---- CSS 서랍 ---- */
+#ttk-panel .ttk-cd-list{display:grid;gap:12px}
+#ttk-panel .ttk-cd-card{display:grid;gap:8px;padding:12px;border:1px solid var(--w-line,rgba(128,128,128,.3));border-radius:6px}
+#ttk-panel .ttk-cd-card.is-off .ttk-cd-code{opacity:.55}
+#ttk-panel .ttk-cd-head{display:flex;gap:10px;align-items:center}
+#ttk-panel .ttk-cd-name{flex:1 1 auto;min-width:0;font-weight:600}
+#ttk-panel .ttk-cd-on{display:flex;gap:6px;align-items:center;flex:none;white-space:nowrap;cursor:pointer}
+#ttk-panel .ttk-cd-where{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.4fr);gap:8px;align-items:center}
+#ttk-panel .ttk-cd-where-label{font-size:.86em;color:var(--w-muted,inherit);white-space:nowrap}
+#ttk-panel .ttk-cd-where select{width:100%;min-width:0}
+#ttk-panel .ttk-cd-where select[hidden]{display:none}
+#ttk-panel .ttk-cd-code{width:100%;min-height:120px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace!important;font-size:12.5px!important;line-height:1.5;tab-size:2;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+#ttk-panel .ttk-cd-foot{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#ttk-panel .ttk-cd-status{color:var(--w-muted,inherit)}
+#ttk-panel .ttk-cd-status[data-state=on]{color:var(--w-accent,inherit);font-weight:600}
+#ttk-panel .ttk-cd-tools{margin:0}
+#ttk-panel .ttk-cd-tools button:disabled{opacity:.4}
+
+/* ---- 이름 치환 ---- */
+#ttk-panel .ttk-nm-list{display:grid;gap:6px}
+#ttk-panel .ttk-nm-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) minmax(0,9em) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.17)}
+#ttk-panel .ttk-nm-row.is-off :is(input[type=text],select,.ttk-nm-arrow){opacity:.5}
+#ttk-panel .ttk-nm-row input[type=text],#ttk-panel .ttk-nm-row select{width:100%;min-width:0}
+#ttk-panel .ttk-nm-arrow{color:var(--w-muted,inherit)}
+#ttk-panel .ttk-nm-where{grid-column:2 / -1;color:var(--w-muted,inherit);margin-top:-2px}
+/* 모바일: 체크 · 원래 → 바꿀 한 줄, 범위 · 삭제 다음 줄 */
+@media (max-width:600px){
+  #ttk-panel .ttk-cd-where{grid-template-columns:1fr 1fr}
+  #ttk-panel .ttk-cd-where-label{grid-column:1 / -1}
+  #ttk-panel .ttk-cd-where select.ttk-cd-scope:only-of-type,#ttk-panel .ttk-cd-where:has(.ttk-cd-target[hidden]) .ttk-cd-scope{grid-column:1 / -1}
+  #ttk-panel .ttk-nm-row{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+  #ttk-panel .ttk-nm-row select{grid-column:2 / 4}
+  #ttk-panel .ttk-nm-row .ttk-nm-del{grid-column:4}
+}
+/* 설정 창 안 입력칸 높이(PC). 모바일은 70-window.css가 38px로 키웁니다. */
+html .ttk-win #ttk-panel :is(.ttk-cd-card,.ttk-nm-row) :is(input[type=text],select){min-height:32px;padding:4px 8px}
+/* 바꾼 이름 자리는 글자 모양을 바꾸지 않습니다(밑줄·색 없음). */
+#chat span.ttk-nm{font:inherit;color:inherit}

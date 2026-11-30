@@ -15,7 +15,7 @@ const MENU_ID = 'ttk_window_menu';
 const NAV_ICON = {
     design: 'w-palette', localization: 'w-globe', translation: 'w-languages', ghostwrite: 'w-pen-line',
     avatars: 'w-user-round', faces: 'smile', weather: 'w-cloud', themeImages: 'img',
-    optimization: 'w-smartphone', qr: 'w-qr-code', inventory: 'clip-list', gallery: 'images',
+    optimization: 'w-smartphone', qr: 'w-qr-code', cssDrawer: 'w-braces', names: 'w-replace', inventory: 'clip-list', gallery: 'images',
     'x:ttk-glossary-section': 'w-book-a',
 };
 
