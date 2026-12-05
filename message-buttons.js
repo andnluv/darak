@@ -19,7 +19,9 @@ export function normalizeMsgButtons(raw){
   if(LEGACY_KEYS[k]){if(!seen[LEGACY_KEYS[k]])seen[LEGACY_KEYS[k]]={label:'이 메시지 번역',def:true};continue;}
   seen[k]={label:clean(v?.label)||k,def:v?.def===true};
  }
- return {front,seen};
+ // v1.8.1: 버튼 줄 위치 — 'bottom'(기본, 메시지 아래 한 줄) / 'top'(본문 위, 이름·시간 아래 오른쪽).
+ const position=raw?.position==='top'?'top':'bottom';
+ return {front,seen,position};
 }
 // 버튼 하나를 안정적인 CSS 선택자로 바꿉니다. (클래스 → id → title 순서)
 // v1.6.0: 다락방 번역 버튼은 마우스 안내(title)를 없애서 title로 찾을 수 없다. 클래스 이름으로 고정하고, 예전 title 키는 옮긴다.

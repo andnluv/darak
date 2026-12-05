@@ -34,3 +34,13 @@ html[data-ttk-face-hang=on] #chat :is(.mes_text,.ttk-tr-text) .ttk-fl > .ttk-fl-
 html[data-ttk-face-hang=on] #chat :is(.mes_text,.ttk-tr-text) .ttk-fl{grid-template-columns:min(var(--ttk-face-size,2.6em),24vw) minmax(0,1fr)}
 html[data-ttk-face-hang=on] #chat :is(.mes_text,.ttk-tr-text) .ttk-fl > .ttk-face{width:min(var(--ttk-face-size,2.6em),24vw);height:min(var(--ttk-face-size,2.6em),24vw)}
 .ttk-face-pop-pick > span:last-child{word-break:keep-all;overflow-wrap:anywhere;text-align:center;line-height:1.25}
+/* ===== v1.8.1 얼굴 붙은 대사와 안 붙은 대사의 글자·여백 통일 =====
+   - 얼굴 묶음(.ttk-fl·.ttk-fl-b)과 그 안의 대사는 문단 글자 크기·줄간격·자간·글꼴을 그대로 물려받는다(다른 테마·확장 CSS가 끼어들어도).
+   - 휴대폰 브라우저의 글자 자동 확대가 칸마다 다르게 걸리지 않게 채팅 본문은 100%로 고정.
+   - 작게·보통(글줄 안): 얼굴이 줄 높이보다 크면 그만큼 줄 사이가 벌어지던 것을, 넘치는 만큼 위아래 음수 여백으로 상쇄해 줄간격을 일정하게.
+   - 크게 이상(매달림): 묶음 위아래 여백 .45em → 문단 간격의 절반(없으면 .25em)으로 줄여 다른 줄과 간격을 맞춤. */
+#chat :is(.mes_text,.ttk-tr-text){-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#chat :is(.mes_text,.ttk-tr-text) :is(.ttk-fl,.ttk-fl-b),#chat :is(.mes_text,.ttk-tr-text) .ttk-fl-b > *{font-size:inherit;line-height:inherit;letter-spacing:inherit}
+html:not([data-ttk-face-hang=on]) #chat :is(.mes_text,.ttk-tr-text) .ttk-face{margin-block:min(0px,calc((var(--ttk-line,1.6) * 1em - var(--ttk-face-size,2.6em)) / 2))}
+html[data-ttk-face-hang=on] #chat :is(.mes_text,.ttk-tr-text) .ttk-fl{margin:calc(var(--ttk-para,8px) / 2) 0}
+html[data-ttk-face-hang=on] #chat :is(.mes_text,.ttk-tr-text) p > .ttk-fl:first-child{margin-top:0}

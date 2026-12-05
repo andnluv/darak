@@ -109,7 +109,7 @@ function head(mes){
 }
 function footer(mes){
  const block=mes.querySelector(':scope > .mes_block');if(!block)return;
- let foot=block.querySelector(':scope > .ttk-foot');
+ let foot=block.querySelector(':scope > .ttk-foot:not(.ttk-topbar)');
  if(!foot){
   foot=document.createElement('div');foot.className='ttk-foot';
   const slots={nav:document.createElement('div'),tok:document.createElement('div'),btn:document.createElement('div')};
@@ -124,7 +124,7 @@ function footer(mes){
   block.append(foot);
  }
  // bookmark button — leftmost of the action buttons
- const btn=foot.querySelector('.ttk-foot-btn');
+ const btn=block.querySelector(':scope > .ttk-foot > .ttk-foot-btn');
  if(btn&&!btn.querySelector(':scope > .ttk-bm')){
   const b=document.createElement('button');b.type='button';b.className='ttk-bm';b.setAttribute('aria-label','북마크');
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleBm(Number(mes.getAttribute('mesid')));});
@@ -135,6 +135,21 @@ function footer(mes){
   const m=document.createElement('button');m.type='button';m.className='ttk-more';m.setAttribute('aria-label','더 보기');m.setAttribute('aria-expanded','false');
   m.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const o=btn.classList.toggle('ttk-open');m.setAttribute('aria-expanded',String(o));});
   btn.append(m);
+ }
+ placeButtons(mes,block,foot,btn);
+}
+// v1.8.1: 버튼 줄 위치. 'top'이면 버튼 칸(.ttk-foot-btn: 북마크·메시지 버튼·⋯)을 본문 위 줄(.ttk-foot.ttk-topbar)로 옮긴다.
+// 같은 .mes 안에서만 옮기므로 SillyTavern의 위임된 클릭 처리는 그대로 동작한다. 이미 제자리면 아무것도 하지 않는다(관찰 루프 방지).
+function placeButtons(mes,block,foot,btn){
+ if(!btn)return;
+ const top=(hooks.btnPos?.()||'bottom')==='top';
+ let bar=block.querySelector(':scope > .ttk-topbar');
+ if(top){
+  if(!bar){bar=document.createElement('div');bar.className='ttk-foot ttk-topbar';const name=block.querySelector(':scope > .ch_name');if(name)name.after(bar);else block.prepend(bar);}
+  if(btn.parentNode!==bar)bar.append(btn);
+ }else{
+  if(btn.parentNode!==foot)foot.append(btn);
+  bar?.remove();
  }
 }
 function restore(foot){
@@ -169,7 +184,7 @@ export function syncMessageFooters(enabled,h){hooks=h||hooks;
  if(!enabled){
   delete document.documentElement.dataset.ttkShelf; // 디자인을 끄면 책장 표시 속성도 남기지 않습니다.
   observer?.disconnect();observer=null;if(timer){clearTimeout(timer);timer=null;}dirty.clear();
-  document.querySelectorAll('#chat .ttk-foot').forEach(restore);
+  document.querySelectorAll('#chat .ttk-foot:not(.ttk-topbar)').forEach(restore);document.querySelectorAll('#chat .ttk-topbar').forEach(n=>n.remove());
   document.querySelectorAll('#chat .ttk-cap,#chat .ttk-stub,#chat .ttk-poster,#chat .ttk-now,#chat .ttk-shelf,#chat .ttk-bm,#chat .ttk-more').forEach(n=>n.remove());
   document.querySelectorAll('#chat .mesAvatarWrapper').forEach(w=>w.style.removeProperty('--ttk-av-url'));
   document.querySelectorAll('#chat .mes[data-ttk-books]').forEach(m=>delete m.dataset.ttkBooks);
