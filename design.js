@@ -164,6 +164,44 @@ const DEFAULT={theme:'paper',dialogueColors:{},font:'nanummyeongjo',dialogueFont
 // v1.1.0: 지문·대사 각각의 굵기(기본=테마 기본 그대로)·기울임·밑줄. 강조 서식은 기본 꺼짐.
 export function normalizeTextStyle(raw){return {weight:WEIGHT_STEPS.some(([v])=>v===raw?.weight)?raw.weight:'auto',italic:raw?.italic===true,underline:UNDERLINES.some(([v])=>v===raw?.underline)?raw.underline:'none'};}
 function normalizePalette(raw,theme){const palette={};for(const key of PALETTE_KEYS)palette[key]=safeHex(raw?.[key],THEMES[theme][key]);return palette;}
+// v1.9.0: 내 컬러 프리셋. 테마별 팔레트 9색 + 대사·형광펜 색(null=강조색 따라가기)을 이름 붙여 저장해 두고 갈아끼운다.
+export const MY_PALETTE_MAX=40;
+const PRESET_NAME_MAX=24;
+const SHARE_PREFIX='DARAK-COLOR-1:';
+function presetId(){return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}`;}
+export function normalizePreset(raw){
+ if(!raw||typeof raw!=='object'||!Object.hasOwn(THEMES,raw.theme))return null;
+ const name=String(raw.name??'').replace(/\s+/g,' ').trim().slice(0,PRESET_NAME_MAX)||'이름 없음';
+ return {id:typeof raw.id==='string'&&/^[\w-]{1,40}$/.test(raw.id)?raw.id:presetId(),name,theme:raw.theme,palette:normalizePalette(raw.palette,raw.theme),dialogue:safeHex(raw.dialogue,null),marker:safeHex(raw.marker,null)};
+}
+export function normalizeSavedPalettes(list){
+ const out=[],seen=new Set();
+ for(const item of Array.isArray(list)?list:[]){const p=normalizePreset(item);if(!p)continue;if(seen.has(p.id))p.id=presetId();seen.add(p.id);out.push(p);if(out.length>=MY_PALETTE_MAX)break;}
+ return out;
+}
+// 지금 보고 있는 테마의 색을 프리셋 하나로 만든다(아직 목록에 넣지 않음).
+export function presetFromDesign(raw,name){const d=normalizeDesign(raw);return normalizePreset({name,theme:d.theme,palette:d.palettes[d.theme],dialogue:d.dialogueColors[d.theme]||null,marker:d.markerColors[d.theme]||null});}
+// 프리셋을 그 테마에 입힌다. 현재 테마와 다르면 그 테마로 바꾼다.
+export function applyPreset(raw,preset){
+ const p=normalizePreset(preset);const current=normalizeDesign(raw);if(!p)return current;
+ return normalizeDesign({...current,theme:p.theme,palettes:{...current.palettes,[p.theme]:{...p.palette}},dialogueColors:{...current.dialogueColors,[p.theme]:DIALOGUE_FOLLOW.has(p.theme)?p.dialogue:(p.dialogue||current.dialogueColors[p.theme])},markerColors:{...current.markerColors,[p.theme]:p.marker}});
+}
+// 같은 테마에서 9색·대사·형광펜이 모두 같으면 같은 프리셋으로 본다.
+export function samePreset(a,b){if(!a||!b||a.theme!==b.theme)return false;return PALETTE_KEYS.every(k=>a.palette[k].toLowerCase()===b.palette[k].toLowerCase())&&(a.dialogue||'').toLowerCase()===(b.dialogue||'').toLowerCase()&&(a.marker||'').toLowerCase()===(b.marker||'').toLowerCase();}
+const b64urlEncode=str=>{const bytes=new TextEncoder().encode(str);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const b64urlDecode=str=>{const bin=atob(str.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((str.length+3)%4));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));};
+// 공유 코드: 한 줄짜리 글자. 게시판·메신저에 그대로 붙여 넣을 수 있다.
+export function encodePreset(preset){const p=normalizePreset(preset);if(!p)return '';return SHARE_PREFIX+b64urlEncode(JSON.stringify({n:p.name,t:p.theme,p:PALETTE_KEYS.map(k=>p.palette[k].slice(1)),d:p.dialogue?.slice(1)||null,m:p.marker?.slice(1)||null}));}
+// 붙여 넣은 글 안의 공유 코드를 모두 찾아 읽는다(앞뒤에 다른 글이 있어도 된다). 읽지 못한 코드 수도 돌려준다.
+export function decodePresets(text){
+ const found=[];let bad=0;
+ for(const m of String(text??'').matchAll(/DARAK-COLOR-1:([A-Za-z0-9_-]{8,2000})/g)){
+  try{const v=JSON.parse(b64urlDecode(m[1]));if(!Array.isArray(v.p)||v.p.length!==PALETTE_KEYS.length)throw Error();const hex=x=>typeof x==='string'&&/^[0-9a-fA-F]{6}$/.test(x)?`#${x.toUpperCase()}`:null;if(v.p.some(x=>!hex(x)))throw Error();
+   const p=normalizePreset({name:v.n,theme:v.t,palette:Object.fromEntries(PALETTE_KEYS.map((k,i)=>[k,hex(v.p[i])])),dialogue:hex(v.d),marker:hex(v.m)});if(!p)throw Error();found.push(p);}
+  catch{bad++;}
+ }
+ return {presets:found,bad};
+}
 export function normalizeDesign(raw={}){
  const theme=Object.hasOwn(THEMES,raw.theme)?raw.theme:(raw.theme==='midnight'?'nocturne':raw.theme==='sage'?'studio':'paper');
  const legacyFont={noto:'nanumgothic',nanum:'nanummyeongjo',gowun:'gowunbatang',basicgothic:'nanumgothic',seoulhangang:'nanummyeongjo',yeonseong:'nanumgothic'};
@@ -188,7 +226,7 @@ export function normalizeDesign(raw={}){
  for(const id of DIALOGUE_FOLLOW)if(dialogueColors[id]&&dialogueColors[id].toUpperCase()===dialogueDefaults[id].toUpperCase())dialogueColors[id]=null;
  // v1.4.0: 형광펜 색은 테마별로 따로 고른다. 비어 있으면(null) 예전처럼 그 테마의 강조색을 따라간다.
  const markerColors={};for(const id of Object.keys(THEMES))markerColors[id]=safeHex(raw.markerColors?.[id],null);
- return {grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false};
+ return {grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false,savedPalettes:normalizeSavedPalettes(raw.savedPalettes)};
 }
 // A theme switch changes only the palette + layout. Typography and all theme palettes survive.
 export function selectTheme(raw,id){if(!THEMES[id])return normalizeDesign(raw);return normalizeDesign({...normalizeDesign(raw),theme:id});}

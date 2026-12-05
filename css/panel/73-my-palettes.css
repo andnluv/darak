@@ -1,0 +1,13 @@
+/* v1.9.0: 내 컬러 프리셋 — 컬러 조합 칩과 같은 모양을 쓰고, 고른 프리셋·지금 적용된 프리셋만 표시를 더한다. */
+#ttk-panel .ttk-my-palettes{margin-top:12px;padding-top:10px;border-top:1px solid var(--ttk-border,#8884)}
+#ttk-panel .ttk-my-palettes > .ttk-note{display:block;margin:4px 0 8px}
+#ttk-panel .ttk-my-palettes [hidden]{display:none!important}
+#ttk-panel .ttk-my-palette-chips .ttk-palette-chip small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ttk-panel .ttk-my-palette-chips .ttk-palette-chip[data-selected=true]{outline:2px solid var(--ttk-accent,#4a6fa5);outline-offset:1px}
+html .ttk-win #ttk-panel .ttk-my-palette-chips .ttk-palette-chip[data-selected=true]{outline-color:var(--w-accent)}
+#ttk-panel .ttk-my-palette-chips .ttk-palette-chip[aria-pressed=true] small{font-weight:700}
+#ttk-panel .ttk-my-palette-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#ttk-panel .ttk-my-palette-actions[hidden]{display:none}
+#ttk-panel .ttk-my-palette-actions .ttk-button:disabled{opacity:.45;cursor:default}
+#ttk-panel .ttk-my-palette-actions .ttk-danger{color:#b4413c}
+html .ttk-win #ttk-panel .ttk-my-palette-actions .ttk-danger{color:#c9584f}
