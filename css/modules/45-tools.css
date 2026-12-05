@@ -118,3 +118,15 @@ dialog.ttk-ask .ttk-ask-danger{background:#c0392b}
   #ttk-themeimg .ttk-ic-btns {flex-direction:column;align-items:stretch}
   #ttk-themeimg .ttk-ic-grid {grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 }
+/* v1.9.2: 설정 창 위에서 뜬 확인·입력 창은 창 팔레트(밝게/어둡게)를 씁니다. 채팅 테마 변수·입력칸 규칙을 모두 덮습니다. */
+dialog.ttk-ask.ttk-ask-win{--a-bg:#211913;--a-field:#2a2019;--a-line:#3d2e23;--a-text:#f3e6cc;--a-muted:#bfa98b;--a-primary:#c9a46c;--a-primary-text:#211913;
+  background:var(--a-bg)!important;color:var(--a-text)!important;border-color:var(--a-line)!important;font-family:'IBM Plex Sans KR','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;text-shadow:none}
+dialog.ttk-ask.ttk-ask-win[data-mode=light]{--a-bg:#f4ede0;--a-field:#fbf7ee;--a-line:#d8c9ae;--a-text:#2e241d;--a-muted:#7a6653;--a-primary:#211913;--a-primary-text:#f3e6cc;box-shadow:0 18px 50px rgba(58,47,39,.35)}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-msg{color:var(--a-text)!important}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-input{background:var(--a-field)!important;color:var(--a-text)!important;-webkit-text-fill-color:var(--a-text)!important;caret-color:var(--a-text);border:1px solid var(--a-line)!important;border-radius:6px;padding:9px 11px!important;opacity:1!important;font-family:inherit!important;box-shadow:none!important}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-input::placeholder{color:var(--a-muted)!important;-webkit-text-fill-color:var(--a-muted)!important}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-input::selection{background:var(--a-primary);color:var(--a-primary-text);-webkit-text-fill-color:var(--a-primary-text)}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-input:focus{outline:2px solid var(--a-primary)!important;outline-offset:1px}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-btn{background:transparent!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important;font-family:inherit;opacity:1!important}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-yes{background:var(--a-primary)!important;color:var(--a-primary-text)!important;border-color:var(--a-primary)!important}
+dialog.ttk-ask.ttk-ask-win .ttk-ask-danger{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}

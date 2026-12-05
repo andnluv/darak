@@ -23,6 +23,21 @@ import {syncTyping} from './typing.js';
 import {syncComposerIcons} from './composer-icons.js';
 import {markDropcap} from './dropcap.js';
 import {applyDesign,teardownDesign,normalizeDesign,selectTheme,resetPalette,fontPreviewNode,THEMES,FONTS,FONT_GROUPS,PHOTO_SIZES,USER_FONT_MAX,normalizeUserFonts,setUserFonts,sanitizeFontFaceCode,userFontId,WEIGHT_STEPS,UNDERLINES,fontWeights,resolveWeight,emphasisOf,DIALOGUE_FOLLOW,MY_PALETTE_MAX,presetFromDesign,applyPreset,samePreset,encodePreset,decodePresets,normalizeSavedPalettes} from './design.js';
+
+// v1.9.2: 컬러 피커 옆에 색 코드(#RRGGBB) 입력칸을 붙인다. 코드로 넣으면 피커의 input 이벤트를 그대로 흘려 저장·미리보기가 같은 길을 탄다.
+// 코드에서 input.value를 바꿔도(테마 전환 등) 입력칸이 따라오도록 이 피커의 value 설정만 감싼다.
+const HEX_VALUE=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+function parseHex(t){const m=String(t||'').trim().replace(/^#/,'').match(/^([0-9a-f]{3}|[0-9a-f]{6})$/i);if(!m)return null;let h=m[1].toLowerCase();if(h.length===3)h=h.replace(/./g,c=>c+c);return '#'+h;}
+function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el('input','ttk-color-hex');hex.type='text';hex.maxLength=7;hex.spellcheck=false;hex.autocomplete='off';hex.placeholder='#RRGGBB';hex.setAttribute('aria-label',`${label} 색 코드`);
+ Object.defineProperty(color,'value',{configurable:true,get(){return HEX_VALUE.get.call(this);},set(v){HEX_VALUE.set.call(this,v);if(document.activeElement!==hex)hex.value=HEX_VALUE.get.call(this);}});
+ hex.value=HEX_VALUE.get.call(color);
+ color.addEventListener('input',()=>{if(document.activeElement!==hex)hex.value=color.value;});
+ hex.addEventListener('input',()=>{const v=parseHex(hex.value);hex.classList.toggle('ttk-color-hex-bad',!v&&hex.value.trim()!=='');if(v&&v!==color.value){HEX_VALUE.set.call(color,v);color.dispatchEvent(new Event('input',{bubbles:true}));}});
+ hex.addEventListener('blur',()=>{hex.classList.remove('ttk-color-hex-bad');hex.value=color.value;});
+ hex.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hex.blur();}});
+ hex.addEventListener('click',e=>e.preventDefault()); // label 안에서 눌러도 피커가 열리지 않게
+ box.append(color,hex);return box;}
+
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름(태번 도구함)의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
 const VERSION = '1.9.0';
@@ -470,14 +485,14 @@ function build(){
  dialogueColorInput.addEventListener('input',()=>{settings.design.dialogueColors[settings.design.theme]=dialogueColorInput.value;dialogueFollow.checked=false;syncPreview();changed();});
  dialogueFollow.addEventListener('change',()=>{const id=settings.design.theme;settings.design.dialogueColors[id]=dialogueFollow.checked?null:(dialogueColorInput.value||settings.design.custom.accent);if(dialogueFollow.checked)dialogueColorInput.value=settings.design.custom.accent;syncPreview();changed();});
  const dialoguePaint=()=>{const d=settings.design,own=d.dialogueColors?.[d.theme]||null,can=DIALOGUE_FOLLOW.has(d.theme);dialogueFollowRow.hidden=!can;dialogueFollow.checked=can&&!own;dialogueColorInput.value=own||d.custom.accent;};
- dialogueColorRow.append(dialogueColorInput);dialogueRow.append(dialogueColorRow,dialogueFollowRow);controls.append(dialogueRow);
+ dialogueColorRow.append(withHex(dialogueColorInput,'대사 글자색'));dialogueRow.append(dialogueColorRow,dialogueFollowRow);controls.append(dialogueRow);
  // v1.8.1: 대사 배경(Nocturne 자막 띠·Paper 옅은 배경)을 끌 수 있다. 밑줄 '형광펜'과는 별개. 전 테마 공통.
  const dlgBgRow=el('label','ttk-field ttk-dlgbg-row');const dlgBgBox=el('input');dlgBgBox.type='checkbox';dlgBgBox.addEventListener('change',()=>{settings.design.dialogueBg=dlgBgBox.checked;changed()});dlgBgRow.append(dlgBgBox,el('span','','대사 배경 칠하기 (Nocturne 자막 띠 · Paper 옅은 배경)'));controls.append(dlgBgRow);
  // v1.4.0: 형광펜 색. 강조색(테마 컬러의 '강조색')과 따로 고를 수 있고, '강조색과 같게'를 켜면 예전처럼 강조색을 따라간다. 테마별로 저장된다.
  const markerRow=el('div','ttk-marker-row');
  const markerField=el('label','ttk-color-field');markerField.append(el('strong','','형광펜 색'));
  const markerInput=el('input');markerInput.type='color';markerInput.setAttribute('aria-label','형광펜 색');
- markerField.append(markerInput);
+ markerField.append(withHex(markerInput,'형광펜'));
  const markerFollowRow=el('label','ttk-style-check');const markerFollow=el('input');markerFollow.type='checkbox';markerFollowRow.append(markerFollow,el('span','','강조색과 같게 (기본)'));
  const markerNote=el('small','ttk-note','밑줄을 \'형광펜\'으로 고른 지문·대사에 쓰이는 색입니다. 위 \'테마 컬러 변경\'의 강조색과 따로 정할 수 있고, 현재 테마에만 적용됩니다. 농도는 그대로(일반 16%, Nocturne 대사 8%)입니다.');
  // v1.7.10: 실제 농도를 입힌 미리보기(채팅 테마의 AI 메시지 바탕 위). Nocturne은 대사 8%도 함께 보여 준다.
@@ -493,7 +508,7 @@ function build(){
  const photoRow=el('div','ttk-field ttk-photo-row');photoRow.append(el('strong','','메시지 프로필 사진'));const photoSeg=el('div','ttk-seg');photoSeg.setAttribute('role','group');photoSeg.setAttribute('aria-label','메시지 프로필 사진');const photoBtns={};for(const [value,label] of PHOTO_SIZES){const b=el('button','ttk-seg-btn',label);b.type='button';b.addEventListener('click',()=>{settings.design.photoSize=value;syncPhoto();changed();});photoBtns[value]=b;photoSeg.append(b);}photoRow.append(photoSeg,el('small','ttk-note','끄면 사진 없이 이름과 시간만 표시합니다. 작게·크게는 테마 기본 크기를 기준으로 사진만 줄이거나 키웁니다.'));controls.append(photoRow);
  const syncPhoto=()=>{for(const [v,b] of Object.entries(photoBtns))b.setAttribute('aria-pressed',String(settings.design.photoSize===v));};syncPhoto();
  const colors=el('details','ttk-subsection');colors.open=true;colors.append(el('summary','','테마 컬러 변경 · 컬러칩')); const grid=el('div','ttk-color-grid');const colorInputs={};const paletteLabels={bg:'전체 배경',surface:'패널',raised:'보조 패널',text:'본문 글자',muted:'보조 글자',accent:'강조색',border:'테두리',user:'사용자 메시지',ai:'AI 메시지'};
- for(const [key,label] of Object.entries(paletteLabels)){const cell=el('label','ttk-color-field');cell.append(el('span','',label));const input=el('input');input.type='color';input.addEventListener('input',()=>{settings.design.palettes[settings.design.theme][key]=input.value;settings.design.custom=settings.design.palettes[settings.design.theme];markerPaint();syncPreview();renderMyPalettes();changed();});cell.append(input);grid.append(cell);colorInputs[key]=input;}
+ for(const [key,label] of Object.entries(paletteLabels)){const cell=el('label','ttk-color-field');cell.append(el('span','',label));const input=el('input');input.type='color';input.addEventListener('input',()=>{settings.design.palettes[settings.design.theme][key]=input.value;settings.design.custom=settings.design.palettes[settings.design.theme];markerPaint();syncPreview();renderMyPalettes();changed();});cell.append(withHex(input,label));grid.append(cell);colorInputs[key]=input;}
  colors.append(grid);
  // Per-theme palette chips: clicking changes the entire palette rather than only accent.
  const chips=el('div','ttk-accent-chip-wrap');chips.append(el('strong','','테마 컬러 조합'));
