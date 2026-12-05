@@ -14,6 +14,10 @@ export function ask(message, opt = {}) {
     return new Promise(resolve => {
         const d = document.createElement('dialog');
         d.className = 'ttk-ask'; d.id = `ttk-ask-${++seq}`;
+        // v1.9.2: 설정 창이 열려 있으면 창의 밝게/어둡게를 따릅니다. 채팅 테마(Nocturne 등) 색이 섞이면
+        // 어두운 바탕에 흰 버튼·흰 글자처럼 읽을 수 없는 조합이 나왔습니다.
+        const win = document.getElementById('ttk-win');
+        if (win) { d.classList.add('ttk-ask-win'); d.dataset.mode = win.dataset.mode === 'light' ? 'light' : 'dark'; }
         d.setAttribute('aria-modal', 'true');
         const body = document.createElement('div'); body.className = 'ttk-ask-msg'; body.textContent = String(message);
         const field = input === null ? null : Object.assign(document.createElement('input'), { type: 'text', value: String(input), className: 'ttk-ask-input' });

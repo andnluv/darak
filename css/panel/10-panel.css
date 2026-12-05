@@ -58,3 +58,9 @@
 #ttk-panel .ttk-mini-preview[data-theme=nocturne] .ttk-preview-message{border-left:3px solid var(--pv-accent);border-radius:4px 12px 12px 4px}
 #ttk-panel .ttk-mini-preview[data-theme=studio] .ttk-preview-message{border-radius:15px}
 #ttk-panel .ttk-actions{display:flex;flex-wrap:wrap;gap:6px}
+/* v1.9.2: 컬러 피커 + 색 코드 입력칸 */
+#ttk-panel .ttk-color-pair{display:inline-flex;align-items:center;gap:6px;flex:none}
+#ttk-panel input.ttk-color-hex{width:84px!important;min-width:0;height:30px;min-height:30px!important;padding:0 7px!important;margin:0;font:500 12px/1 ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace!important;letter-spacing:.3px;text-transform:uppercase}
+#ttk-panel input.ttk-color-hex::placeholder{text-transform:none;opacity:.55}
+#ttk-panel input.ttk-color-hex.ttk-color-hex-bad{border-color:#c0392b!important;outline:1px solid #c0392b}
+@media (max-width:640px){#ttk-panel input.ttk-color-hex{height:36px;min-height:36px!important;font-size:16px!important;width:96px!important}}
