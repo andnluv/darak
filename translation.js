@@ -19,10 +19,13 @@ export const INPUT_LANGUAGES = Object.freeze({
     zh: { label: '中文', prompt: 'Chinese (Simplified, 简体中文)' },
 });
 export const DEFAULT_TRANSLATION = Object.freeze({
-    profileId: '', display: 'replace', autoOutput: true, inputMode: 'auto', inputLang: 'en', minTokens: 0, promptMode: 'default', customPrompt: '',
+    profileId: '', display: 'replace', autoOutput: true, inputMode: 'auto', inputLang: 'en', minTokens: 0, promptMode: 'default', customPrompt: '', noReasoning: false,
 });
 /** v0.23: 번역 지시문 한 칸(응답·입력 공통). 'default' = 내장 지침, 'custom' = 직접 입력한 지시문. */
 export const CUSTOM_PROMPT_MAX = 4000;
+/** v1.9.1: 번역 요청만 추론을 끈다. 사용자 지정(OpenAI 호환) 연결에서 요청 본문에 그대로 합쳐진다.
+ *  Ollama는 reasoning_effort: none / think: false로 추론을 끈다. 모르는 필드는 대부분 무시되지만, 거부하는 서버면 이 설정을 끈다. */
+export const NO_REASONING_PAYLOAD = Object.freeze({ custom_include_body: 'think: false\nreasoning_effort: none' });
 export function normalizeTranslation(raw = {}) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const minTokens = Number(r.minTokens);
@@ -36,6 +39,7 @@ export function normalizeTranslation(raw = {}) {
         minTokens: Number.isFinite(minTokens) ? Math.min(16000, Math.max(0, Math.round(minTokens))) : 0,
         promptMode: r.promptMode === 'custom' ? 'custom' : 'default',
         customPrompt: typeof r.customPrompt === 'string' ? r.customPrompt.replace(/\r\n?/g, '\n').slice(0, CUSTOM_PROMPT_MAX) : '',
+        noReasoning: r.noReasoning === true,
     };
 }
 
@@ -406,7 +410,7 @@ export class MessageTranslator {
         const settings = this.getSettings();
         const tokens = Math.min(16000, Math.max(1200, Math.ceil(text.length * 2.4), settings.minTokens || 0));
         const response = await service.sendRequest(settings.profileId, [{ role: 'system', content: system }, { role: 'user', content: text }], tokens,
-            { stream: false, signal, includePreset: false, includeInstruct: false });
+            { stream: false, signal, includePreset: false, includeInstruct: false }, settings.noReasoning ? NO_REASONING_PAYLOAD : {});
         const out = cleanOutput(extractText(response), text);
         if (!out) throw Error('빈 응답을 받았습니다. 추론 모델이면 설정에서 최소 출력 토큰을 늘려 보세요.');
         return out;
