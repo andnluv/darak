@@ -7,15 +7,18 @@ import {keyOf} from './message-buttons.js';
 const STYLE_ID='darak-composer-fit-style';
 const MAX_SEEN=60;
 const clean=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,40);
-const ROWS='#send_form :is(#leftSendForm,#rightSendForm) > *';
+// 다락방 입력창 버튼 묶음(#ttk_composer_tools)은 display:contents 그릇이므로 그릇이 아니라 안의 버튼을 하나씩 다룹니다.
+const GROUP='#ttk_composer_tools';
+const SCOPE=':is(#leftSendForm,#rightSendForm) > :not(#ttk_composer_tools), #ttk_composer_tools > *';
+const ROWS=`#send_form :is(${SCOPE})`;
 // 숨기면 안 되는 것(보내기·생성 중단 — 숨기면 채팅을 못 함).
 const KEEP=new Set(['#send_but','#mes_stop']);
 let on=false,cfg=null,ro=null,mo=null,timer=0;
 
 export function normalizeComposerButtons(raw){
  const seen={};
- if(raw?.seen&&typeof raw.seen==='object'&&!Array.isArray(raw.seen))for(const [k,v] of Object.entries(raw.seen).slice(0,MAX_SEEN)){if(typeof k==='string'&&k.length<=120&&!KEEP.has(k))seen[k]={label:clean(v?.label)||k};}
- const hidden=Array.isArray(raw?.hidden)?[...new Set(raw.hidden.filter(k=>typeof k==='string'&&k.length<=120&&!KEEP.has(k)))].slice(0,MAX_SEEN):[];
+ if(raw?.seen&&typeof raw.seen==='object'&&!Array.isArray(raw.seen))for(const [k,v] of Object.entries(raw.seen).slice(0,MAX_SEEN)){if(typeof k==='string'&&k.length<=120&&!KEEP.has(k)&&k!==GROUP)seen[k]={label:clean(v?.label)||k};}
+ const hidden=Array.isArray(raw?.hidden)?[...new Set(raw.hidden.filter(k=>typeof k==='string'&&k.length<=120&&!KEEP.has(k)&&k!==GROUP))].slice(0,MAX_SEEN):[];
  const pinned=Array.isArray(raw?.pinned)?[...new Set(raw.pinned.filter(k=>typeof k==='string'&&k.length<=120))].slice(0,20):[];
  return {seen,hidden,pinned,fit:raw?.fit!==false};
 }
@@ -47,14 +50,14 @@ function syncTucks(){
  for(const t of document.querySelectorAll('.'+TUCK_CLS))if(!want.includes(t.dataset.ttkTuck))t.remove();
  if(!menu||!want.length)return;
  for(const k of want){
-  let src=null;try{src=document.querySelector(`#send_form :is(#leftSendForm,#rightSendForm) > :is(${k})`);}catch{continue;}
+  let src=null;try{src=document.querySelector(`#send_form :is(${SCOPE}):is(${k})`);}catch{continue;}
   let item=menu.querySelector(`.${TUCK_CLS}[data-ttk-tuck="${CSS.escape(k)}"]`);
   if(!src){item?.remove();continue;}
   const label=cfg.seen[k]?.label||labelOf(src,k);
   if(!item){
    item=document.createElement('div');item.className=`${TUCK_CLS} list-group-item flex-container flexGap5 interactable`;item.tabIndex=0;item.dataset.ttkTuck=k;
    const ic=document.createElement('div');const sp=document.createElement('span');item.append(ic,sp);
-   const fire=e=>{e.preventDefault();let cur=null;try{cur=document.querySelector(`#send_form :is(#leftSendForm,#rightSendForm) > :is(${k})`);}catch{}cur?.click();};
+   const fire=e=>{e.preventDefault();let cur=null;try{cur=document.querySelector(`#send_form :is(${SCOPE}):is(${k})`);}catch{}cur?.click();};
    item.addEventListener('click',fire);item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')fire(e);});
    menu.append(item);
   }
@@ -117,10 +120,10 @@ function paint(){
  let css='';
  // 입력창 아이콘은 1.18em 마스크 또는 글꼴 글리프. 글자 크기를 (상단 크기 ÷ 1.18)로 두면 두 경우 모두 상단과 같은 크기가 됩니다.
  // 버튼 칸 너비·높이(--bottomFormIconSize)는 건드리지 않습니다.
- if(pxs)css+=`html[data-ttk-theme] body #send_form :is(#leftSendForm,#rightSendForm) > *{--ttk-sf-ic:${pxs}px;font-size:calc(var(--ttk-sf-ic) / 1.18)!important}`+
-  `html[data-ttk-theme] body #send_form :is(#leftSendForm,#rightSendForm) > * :is(i,span)[class*="fa-"]{font-size:inherit!important}`;
+ if(pxs)css+=`html[data-ttk-theme] body #send_form :is(${SCOPE}){--ttk-sf-ic:${pxs}px;font-size:calc(var(--ttk-sf-ic) / 1.18)!important}`+
+  `html[data-ttk-theme] body #send_form :is(${SCOPE}) :is(i,span)[class*="fa-"]{font-size:inherit!important}`;
  const hide=cfg.hidden.filter(k=>!KEEP.has(k)).map(k=>{try{document.createDocumentFragment().querySelector(k);return k}catch{return ''}}).filter(Boolean);
- if(hide.length)css+=`html[data-ttk-theme] body #send_form :is(#leftSendForm,#rightSendForm) > :is(${hide.join(',')}){display:none!important}`;
+ if(hide.length)css+=`html[data-ttk-theme] body #send_form :is(${SCOPE}):is(${hide.join(',')}){display:none!important}`;
  if(style.textContent!==css)style.textContent=css;
  syncPins();syncTucks();
 }
