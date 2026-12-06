@@ -21,7 +21,7 @@ export function normalizeMsgButtons(raw){
  }
  // v1.8.1: 버튼 줄 위치 — 'bottom'(기본, 메시지 아래 한 줄) / 'top'(본문 위, 이름·시간 아래 오른쪽).
  const position=raw?.position==='top'?'top':'bottom';
- return {front,seen,position};
+ return {front,seen,position,...normalizeEditRow(raw)};
 }
 // 버튼 하나를 안정적인 CSS 선택자로 바꿉니다. (클래스 → id → title 순서)
 // v1.6.0: 다락방 번역 버튼은 마우스 안내(title)를 없애서 title로 찾을 수 없다. 클래스 이름으로 고정하고, 예전 title 키는 옮긴다.
@@ -79,4 +79,81 @@ export function syncMessageButtons(enabled,cfg){
   `html[data-ttk-theme] body #chat#chat .mes.mes .ttk-foot-btn:not(.ttk-open) :is(.mes_buttons,.extraMesButtons) > :not(${keep}){`+
   'position:absolute!important;width:0!important;min-width:0!important;height:0!important;max-width:0!important;max-height:0!important;'+
   'margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;flex:0 0 0!important}';
+}
+
+// ---- 편집창 아래 버튼 줄 (v1.11.0) ----
+// 다른 확장이 메시지 편집 중 취소·확인 등을 편집창 아래로 옮겨 놓은 줄을 찾아
+// 1) 위쪽 편집 버튼(.mes_edit_buttons)과 같은 크기로 맞추고
+// 2) 고른 버튼만 보이게 합니다. 정렬·줄 너비는 원래 줄의 flex 배치를 그대로 씁니다.
+const EB_STYLE_ID='darak-editrow-style';
+const EB_ROW='ttk-eb-row';
+let ebObs=null,ebRo=null,ebCfg=null,ebOn=false,ebTimer=0;
+export function normalizeEditRow(raw){
+ const seen={};
+ if(raw?.editSeen&&typeof raw.editSeen==='object'&&!Array.isArray(raw.editSeen))for(const [k,v] of Object.entries(raw.editSeen).slice(0,MAX_SEEN)){if(typeof k==='string'&&k.length<=120)seen[k]={label:clean(v?.label)||k};}
+ const hidden=Array.isArray(raw?.editHidden)?[...new Set(raw.editHidden.filter(k=>typeof k==='string'&&k.length<=120))].slice(0,MAX_SEEN):[];
+ return {editSeen:seen,editHidden:hidden};
+}
+// 편집 중 위쪽 버튼 묶음 밖에 있는 취소·확인 버튼의 부모 = 아래 버튼 줄.
+function editRows(){
+ const rows=new Set();
+ for(const b of document.querySelectorAll('#chat .mes :is(.mes_edit_done,.mes_edit_cancel)')){
+  if(b.closest('.mes_edit_buttons'))continue;
+  const p=b.parentElement;if(p&&p.closest('#chat .mes'))rows.add(p);
+ }
+ return [...rows];
+}
+function topButton(mes){
+ for(const b of mes.querySelectorAll('.mes_edit_buttons > *')){const r=b.getBoundingClientRect();if(r.width>0&&r.height>0)return b;}
+ return null;
+}
+function fitRow(row){
+ row.classList.add(EB_ROW);
+ for(const c of row.children){const k=keyOf(c);if(k)c.dataset.ttkEbKey=k;}
+ const top=topButton(row.closest('.mes'));if(!top)return;
+ const r=top.getBoundingClientRect(),cs=getComputedStyle(top),pcs=getComputedStyle(top.parentElement);
+ row.style.setProperty('--ttk-eb-w',r.width+'px');
+ row.style.setProperty('--ttk-eb-h',r.height+'px');
+ row.style.setProperty('--ttk-eb-fs',cs.fontSize);
+ const gap=pcs.columnGap&&pcs.columnGap!=='normal'?pcs.columnGap:'';
+ if(gap)row.style.setProperty('--ttk-eb-gap',gap);else row.style.removeProperty('--ttk-eb-gap');
+ if(ebRo)ebRo.observe(top);
+}
+export function scanEditButtons(cfg){
+ let dirty=false;
+ for(const row of editRows())for(const c of row.children){
+  const k=keyOf(c);if(!k)continue;
+  const label=clean(c.getAttribute('title')||c.getAttribute('aria-label'))||clean(c.textContent)||k.replace(/^[.#]/,'');
+  const prev=cfg.editSeen[k];
+  if(!prev){if(Object.keys(cfg.editSeen).length>=MAX_SEEN)continue;cfg.editSeen[k]={label};dirty=true;}
+  else if(label&&prev.label!==label){prev.label=label;dirty=true;}
+ }
+ return dirty;
+}
+export function isEditShown(cfg,k){return !cfg.editHidden.includes(k);}
+export function setEditShown(cfg,k,on){cfg.editHidden=on?cfg.editHidden.filter(x=>x!==k):[...new Set([...cfg.editHidden,k])];}
+function paintEditStyle(){
+ let style=document.getElementById(EB_STYLE_ID);
+ if(!style){style=document.createElement('style');style.id=EB_STYLE_ID;document.head.append(style);}
+ const sel=`html body #chat#chat .mes .${EB_ROW}`;
+ let css=`${sel}[style*="--ttk-eb-gap"]{gap:var(--ttk-eb-gap)!important}`+
+  `${sel} > *{flex:0 0 auto!important;box-sizing:border-box!important;width:var(--ttk-eb-w)!important;min-width:var(--ttk-eb-w)!important;max-width:var(--ttk-eb-w)!important;height:var(--ttk-eb-h)!important;min-height:0!important;padding:0!important;font-size:var(--ttk-eb-fs)!important;aspect-ratio:auto!important;display:inline-flex;align-items:center;justify-content:center}`;
+ const hide=ebCfg.editHidden.map(k=>`[data-ttk-eb-key="${k.replace(/["\\]/g,'\\$&')}"]`);
+ if(hide.length)css+=`${sel} > :is(${hide.join(',')}){display:none!important}`;
+ style.textContent=css;
+}
+function refreshRows(){ebTimer=0;if(!ebOn)return;for(const row of editRows())fitRow(row);}
+const queue=()=>{if(!ebTimer)ebTimer=requestAnimationFrame(refreshRows);};
+export function syncEditRow(enabled,cfg){
+ ebOn=!!enabled;ebCfg=cfg;
+ if(!enabled){
+  document.getElementById(EB_STYLE_ID)?.remove();ebObs?.disconnect();ebObs=null;ebRo?.disconnect();ebRo=null;
+  for(const row of document.querySelectorAll('.'+EB_ROW)){row.classList.remove(EB_ROW);for(const p of ['--ttk-eb-w','--ttk-eb-h','--ttk-eb-fs','--ttk-eb-gap'])row.style.removeProperty(p);}
+  return;
+ }
+ paintEditStyle();
+ const chat=document.getElementById('chat');
+ if(chat&&!ebObs){ebObs=new MutationObserver(queue);ebObs.observe(chat,{childList:true,subtree:true});}
+ if(!ebRo&&'ResizeObserver' in window)ebRo=new ResizeObserver(queue);
+ queue();
 }

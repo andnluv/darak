@@ -18,7 +18,7 @@ import {SettingsWindow} from './settings-window.js';
 import {CssDrawer,normalizeCssDrawer} from './css-drawer.js';
 import {Names,normalizeNames} from './names.js';
 import {syncMessageFooters} from './message-footer.js';
-import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,resetFront} from './message-buttons.js';
+import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,resetFront,syncEditRow,scanEditButtons,isEditShown,setEditShown} from './message-buttons.js';
 import {syncTyping} from './typing.js';
 import {syncComposerIcons} from './composer-icons.js';
 import {markDropcap} from './dropcap.js';
@@ -40,7 +40,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.10.3';
+const VERSION = '1.11.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -54,7 +54,7 @@ const failed=new Map();
 function guard(name,fn,cleanup){try{return fn();}catch(e){console.error(`[DARAK] ${name} 오류`,e);try{cleanup?.();}catch{}if(!failed.has(name)){failed.set(name,String(e?.message||e).slice(0,160));globalThis.toastr?.error?.(`${name}에서 오류가 나 이 모듈만 멈췄습니다. 다른 모듈은 계속 동작합니다. 자세한 내용은 다락방 설정 맨 위에 있습니다.`,'다락방',{timeOut:9000});}showFailures();}}
 function showFailures(){const lf=document.getElementById('ttk-launcher-fail');if(lf){lf.hidden=!failed.size;lf.textContent=failed.size?`멈춘 모듈 ${failed.size}개. 설정 창을 열면 맨 위에 자세한 내용이 있습니다.`:'';}const box=document.getElementById('ttk-failures');if(!box)return;box.hidden=!failed.size;if(!failed.size)return;box.replaceChildren(el('strong','','멈춘 모듈이 있습니다'),...[...failed].map(([n,m])=>el('p','',`${n}: ${m}`)),el('p','','나머지 모듈은 그대로 동작합니다. 브라우저 콘솔(F12)의 [DARAK] 줄에 자세한 오류가 있습니다. 페이지를 새로고침하면 다시 시도합니다.'));}
 const footerHooks={shelf:id=>(settings?.modules?.avatars&&avatars)?avatars.shelfFor(id):null,btnPos:()=>settings?.msgButtons?.position==='top'?'top':'bottom'};
-function applyModules(){guard('디자인',()=>{applyDesign(settings.modules.design,settings.design);syncDialogueHighlights(settings.modules.design||!!settings.modules.faces);syncStyleMarks();syncMessageFooters(settings.modules.design,footerHooks);syncMessageButtons(settings.modules.design,settings.msgButtons);syncTyping(settings.modules.design&&settings.design.typing!==false);syncComposerIcons(settings.modules.design);},()=>{teardownDesign();syncMessageFooters(false);syncMessageButtons(false);syncTyping(false);syncComposerIcons(false);});guard('한글화',syncLocalization);guard('화면 전체 한국어',syncUiTranslation);guard('번역',syncTranslation);guard('대필',syncGhostwrite);guard('QR 보관함',syncQr);guard('통합 조회',syncInventory);guard('모바일 최적화',syncOptimization);guard('프로필 사진',syncAvatars);guard('인물 프로필',syncFaces);guard('테마 이미지 교체',syncThemeImages);guard('이미지 모아보기',syncGallery);guard('날씨·분위기',syncWeather);guard('CSS 서랍',syncCssDrawer);guard('이름 치환',syncNames);}
+function applyModules(){guard('디자인',()=>{applyDesign(settings.modules.design,settings.design);syncDialogueHighlights(settings.modules.design||!!settings.modules.faces);syncStyleMarks();syncMessageFooters(settings.modules.design,footerHooks);syncMessageButtons(settings.modules.design,settings.msgButtons);syncEditRow(settings.modules.design,settings.msgButtons);syncTyping(settings.modules.design&&settings.design.typing!==false);syncComposerIcons(settings.modules.design);},()=>{teardownDesign();syncMessageFooters(false);syncMessageButtons(false);syncEditRow(false);syncTyping(false);syncComposerIcons(false);});guard('한글화',syncLocalization);guard('화면 전체 한국어',syncUiTranslation);guard('번역',syncTranslation);guard('대필',syncGhostwrite);guard('QR 보관함',syncQr);guard('통합 조회',syncInventory);guard('모바일 최적화',syncOptimization);guard('프로필 사진',syncAvatars);guard('인물 프로필',syncFaces);guard('테마 이미지 교체',syncThemeImages);guard('이미지 모아보기',syncGallery);guard('날씨·분위기',syncWeather);guard('CSS 서랍',syncCssDrawer);guard('이름 치환',syncNames);}
 function changed(){applyModules();save();}
 function syncCssDrawer(){if(!cssDrawer)return;if(settings.modules.cssDrawer)cssDrawer.start();else cssDrawer.stop();}
 function syncNames(){if(!names)return;if(settings.modules.names)names.start();else names.stop();}
@@ -627,6 +627,15 @@ function build(){
  const mbActions=el('div','ttk-actions');mbActions.append(btn('버튼 다시 읽기',()=>{scanButtons(settings.msgButtons);renderMb();changed();}),btn('기본값으로',()=>{resetFront(settings.msgButtons);renderMb();changed();}));mbSection.append(mbActions);
  mbSection.addEventListener('toggle',()=>{if(mbSection.open){paintMbPos();if(scanButtons(settings.msgButtons))save();renderMb();}});
  controls.append(mbSection);
+ // v1.11.0: 편집창 아래 버튼 줄 — 다른 확장이 편집 중 취소·확인 등을 편집창 아래로 옮긴 경우, 크기는 위쪽 편집 버튼에 맞추고 보일 버튼만 고른다.
+ const ebSection=el('details','ttk-subsection');ebSection.append(el('summary','','편집창 아래 버튼'));
+ ebSection.append(el('p','ttk-note','메시지를 편집할 때 편집창 아래에 생기는 버튼 줄(다른 확장이 만든 줄)에서 보일 버튼만 켜 둡니다. 크기는 위쪽 편집 버튼과 같게 맞춥니다. 메시지 하나를 편집 상태로 연 뒤 "버튼 다시 읽기"를 누르면 목록이 생깁니다.'));
+ const ebList=el('div','ttk-chips');ebSection.append(ebList);
+ function renderEb(){const cfg=settings.msgButtons;ebList.replaceChildren();const keys=Object.keys(cfg.editSeen);if(!keys.length){ebList.append(el('small','ttk-note','아직 읽은 버튼이 없습니다. 메시지를 편집 상태로 연 뒤 "버튼 다시 읽기"를 눌러 주세요.'));return;}
+  for(const k of keys){const b=el('button','ttk-chip',cfg.editSeen[k].label);b.type='button';b.setAttribute('aria-pressed',String(isEditShown(cfg,k)));b.addEventListener('click',()=>{setEditShown(cfg,k,!isEditShown(cfg,k));b.setAttribute('aria-pressed',String(isEditShown(cfg,k)));changed();});ebList.append(b);}}
+ const ebActions=el('div','ttk-actions');ebActions.append(btn('버튼 다시 읽기',()=>{scanEditButtons(settings.msgButtons);renderEb();changed();}),btn('모두 보이기',()=>{settings.msgButtons.editHidden=[];renderEb();changed();}));ebSection.append(ebActions);
+ ebSection.addEventListener('toggle',()=>{if(ebSection.open){if(scanEditButtons(settings.msgButtons))save();renderEb();}});
+ controls.append(ebSection);
  const dropRow=el('label','ttk-field ttk-dropcap-row');const dropCap=el('input');dropCap.type='checkbox';dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});dropRow.append(dropCap,el('span','','Studio 첫 글자 장식(드롭캡)'));controls.append(dropRow);
  const fxRow=el('div','ttk-field ttk-fx-row');
  const mkChk=(label,key)=>{const l=el('label','ttk-style-check'),c=el('input');c.type='checkbox';c.addEventListener('change',()=>{settings.design[key]=c.checked;changed()});l.append(c,el('span','',label));fxRow.append(l);return c;};
