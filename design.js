@@ -1,4 +1,6 @@
-/** DARAK: original full theme layer. Does not mutate SillyTavern native theme settings. */
+/** DARAK: original full theme layer. Does not mutate SillyTavern native theme settings,
+ *  except that layout-pin.js keeps the chat width the user last chose while the design is on (v1.10.1). */
+import {setLayoutPin} from './layout-pin.js';
 export const THEMES = Object.freeze({
   paper: {name:'Paper · 페이퍼', description:'이북 리더기처럼 읽는 종이 한 페이지', bg:'#F5F1E6', surface:'#FBF8EF', raised:'#EFEADB', text:'#2A2824', muted:'#6B675D', accent:'#7A5C44', border:'#E0DACB', user:'#F3EEDF', ai:'#FBF8EF', shadow:'rgba(59,40,26,.10)', font:'nanummyeongjo'},
   nocturne: {name:'Nocturne · 녹턴', description:'영화 티켓과 포스터를 닮은 은빛 야간 테마', bg:'#0F1217', surface:'#181C24', raised:'#1D222C', text:'#EEF1F5', muted:'#A8B0BE', accent:'#C3CAD6', border:'#3A414E', user:'#1D222C', ai:'#181C24', shadow:'rgba(0,0,0,.5)', font:'nanumbarun'},
@@ -286,7 +288,7 @@ function syncEnter(mode){
  enterObs=new MutationObserver(list=>{const add=list.flatMap(m=>[...m.addedNodes]).filter(n=>n.nodeType===1&&n.classList?.contains('mes'));if(!add.length||add.length>2)return;for(const n of add){n.classList.add('ttk-enter');n.addEventListener('animationend',()=>n.classList.remove('ttk-enter'),{once:true});}});
  enterObs.observe(chat,{childList:true});
 }
-export function teardownDesign(){syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
+export function teardownDesign(){setLayoutPin(false);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
 export function applyDesign(enabled,raw){
  if(!enabled){teardownDesign();return;}
  const d=normalizeDesign(raw),p=d.custom;
@@ -297,7 +299,7 @@ export function applyDesign(enabled,raw){
  const flag=(name,on)=>{if(on)root.setAttribute(name,typeof on==='string'?on:'on');else root.removeAttribute(name);};
  flag('data-ttk-narr-w',nw.value!==null);flag('data-ttk-dlg-w',dw.value!==null);flag('data-ttk-narr-i',ns.italic);flag('data-ttk-dlg-i',ds.italic);
  flag('data-ttk-narr-u',ns.underline!=='none'&&ns.underline);flag('data-ttk-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-ttk-emph',d.emphasis&&emph.mode);flag('data-ttk-grain',d.grain);flag('data-ttk-vignette',d.vignette);flag('data-ttk-enter',d.entrance!=='off'&&d.entrance);flag('data-ttk-dlg-bg',!d.dialogueBg&&'off');syncEnter(d.entrance!=='off'&&d.entrance);syncFx('ttk-fx-grain',d.grain);syncFx('ttk-fx-vig',d.vignette);
- setOriginalThemeCss(true);
+ setOriginalThemeCss(true);setLayoutPin(true);
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
  syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'?['oswald']:[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
