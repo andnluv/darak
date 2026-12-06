@@ -286,7 +286,7 @@ html[data-ttk-theme=paper] body #chat#chat .mes.mes .ttk-now-name{word-break:nor
 html[data-ttk-theme=paper][data-ttk-photo=lg] body #chat#chat .mes.mes .ttk-now-name{font-size:calc(clamp(17px,5vw,26px) * .9)}
 }
 
-/* v0.24.0: 접힌 버튼 숨김 규칙은 message-buttons.js가 동적으로 만듭니다(display:none 미사용 — 재단사 호환). */
+/* v0.24.0: 접힌 버튼 숨김 규칙은 message-buttons.js가 동적으로 만듭니다(display:none 미사용 — 다른 버튼 정리 확장과 호환). */
 html[data-ttk-theme] body #chat#chat .mes.mes .ttk-foot-btn{position:relative}
 /* v0.24.0 메시지 버튼 고르기 칩 */
 #ttk-panel .ttk-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}

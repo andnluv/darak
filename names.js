@@ -41,7 +41,7 @@ export function activeNames(items, here) {
     return [...out].map(([from, v]) => [from, v.to]).sort((a, b) => b[0].length - a[0].length);
 }
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// v1.8.0: 이름 바로 뒤의 조사를 바꾼 이름의 받침에 맞춥니다(카시엘은 → 카스는, 유저를 → 수현을).
+// v1.8.0: 이름 바로 뒤의 조사를 바꾼 이름의 받침에 맞춥니다(하늘은 → 하나는, 유저를 → 민준을).
 const PARTICLE = '으로|은|는|이|가|을|를|과|와|아|야|로';
 export function namePattern(list) { return list.length ? new RegExp(`(${list.map(([f]) => esc(f)).join('|')})(${PARTICLE})?`, 'g') : null; }
 const HANGUL = c => c >= 0xAC00 && c <= 0xD7A3;

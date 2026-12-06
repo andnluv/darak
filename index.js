@@ -249,8 +249,8 @@ function build(){
  // ---- 용어집 (번역·대필 공용) ----
  const glPanel=el('details','ttk-section');glPanel.id='ttk-glossary-section';glPanel.hidden=!(settings.modules.translation||settings.modules.ghostwrite);glPanel.append(el('summary','ttk-section-summary','용어집 · 이름과 고유명사 (번역·대필 공용)'));
  const glBody=el('div','ttk-controls');glPanel.append(glBody);
- glBody.append(el('p','ttk-note','번역과 대필이 같은 이름·고유명사를 쓰도록 맞춰 두는 칸입니다. 한 줄에 하나씩 "원어 = 한국어"로 적으세요. 예: Lancer = 랜서, The Church = 교회, Holy Grail War = 성배전쟁. 순서는 뒤바뀌어도 되고 메모도 적을 수 있습니다(예: 아처는 반말 쓰는 사이). 번역과 대필 요청마다 함께 전달되어 토큰이 조금 더 듭니다.'));
- const glRow=el('label','ttk-field');glRow.append(el('strong','','용어집'),el('small','ttk-font-status',`최대 ${GLOSSARY_MAX}자`));const glText=el('textarea');glText.rows=7;glText.maxLength=GLOSSARY_MAX;glText.placeholder='Lancer = 랜서\nThe Church = 교회';glText.value=settings.glossary;glText.addEventListener('change',()=>{settings.glossary=normalizeGlossary(glText.value);glText.value=settings.glossary;save();});glRow.append(glText);glBody.append(glRow);
+ glBody.append(el('p','ttk-note','번역과 대필이 같은 이름·고유명사를 쓰도록 맞춰 두는 칸입니다. 한 줄에 하나씩 "원어 = 한국어"로 적으세요. 예: Northwatch = 북방 감시대, The Guild = 길드, Captain = 대장. 순서는 뒤바뀌어도 되고 메모도 적을 수 있습니다(예: 대장과는 반말 쓰는 사이). 번역과 대필 요청마다 함께 전달되어 토큰이 조금 더 듭니다.'));
+ const glRow=el('label','ttk-field');glRow.append(el('strong','','용어집'),el('small','ttk-font-status',`최대 ${GLOSSARY_MAX}자`));const glText=el('textarea');glText.rows=7;glText.maxLength=GLOSSARY_MAX;glText.placeholder='Northwatch = 북방 감시대\nThe Guild = 길드';glText.value=settings.glossary;glText.addEventListener('change',()=>{settings.glossary=normalizeGlossary(glText.value);glText.value=settings.glossary;save();});glRow.append(glText);glBody.append(glRow);
  body.append(glPanel);
 
  // ---- QR 보관함 ----

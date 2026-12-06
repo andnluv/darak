@@ -1,10 +1,10 @@
 // 메시지 버튼 고르기 (v0.24.0)
 // - 메시지 아래 버튼 중 어떤 것을 앞줄에 두고 어떤 것을 ⋯ 안에 접어 둘지 고릅니다.
-// - 접힌 버튼은 display:none 대신 "크기 0 + 투명"으로 숨깁니다. 다른 확장(예: ST 재단사)이
+// - 접힌 버튼은 display:none 대신 "크기 0 + 투명"으로 숨깁니다. 다른 확장이
 //   버튼을 수집할 때 display:none인 것만 건너뛰기 때문에, 이렇게 하면 접힌 버튼도 계속 수집됩니다.
 const STYLE_ID='darak-msgbtn-style';
 // 처음 상태(고르기 전)의 앞줄 버튼. 기존 동작과 같습니다.
-export const DEFAULT_FRONT=['.mes_copy','.mes_edit','.mes_bookmark','.mes_delete','.ttk-tr-button','.mes_translate','[class*=interpres i]','[id*=interpres i]','[title*=interpres i]'];
+export const DEFAULT_FRONT=['.mes_copy','.mes_edit','.mes_bookmark','.mes_delete','.ttk-tr-button','.mes_translate','[class*=translat i]','[title*=translat i]','[title*=번역]'];
 // 항상 앞줄에 있어야 하는 것(다락방 자체 버튼, 컨테이너).
 const ALWAYS=['.ttk-bm','.ttk-more','.extraMesButtons','.extraMesButtonsHint','.mes_edit_buttons'];
 const GENERIC=/^(mes_button|interactable|fa|fa-.+|fas|far|fab|ttk-.+|extraMesButton|list-group-item|menu_button)$/;

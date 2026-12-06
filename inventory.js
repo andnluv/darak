@@ -63,7 +63,7 @@ export function analyzePreset(name, raw) {
 }
 const cmp = (a, b) => { const pa = String(a).split('.').map(n => parseInt(n) || 0), pb = String(b).split('.').map(n => parseInt(n) || 0); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
 const baseName = id => id.replace(/^third-party\//, '').toLowerCase().replace(/^sillytavern[-_]?|^st[-_]/, '').replace(/[-_](main|master|dev)$/, '');
-const GROUPS = [['번역', /interpres|translat|번역|翻[译訳譯]|deepl/i], ['테마·화면', /theme|테마|skin|css|style|ui[-_]|[-_]ui$|moonlit|layout/i]];
+const GROUPS = [['번역', /translat|번역|翻[译訳譯]|deepl/i], ['테마·화면', /theme|테마|skin|css|style|ui[-_]|[-_]ui$|layout/i]];
 /** @param {{id:string,type:string,enabled:boolean,manifest:object|null}[]} exts */
 export function analyzeExtensions(exts, { stVersion = '', sessionErrors = [], self = '', toolkit = {} } = {}) {
     const issues = [], ids = new Set(exts.map(e => e.id)), on = exts.filter(e => e.enabled);
