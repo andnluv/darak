@@ -43,7 +43,7 @@ export function getPromptLabels(root=document){
 }
 export function isTranslationCandidate(source){
  const s=String(source||'').trim();
- // v0.3.14: a name that already contains Hangul (e.g. "홍린 · HONGRIN") is treated as localized and is never sent.
+ // v0.3.14: a name that already contains Hangul (e.g. "달빛 · MOONLIGHT") is treated as localized and is never sent.
  return !!s && /[A-Za-z\u3400-\u9FFF\u3040-\u30FF]/u.test(s) && !/\p{Script=Hangul}/u.test(s);
 }
 // Native names can contain nested spans and icon elements. Replacing textContent

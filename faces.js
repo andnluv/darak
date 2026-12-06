@@ -86,7 +86,7 @@ export function buildIndex(entries, minLen = 2) {
     uniq.sort((a, b) => b.k.length - a.k.length);
     return uniq;
 }
-/** v1.7.19: 문장 속 인용(「그는 “답을 가지고 다시 오라”는 말을 듣고는」, 「听完“请带着答案再来”那几句」)인지.
+/** v1.7.19: 문장 속 인용(「그는 “내일 다시 오라”는 말을 듣고는」, 「听完“明天再来”那句话」)인지.
  *  따옴표 안이 문장부호로 끝나지 않고, (한국어) 닫는 따옴표 바로 뒤에 띄어쓰기 없이 한글이 붙거나
  *  (중국어 등) 여는 따옴표 바로 앞에 쌍점 없이 한자가 붙으면 인용으로 본다. 인용에는 이름 추정으로 사진을 붙이지 않는다. */
 const QUOTE_END_PUNCT = /[.!?…~。！？‥⋯—–\-]$/;
@@ -181,7 +181,7 @@ export async function faceBlob(file, crop = true, out = 256) {
     c.getContext('2d').drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height); bmp.close?.();
     const blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.9)); if (!blob) throw Error('이미지를 변환하지 못했습니다.'); return blob;
 }
-/** "구야_angry.png" → {name:'구야', mood:'angry'}; without "_" the whole name is the character. */
+/** "하린_angry.png" → {name:'하린', mood:'angry'}; without "_" the whole name is the character. */
 export function splitMoodName(file) {
     const base = String(file).split('/').pop().replace(/\.[^.]+$/, ''), i = base.lastIndexOf('_');
     return i > 0 && i < base.length - 1 ? { name: base.slice(0, i), mood: base.slice(i + 1).toLowerCase() } : { name: base, mood: '' };
@@ -458,7 +458,7 @@ export class Faces {
         const box = el('div', 'ttk-fi-box'); wrap.append(box);
         const close = () => { document.removeEventListener('keydown', onKey, true); wrap.remove(); done?.(); };
         const head = el('div', 'ttk-fi-head'); head.append(el('strong', '', '표정 묶음(zip)에서 가져오기')); const x = el('button', 'ttk-fi-x', '닫기'); x.type = 'button'; x.addEventListener('click', close); head.append(x); box.append(head);
-        box.append(more('“인물_표정.png” 꼴의 파일(예: 구야_smile.png)이 들어 있는 zip을 고르면 인물마다 한 명으로 묶고, 표정은 채팅에서 사진을 눌러 바꿀 수 있게 저장합니다. 기본 표정은 무표정, 없으면 미소, 없으면 첫 파일입니다. 큰 그림은 긴 변 512px로 줄여 올리므로 zip이 커도 서버에는 조금만 쌓이고, 그림 자체는 자르지 않아 사진 위치를 나중에 다시 맞출 수 있습니다. 이 작업은 브라우저 안에서만 이루어지고 zip은 어디로도 보내지 않습니다.'));
+        box.append(more('“인물_표정.png” 꼴의 파일(예: 하린_smile.png)이 들어 있는 zip을 고르면 인물마다 한 명으로 묶고, 표정은 채팅에서 사진을 눌러 바꿀 수 있게 저장합니다. 기본 표정은 무표정, 없으면 미소, 없으면 첫 파일입니다. 큰 그림은 긴 변 512px로 줄여 올리므로 zip이 커도 서버에는 조금만 쌓이고, 그림 자체는 자르지 않아 사진 위치를 나중에 다시 맞출 수 있습니다. 이 작업은 브라우저 안에서만 이루어지고 zip은 어디로도 보내지 않습니다.'));
         const file = el('input'); file.type = 'file'; file.accept = '.zip,application/zip'; file.hidden = true; file.setAttribute('aria-label', 'zip 파일'); // 테마가 파일 입력칸을 가릴 수 있어 자체 버튼을 쓴다
         const pickRow = el('div', 'ttk-actions'), pickBtn = el('button', 'ttk-button', 'zip 파일 고르기'); pickBtn.type = 'button'; pickBtn.addEventListener('click', () => file.click());
         const pickName = el('span', 'ttk-note', '고른 파일 없음 · 여기에 끌어 놓아도 됩니다'); pickRow.append(pickBtn, pickName, file);

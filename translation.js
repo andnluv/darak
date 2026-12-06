@@ -171,7 +171,7 @@ export function inputContext(ctx, beforeIndex) {
 }
 
 /** Other translators that rewrite chat messages. Running two at once double-translates every message. */
-const CONFLICT_PATTERN = /interpres|translat|번역|翻[译訳譯]|deepl|babel/i;
+const CONFLICT_PATTERN = /translat|번역|翻[译訳譯]|deepl|babel/i;
 export function detectConflicts(selfFolder = '') {
     const found = new Set();
     const ctx = window.SillyTavern?.getContext?.();
@@ -180,12 +180,9 @@ export function detectConflicts(selfFolder = '') {
     if (auto && auto !== 'none' && !disabled.includes('translate')) found.add('SillyTavern 기본 번역 (자동 모드)');
     for (const s of document.querySelectorAll('script[src*="/scripts/extensions/third-party/"]')) {
         const folder = decodeURIComponent(s.getAttribute('src').split('/third-party/')[1]?.split('/')[0] || '');
-        if (folder && folder !== selfFolder && CONFLICT_PATTERN.test(folder)) found.add(/interpres/i.test(folder) ? `Interpres (${folder})` : folder);
+        if (folder && folder !== selfFolder && CONFLICT_PATTERN.test(folder)) found.add(folder);
     }
-    if (document.querySelector('[id*="interpres" i]:not(#ttk-panel *)')) found.add('Interpres');
-    // A single entry for Interpres even when it is found by both its folder and its panel.
-    const list = [...found];
-    return list.filter(x => x !== 'Interpres' || !list.some(y => y.startsWith('Interpres (')));
+    return [...found];
 }
 
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -303,7 +300,7 @@ export class MessageTranslator {
             body.innerHTML = html || escapeHtml(korean).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
             block.dataset.key = key;
             body.dispatchEvent(new CustomEvent('ttk-translation-rendered', { bubbles: true }));
-            // JS-Slash-Runner(Tavern Helper)는 메시지 렌더 이벤트 때만 코드 블록을 화면(iframe)으로 바꾼다.
+            // 상태창을 그리는 스크립트 확장은 메시지 렌더 이벤트 때만 코드 블록을 화면(iframe)으로 바꾼다.
             // 번역 칸은 그 뒤에 그려지므로 공식 재렌더 요청 이벤트로 이 메시지를 다시 처리하게 한다.
             if (body.querySelector('pre')) { try { ctx.eventSource?.emit?.('TH_REQUEST_RENDER_MESSAGE', id); } catch { /* 확장 없음 */ } }
         }

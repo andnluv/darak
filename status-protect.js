@@ -66,7 +66,7 @@ export async function displayScripts(ctx) {
 
 const worthTranslating = v => /\p{L}/u.test(v) && !/^\s*(https?:\/\/|#[0-9a-f]{3,8}\b|[\w-]+\.(png|jpe?g|gif|webp|svg)\s*$)/i.test(v)
     && ((v.match(/\p{Script=Hangul}/gu) || []).length / (v.match(/\p{L}/gu) || []).length) <= 0.5;
-/** Short codes a status script compares against (冬, 群雄, 成, 優勢, 一騎討, ASCII keywords): a whole field this short is
+/** Short codes a status script compares against (晴, 甲, 上, 吉, ASCII keywords): a whole field this short is
  *  left as is. List items (comma-separated) are names of places or records and are translated. */
 const looksLikeCode = v => /^\p{Script=Han}{1,4}$/u.test(v) || /^[A-Za-z][\w-]{0,24}$/.test(v);
 const LIST_PIECE_MAX = 30;
