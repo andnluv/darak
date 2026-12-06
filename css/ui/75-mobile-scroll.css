@@ -1,0 +1,8 @@
+/* v1.10.1 휴대폰 스크롤: 디자인이 켜져 있을 때 작가 노트·CFG·고급 정의·월드 인포 창이 손가락으로 스크롤되게 한다.
+   ST 휴대폰 CSS는 body에 touch-action:none을 걸고, 작가 노트 창은 overflow:hidden + 높이 min-content라
+   안쪽 스크롤 칸(.scrollY)이 높이를 직접 받지 못한다(창은 열렸을 때 ST가 flex column으로 둔다. 닫힘 display:none은 건드리지 않는다). 원래 테마 CSS가 메워 주던 것을 다락방이 끄면서 드러날 수 있어 직접 지정한다. */
+@media (max-width:1000px){
+ html[data-ttk-theme] :is(#floatingPrompt,#cfgConfig)>.scrollY{flex:1 1 auto;min-height:0;max-height:100%}
+ html[data-ttk-theme] :is(:is(#floatingPrompt,#cfgConfig)>.scrollY,#character_popup,#world_popup,.drawer-content .scrollableInner){
+  overflow-y:auto!important;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+}
