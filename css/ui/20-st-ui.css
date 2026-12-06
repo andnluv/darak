@@ -116,6 +116,8 @@ html[data-ttk-theme=porcelain] #chat .mes::before{
 }
 html[data-ttk-theme=porcelain] #chat .mes[is_user=true]::before{right:auto;left:9px;border-right:0;border-left:1px solid var(--ttk-accent);border-radius:5px 0 0 0}
 html[data-ttk-theme=porcelain] #chat :is(.mes_text,.ttk-tr-text){color:var(--ttk-text)!important}
+/* v1.10.3: 정규식·카드가 그린 자체 블록(custom-*) 안 글자는 블록이 정한 색을 따름 */
+html[data-ttk-theme] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) [class*="custom-"] :is(p,li,blockquote){color:inherit!important}
 html[data-ttk-theme=porcelain] #chat :is(.mes_edit_buttons,.mes_button,.mes_edit){border-radius:5px!important;color:var(--ttk-muted)!important;background:transparent!important;box-shadow:none!important;opacity:1!important}
 html[data-ttk-theme=porcelain] :is(#top-bar,#top-settings-holder,#top-settings){
   background:var(--ttk-surface)!important;

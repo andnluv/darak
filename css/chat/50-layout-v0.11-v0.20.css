@@ -5,7 +5,7 @@ html[data-ttk-theme] body #chat#chat .mes :is(.mes_text,.ttk-tr-text),
 html[data-ttk-theme] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) :is(p,li,blockquote,h1,h2,h3,h4,h5,h6,span,em,strong,b,u,s,del,a,div,td,th){font-family:var(--ttk-font)!important}
 html[data-ttk-theme] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) :is(.ttk-dialogue,.ttk-dialogue *,q,q *){font-family:var(--ttk-dialogueFont)!important}
 html[data-ttk-theme] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) :is(code,pre,pre *,kbd,samp,.hljs,.hljs *,i[class*="fa-"]){font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"D2Coding",monospace!important}
-html[data-ttk-theme] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) i[class*="fa-"]{font-family:"Font Awesome 6 Free","Font Awesome 6 Brands"!important}
+html[data-ttk-theme] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) [class*="fa-"]{font-family:"Font Awesome 6 Free","Font Awesome 6 Brands"!important}
 html[data-ttk-theme] body #chat#chat .ttk-tr-text :is(p,li,blockquote,span,em,strong){font-family:var(--ttk-font)!important}
 html[data-ttk-theme] body #chat#chat .ttk-tr-text .ttk-dialogue{font-family:var(--ttk-dialogueFont)!important}
 html[data-ttk-theme] body #send_textarea#send_textarea{font-family:var(--ttk-font)!important}
