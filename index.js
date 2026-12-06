@@ -41,7 +41,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.12.0';
+const VERSION = '1.12.1';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -641,7 +641,7 @@ function build(){
  const sfSection=el('details','ttk-subsection');sfSection.append(el('summary','','입력창 버튼'));
  const sfFitRow=el('label','ttk-field ttk-dropcap-row');const sfFit=el('input');sfFit.type='checkbox';sfFit.addEventListener('change',()=>{settings.composerButtons.fit=sfFit.checked;changed();});sfFitRow.append(sfFit,el('span','','아이콘 크기를 상단 메뉴 아이콘에 맞추기'));sfSection.append(sfFitRow);
  sfSection.append(el('p','ttk-note','상단 아이콘이 작아지면 입력창 아이콘도 같이 작아집니다. 버튼 칸의 너비와 정렬은 그대로입니다.'));
- sfSection.append(el('strong','','보일 버튼'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
+ sfSection.append(el('strong','','입력창 줄에 둘 버튼 (끄면 요술봉 메뉴 안으로 들어감)'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
  sfSection.append(el('strong','','확장 메뉴(요술봉)에서 꺼내 둘 항목'));const sfPinList=el('div','ttk-chips');sfSection.append(sfPinList);
  function renderSf(){const cfg=settings.composerButtons;sfFit.checked=cfg.fit;sfList.replaceChildren();sfPinList.replaceChildren();
   const keys=Object.keys(cfg.seen);if(!keys.length)sfList.append(el('small','ttk-note','아직 읽은 버튼이 없습니다. "버튼 다시 읽기"를 눌러 주세요.'));
@@ -649,7 +649,7 @@ function build(){
   const items=listMenuItems();for(const k of cfg.pinned)if(!items.some(i=>i.key===k))items.push({key:k,label:k.replace(/^text:|^#/,'')});
   if(!items.length)sfPinList.append(el('small','ttk-note','확장 메뉴 항목을 찾지 못했습니다.'));
   for(const it of items){const b=el('button','ttk-chip',it.label);b.type='button';b.setAttribute('aria-pressed',String(isPinned(cfg,it.key)));b.addEventListener('click',()=>{setPinned(cfg,it.key,!isPinned(cfg,it.key));b.setAttribute('aria-pressed',String(isPinned(cfg,it.key)));changed();});sfPinList.append(b);}}
- const sfActions=el('div','ttk-actions');sfActions.append(btn('버튼 다시 읽기',()=>{scanComposerButtons(settings.composerButtons);renderSf();changed();}),btn('모두 보이기',()=>{settings.composerButtons.hidden=[];renderSf();changed();}));sfSection.append(sfActions);
+ const sfActions=el('div','ttk-actions');sfActions.append(btn('버튼 다시 읽기',()=>{scanComposerButtons(settings.composerButtons);renderSf();changed();}),btn('모두 줄에 꺼내기',()=>{settings.composerButtons.hidden=[];renderSf();changed();}));sfSection.append(sfActions);
  sfSection.addEventListener('toggle',()=>{if(sfSection.open){if(scanComposerButtons(settings.composerButtons))save();renderSf();}});
  controls.append(sfSection);
  const dropRow=el('label','ttk-field ttk-dropcap-row');const dropCap=el('input');dropCap.type='checkbox';dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});dropRow.append(dropCap,el('span','','Studio 첫 글자 장식(드롭캡)'));controls.append(dropRow);

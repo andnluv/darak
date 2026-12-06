@@ -1,7 +1,7 @@
 // 입력창 아이콘 크기 맞춤·보일 버튼 고르기 (v1.12.0)
 // - 입력창 양옆 아이콘(#leftSendForm·#rightSendForm)을 상단 메뉴 아이콘의 실제 크기에 맞춥니다.
 //   상단 아이콘이 작아지면 입력창 아이콘도 같이 작아집니다. 버튼 칸의 너비·정렬은 그대로 두고 아이콘 크기만 바꿉니다.
-// - 입력창 버튼 중 보일 것만 고릅니다.
+// - 입력창 버튼 중 줄에 둘 것을 고릅니다. 끈 버튼은 확장 메뉴(요술봉) 안으로 들어갑니다(메뉴 항목을 누르면 원래 버튼을 누른 것과 같음).
 // - 확장 메뉴(요술봉) 항목을 골라 입력창 줄에 꺼내 둘 수 있습니다. 꺼낸 버튼을 누르면 원래 메뉴 항목을 누른 것과 같습니다.
 import {keyOf} from './message-buttons.js';
 const STYLE_ID='darak-composer-fit-style';
@@ -23,9 +23,11 @@ function sfKey(n){if(n.dataset.ttkPin)return '';return n.id?'#'+CSS.escape(n.id)
 
 // ---- 확장 메뉴 항목 꺼내기 ----
 const PIN_CLS='ttk-sf-pin';
+const TUCK_CLS='ttk-sf-tuck';
 function menuItems(){
  const out=[];
  for(const n of document.querySelectorAll('#extensionsMenu > *, #extensionsMenu .list-group-item')){
+  if(n.classList.contains(TUCK_CLS))continue;
   if(out.some(o=>o.node===n||o.node.contains(n)||n.contains(o.node)))continue;
   const label=clean(n.textContent)||clean(n.getAttribute('title'));if(!label)continue;
   const k=n.id?'#'+n.id:'text:'+label;
@@ -37,6 +39,30 @@ function menuItems(){
 export function listMenuItems(){return menuItems().map(({key,label})=>({key,label}));}
 export const isPinned=(c,k)=>c.pinned.includes(k);
 export function setPinned(c,k,pin){c.pinned=pin?[...new Set([...c.pinned,k])].slice(0,20):c.pinned.filter(x=>x!==k);}
+// 끈 입력창 버튼을 확장 메뉴 항목으로 넣습니다.
+function iconOf(n){const src=n.matches('[class*="fa-"]')?n:n.querySelector('[class*="fa-"]');return src?[...src.classList].filter(c=>/^fa/.test(c)).join(' '):'';}
+function syncTucks(){
+ const menu=document.getElementById('extensionsMenu');
+ const want=on?cfg.hidden.filter(k=>!KEEP.has(k)):[];
+ for(const t of document.querySelectorAll('.'+TUCK_CLS))if(!want.includes(t.dataset.ttkTuck))t.remove();
+ if(!menu||!want.length)return;
+ for(const k of want){
+  let src=null;try{src=document.querySelector(`#send_form :is(#leftSendForm,#rightSendForm) > :is(${k})`);}catch{continue;}
+  let item=menu.querySelector(`.${TUCK_CLS}[data-ttk-tuck="${CSS.escape(k)}"]`);
+  if(!src){item?.remove();continue;}
+  const label=cfg.seen[k]?.label||labelOf(src,k);
+  if(!item){
+   item=document.createElement('div');item.className=`${TUCK_CLS} list-group-item flex-container flexGap5 interactable`;item.tabIndex=0;item.dataset.ttkTuck=k;
+   const ic=document.createElement('div');const sp=document.createElement('span');item.append(ic,sp);
+   const fire=e=>{e.preventDefault();let cur=null;try{cur=document.querySelector(`#send_form :is(#leftSendForm,#rightSendForm) > :is(${k})`);}catch{}cur?.click();};
+   item.addEventListener('click',fire);item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')fire(e);});
+   menu.append(item);
+  }
+  const ic=item.firstElementChild,cls=`extensionsMenuExtensionButton ${iconOf(src)||'fa-solid fa-circle'}`;
+  if(ic.className!==cls)ic.className=cls;
+  if(item.lastElementChild.textContent!==label)item.lastElementChild.textContent=label;
+ }
+}
 function syncPins(){
  const host=document.getElementById('leftSendForm');
  const want=on?cfg.pinned:[];
@@ -96,12 +122,12 @@ function paint(){
  const hide=cfg.hidden.filter(k=>!KEEP.has(k)).map(k=>{try{document.createDocumentFragment().querySelector(k);return k}catch{return ''}}).filter(Boolean);
  if(hide.length)css+=`html[data-ttk-theme] body #send_form :is(#leftSendForm,#rightSendForm) > :is(${hide.join(',')}){display:none!important}`;
  if(style.textContent!==css)style.textContent=css;
- syncPins();
+ syncPins();syncTucks();
 }
 const queue=()=>{if(!timer)timer=requestAnimationFrame(paint);};
 export function syncComposerFit(enabled,c){
  on=!!enabled;cfg=c;
- if(!enabled){document.getElementById(STYLE_ID)?.remove();ro?.disconnect();ro=null;mo?.disconnect();mo=null;window.removeEventListener('resize',queue);syncPins();return;}
+ if(!enabled){document.getElementById(STYLE_ID)?.remove();ro?.disconnect();ro=null;mo?.disconnect();mo=null;window.removeEventListener('resize',queue);syncPins();syncTucks();return;}
  if(!ro&&'ResizeObserver' in window)ro=new ResizeObserver(queue);
  if(!mo){mo=new MutationObserver(queue);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-ttk-icon-style','data-ttk-theme','style']});const m=document.getElementById('extensionsMenu');if(m)mo.observe(m,{childList:true,subtree:true});}
  window.addEventListener('resize',queue);
