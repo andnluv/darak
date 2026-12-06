@@ -2,7 +2,7 @@ import {PromptNameTranslator,normalizePromptTranslation} from './prompt-localiza
 import {normalizeLocalization,startReasoningLocalization,stopReasoningLocalization} from './localization.js';
 import {UiTranslator,normalizeUiTranslation} from './ui-localization.js';
 import {buildUiTranslationPanel} from './ui-localization-panel.js';
-import {MessageTranslator,normalizeTranslation,normalizeGlossary,GLOSSARY_MAX,INPUT_LANGUAGES,KOREAN_STYLE,CUSTOM_PROMPT_MAX} from './translation.js';
+import {MessageTranslator,normalizeTranslation,normalizeGlossary,GLOSSARY_MAX,INPUT_LANGUAGES,KOREAN_STYLE,CUSTOM_PROMPT_MAX,PROMPT_PRESET_MAX,normalizePromptPresets,samePromptText,encodePromptPreset,decodePromptPresets} from './translation.js';
 import {Ghostwriter,normalizeGhostwrite} from './ghostwrite.js';
 import {QrVault,normalizeQrVault} from './qr-vault.js';
 import {Inventory} from './inventory.js';
@@ -40,7 +40,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름(태번 도구함)의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -228,6 +228,56 @@ function build(){
  insText.addEventListener('change',()=>{settings.translation=normalizeTranslation({...T(),customPrompt:insText.value});insText.value=T().customPrompt;updateInsCount();trChanged();});
  const insActions=el('div','ttk-actions');insActions.append(btn('기본 지침 불러오기',async()=>{if(insText.value.trim()&&!(await confirmAsk('칸에 쓴 지시문을 기본 지침으로 바꿀까요?',{ok:'바꾸기'})))return;insText.value=KOREAN_STYLE;insText.dispatchEvent(new Event('change'));}),btn('기본값 복원',()=>setInsMode('default')));
  insField.append(insText,insCount,el('small','ttk-font-status','줄바꿈·마크다운·따옴표·HTML을 그대로 두라는 형식 규칙과 용어집은 어느 쪽이든 항상 함께 전달됩니다. "기본 지침 불러오기"는 한국어로 옮길 때의 문체 지침이라, 입력 번역에도 쓰려면 필요한 줄만 남기세요. "기본값 복원"은 기본값으로 돌아가며 칸의 내용은 지우지 않습니다.'),insActions);insField.hidden=T().promptMode!=='custom';
+ // v1.10.0: 번역 지시문 프리셋 — 직접 입력 지시문을 이름 붙여 저장해 두고 눌러서 갈아끼운다. 공유 코드(한 줄 글자)로 주고받는다.
+ {const pr=el('div','ttk-prompt-presets');pr.append(el('strong','','내 지시문 프리셋'),el('small','ttk-note','아래 칸의 지시문을 이름 붙여 저장하고, 눌러서 바로 갈아끼웁니다. 응답 번역과 입력 번역에 함께 쓰입니다.'));
+  const prRow=el('div','ttk-prompt-preset-chips');const prEmpty=el('small','ttk-note');const prCount=el('small','ttk-note');let prSel=null;
+  const toast=(kind,msg)=>globalThis.toastr?.[kind]?.(msg,'다락방');
+  const list=()=>T().promptPresets||(T().promptPresets=[]);const selected=()=>list().find(p=>p.id===prSel)||null;
+  const commit=()=>{settings.translation=normalizeTranslation(T());renderPr();trChanged();};
+  const unsaved=()=>insText.value.trim()&&!list().some(p=>samePromptText(p.text,insText.value));
+  const selBtns=[];const selBtn=(label,action,cls)=>{const b=btn(label,()=>{const p=selected();if(p)action(p);},cls);selBtns.push(b);return b;};
+  const acts=el('div','ttk-actions ttk-prompt-preset-actions');
+  acts.append(btn('지금 지시문 저장',async()=>{
+   if(!insText.value.trim()){toast('info','칸에 지시문을 먼저 적어 주세요.');return;}
+   if(list().length>=PROMPT_PRESET_MAX){toast('error',`지시문 프리셋은 ${PROMPT_PRESET_MAX}개까지 저장할 수 있습니다. 안 쓰는 것을 지운 뒤 다시 저장해 주세요.`);return;}
+   const dup=list().find(p=>samePromptText(p.text,insText.value));if(dup){prSel=dup.id;renderPr();toast('info',`이미 같은 지시문으로 저장된 프리셋이 있습니다: ${dup.name}`);return;}
+   const name=await inputAsk('프리셋 이름을 적어 주세요. (24자까지)',`지시문 ${list().length+1}`,{ok:'저장'});if(name===null)return;
+   const item=normalizePromptPresets([{name,text:insText.value}])[0];if(!item)return;list().push(item);prSel=item.id;commit();toast('success',`「${item.name}」 저장됨 · 공유하려면 「공유 코드 복사」를 누르세요.`);
+  }),btn('공유 코드 붙여넣기',async()=>{
+   const text=await inputAsk('받은 공유 코드(DARAK-PROMPT-1:로 시작)를 붙여 넣어 주세요.\n여러 개를 한꺼번에 넣어도 되고, 앞뒤에 다른 글이 섞여 있어도 코드만 찾아 읽습니다.','',{ok:'가져오기'});if(text===null||!text.trim())return;
+   const {presets,bad}=decodePromptPresets(text);
+   if(!presets.length){toast('error',bad?'공유 코드를 읽지 못했습니다. 코드가 잘리지 않았는지 확인해 주세요.':'공유 코드를 찾지 못했습니다. DARAK-PROMPT-1:로 시작하는 글자를 통째로 붙여 넣어 주세요.');return;}
+   let added=0,dup=0,full=0;
+   for(const p of presets){if(list().some(q=>samePromptText(q.text,p.text))){dup++;continue;}if(list().length>=PROMPT_PRESET_MAX){full++;continue;}const item=normalizePromptPresets([{name:p.name,text:p.text}])[0];list().push(item);prSel=item.id;added++;}
+   const parts=[];if(added)parts.push(`${added}개 추가 · 칩을 누르면 적용됩니다`);if(dup)parts.push(`이미 있는 지시문 ${dup}개는 건너뜀`);if(full)parts.push(`${PROMPT_PRESET_MAX}개가 차서 ${full}개는 못 넣음`);if(bad)parts.push(`읽지 못한 코드 ${bad}개`);
+   if(added)commit();toast(added?'success':'info',parts.join(' · '));
+  }));
+  const selActs=el('div','ttk-actions ttk-prompt-preset-actions');
+  selActs.append(selBtn('공유 코드 복사',async p=>{
+   const code=encodePromptPreset(p);let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{}
+   if(copied)toast('success',`「${p.name}」 공유 코드를 복사했습니다. 게시판이나 메신저에 붙여 넣으면 됩니다.`);
+   else await ask(`이 브라우저에서는 자동 복사가 막혀 있습니다. 아래 칸을 길게 눌러(또는 Ctrl+C) 직접 복사해 주세요.\n「${p.name}」`,{input:code,ok:'닫기',cancel:'닫기'});
+  }),selBtn('지금 지시문으로 덮어쓰기',async p=>{
+   if(!insText.value.trim()){toast('info','칸이 비어 있어 덮어쓸 수 없습니다.');return;}
+   if(!await confirmAsk(`「${p.name}」을(를) 지금 칸의 지시문으로 바꿀까요?`,{ok:'덮어쓰기'}))return;
+   const other=list().find(q=>q.id!==p.id&&samePromptText(q.text,insText.value));if(other){toast('info',`같은 지시문이 이미 「${other.name}」에 있습니다.`);return;}
+   p.text=insText.value;commit();
+  }),selBtn('이름 바꾸기',async p=>{const name=await inputAsk('새 이름 (24자까지)',p.name,{ok:'바꾸기'});if(name===null)return;p.name=normalizePromptPresets([{...p,name}])[0].name;commit();}),
+  selBtn('삭제',async p=>{if(!await confirmAsk(`「${p.name}」 프리셋을 지울까요? 지금 칸의 지시문은 그대로 둡니다.`,{ok:'삭제',danger:true}))return;T().promptPresets=list().filter(q=>q.id!==p.id);prSel=null;commit();},'ttk-danger'));
+  function renderPr(){
+   const items=list();if(prSel&&!items.some(p=>p.id===prSel))prSel=null;if(!prSel)prSel=items.find(p=>samePromptText(p.text,insText.value))?.id||null;
+   prRow.replaceChildren();prRow.hidden=!items.length;
+   for(const p of items){const chip=btn(p.name,async()=>{
+     if(unsaved()&&!samePromptText(p.text,insText.value)&&!(await confirmAsk(`칸에 저장하지 않은 지시문이 있습니다. 「${p.name}」(으)로 바꿀까요?`,{ok:'바꾸기'})))return;
+     prSel=p.id;insText.value=p.text;settings.translation=normalizeTranslation({...T(),customPrompt:p.text});updateInsCount();if(T().promptMode!=='custom')setInsMode('custom');else trChanged();renderPr();
+    },'ttk-prompt-preset-chip');
+    chip.title=p.text.length>300?p.text.slice(0,300)+'…':p.text;chip.setAttribute('aria-label',`${p.name} 지시문 프리셋 적용`);chip.setAttribute('aria-pressed',String(samePromptText(p.text,insText.value)));if(p.id===prSel)chip.dataset.selected='true';prRow.append(chip);}
+   prEmpty.hidden=!!items.length;prEmpty.textContent='저장한 지시문 프리셋이 아직 없습니다. 칸에 지시문을 적고 「지금 지시문 저장」을 눌러 주세요.';
+   prCount.hidden=!items.length;prCount.textContent=`저장된 프리셋 ${items.length}/${PROMPT_PRESET_MAX}`;
+   const sel=selected();selActs.hidden=!sel;for(const b of selBtns)b.disabled=!sel;
+  }
+  insText.addEventListener('change',renderPr);
+  pr.append(prRow,prEmpty,prCount,acts,selActs);renderPr();insField.prepend(pr);}
  trBody.append(insBox,insField);
  const tokRow=el('label','ttk-field');tokRow.append(el('strong','','최소 출력 토큰'),el('small','ttk-font-status','0이면 자동입니다. 추론 모델에서 빈 응답이 나오면 4000~8000으로 올려 보세요.'));const tok=el('input');tok.type='number';tok.min='0';tok.max='16000';tok.step='500';tok.value=String(T().minTokens);tok.addEventListener('change',()=>{settings.translation=normalizeTranslation({...T(),minTokens:tok.value});tok.value=String(T().minTokens);trChanged();});tokRow.append(tok);trBody.append(tokRow);
  const trStatus=el('p','ttk-note ttk-tr-status','');trStatus.setAttribute('aria-live','polite');trBody.append(trStatus);

@@ -19,7 +19,7 @@ export const INPUT_LANGUAGES = Object.freeze({
     zh: { label: '中文', prompt: 'Chinese (Simplified, 简体中文)' },
 });
 export const DEFAULT_TRANSLATION = Object.freeze({
-    profileId: '', display: 'replace', autoOutput: true, inputMode: 'auto', inputLang: 'en', minTokens: 0, promptMode: 'default', customPrompt: '', noReasoning: false,
+    profileId: '', display: 'replace', autoOutput: true, inputMode: 'auto', inputLang: 'en', minTokens: 0, promptMode: 'default', customPrompt: '', noReasoning: false, promptPresets: [],
 });
 /** v0.23: 번역 지시문 한 칸(응답·입력 공통). 'default' = 내장 지침, 'custom' = 직접 입력한 지시문. */
 export const CUSTOM_PROMPT_MAX = 4000;
@@ -40,7 +40,55 @@ export function normalizeTranslation(raw = {}) {
         promptMode: r.promptMode === 'custom' ? 'custom' : 'default',
         customPrompt: typeof r.customPrompt === 'string' ? r.customPrompt.replace(/\r\n?/g, '\n').slice(0, CUSTOM_PROMPT_MAX) : '',
         noReasoning: r.noReasoning === true,
+        promptPresets: normalizePromptPresets(r.promptPresets),
     };
+}
+
+/* v1.10.0: 번역 지시문 프리셋. 직접 입력 지시문을 이름 붙여 여러 개 저장해 두고 갈아끼운다(응답·입력 공통 한 칸에 들어감).
+ *  공유 코드는 한 줄 글자(DARAK-PROMPT-1:…)라 게시판·메신저에 그대로 붙여 넣을 수 있다. */
+export const PROMPT_PRESET_MAX = 30;
+const PROMPT_PRESET_NAME_MAX = 24;
+const PROMPT_SHARE_PREFIX = 'DARAK-PROMPT-1:';
+const promptPresetId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const cleanPromptText = v => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').slice(0, CUSTOM_PROMPT_MAX) : '';
+export function normalizePromptPreset(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const text = cleanPromptText(raw.text);
+    if (!text.trim()) return null;
+    const name = String(raw.name ?? '').replace(/\s+/g, ' ').trim().slice(0, PROMPT_PRESET_NAME_MAX) || '이름 없음';
+    return { id: typeof raw.id === 'string' && /^[\w-]{1,40}$/.test(raw.id) ? raw.id : promptPresetId(), name, text };
+}
+export function normalizePromptPresets(list) {
+    const out = [], seen = new Set();
+    for (const item of Array.isArray(list) ? list : []) {
+        const p = normalizePromptPreset(item);
+        if (!p) continue;
+        if (seen.has(p.id)) p.id = promptPresetId();
+        seen.add(p.id); out.push(p);
+        if (out.length >= PROMPT_PRESET_MAX) break;
+    }
+    return out;
+}
+/** 앞뒤 공백·줄바꿈 형식만 다르면 같은 지시문으로 본다. */
+export const samePromptText = (a, b) => cleanPromptText(a).trim() === cleanPromptText(b).trim();
+const b64urlEncode = str => { const bytes = new TextEncoder().encode(str); let bin = ''; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64urlDecode = str => { const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4)); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); };
+export function encodePromptPreset(preset) {
+    const p = normalizePromptPreset(preset);
+    return p ? PROMPT_SHARE_PREFIX + b64urlEncode(JSON.stringify({ n: p.name, x: p.text })) : '';
+}
+/** 붙여 넣은 글 안의 공유 코드를 모두 찾아 읽는다(앞뒤에 다른 글이 있어도 된다). 읽지 못한 코드 수도 돌려준다. */
+export function decodePromptPresets(text) {
+    const presets = []; let bad = 0;
+    for (const m of String(text ?? '').matchAll(/DARAK-PROMPT-1:([A-Za-z0-9_-]{4,24000})/g)) {
+        try {
+            const v = JSON.parse(b64urlDecode(m[1]));
+            const p = normalizePromptPreset({ name: v?.n, text: v?.x });
+            if (!p) throw Error();
+            presets.push(p);
+        } catch { bad++; }
+    }
+    return { presets, bad };
 }
 
 /** FNV-1a; identifies a message text version. */

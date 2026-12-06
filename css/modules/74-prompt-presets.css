@@ -1,0 +1,10 @@
+/* v1.10.0: 번역 지시문 프리셋 — 지시문 칸 위의 칩 줄과 버튼. */
+#ttk-panel .ttk-prompt-presets{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--ttk-border,#8884)}
+#ttk-panel .ttk-prompt-presets [hidden]{display:none!important}
+#ttk-panel .ttk-prompt-preset-chips{display:flex;flex-wrap:wrap;gap:6px}
+#ttk-panel .ttk-prompt-preset-chip{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ttk-panel .ttk-prompt-preset-chip[data-selected=true]{outline:2px solid var(--ttk-accent,#4a6fa5);outline-offset:1px}
+html .ttk-win #ttk-panel .ttk-prompt-preset-chip[data-selected=true]{outline-color:var(--w-accent)}
+#ttk-panel .ttk-prompt-preset-chip[aria-pressed=true]{font-weight:700}
+#ttk-panel .ttk-prompt-preset-actions{display:flex;flex-wrap:wrap;gap:6px}
+#ttk-panel .ttk-prompt-preset-actions .ttk-button:disabled{opacity:.45;cursor:default}
