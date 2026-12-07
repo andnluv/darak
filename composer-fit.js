@@ -86,7 +86,10 @@ function syncPins(){
   if(b.title!==it.label){b.title=it.label;b.setAttribute('aria-label',it.label);}
  }
 }
-function labelOf(n,k){return clean(n.getAttribute('title')||n.getAttribute('aria-label'))||clean(n.textContent)||k.replace(/^[.#]/,'');}
+const KNOWN={'#options_button':'옵션','#extensionsMenuButton':'확장'};
+// 칩에는 짧은 이름만: 다락방 버튼은 data-label, 그 외는 설명의 ' · ' 앞부분을 쓰고 길면 자른다.
+function short(t){t=clean(t);if(!t)return '';t=t.split(/\s+·\s+/)[0].split(/[.。]\s/)[0];return t.length>18?t.slice(0,17)+'…':t;}
+function labelOf(n,k){return KNOWN[k]||short(n.dataset?.label)||short(n.getAttribute('title')||n.getAttribute('aria-label'))||short(n.textContent)||k.replace(/^[.#]/,'');}
 export function scanComposerButtons(c){
  let dirty=false;
  for(const n of document.querySelectorAll(ROWS)){

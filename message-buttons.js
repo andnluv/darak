@@ -138,7 +138,8 @@ function paintEditStyle(){
  const sel=`html body #chat#chat .mes .${EB_ROW}`;
  let css=`${sel}[style*="--ttk-eb-gap"]{gap:var(--ttk-eb-gap)!important}`+
   `${sel} > *{flex:0 0 auto!important;box-sizing:border-box!important;width:var(--ttk-eb-w)!important;min-width:var(--ttk-eb-w)!important;max-width:var(--ttk-eb-w)!important;height:var(--ttk-eb-h)!important;min-height:0!important;padding:0!important;font-size:var(--ttk-eb-fs)!important;aspect-ratio:auto!important;display:inline-flex;align-items:center;justify-content:center}`;
- const hide=ebCfg.editHidden.map(k=>`[data-ttk-eb-key="${k.replace(/["\\]/g,'\\$&')}"]`);
+ // v1.12.4: 편집창 아래 버튼 고르기 메뉴를 없앴으므로 숨김은 적용하지 않는다(크기 맞춤만 유지).
+ const hide=[].map(k=>`[data-ttk-eb-key="${k.replace(/["\\]/g,'\\$&')}"]`);
  if(hide.length)css+=`${sel} > :is(${hide.join(',')}){display:none!important}`;
  style.textContent=css;
 }
