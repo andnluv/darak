@@ -162,6 +162,50 @@ const inputPrompt = (lang, settings) => {
 /** 번역·대필이 함께 쓰는 용어집(이름·고유명사). 줄마다 "원어 = 한국어" 형태를 권장하지만 자유 메모도 허용. */
 export const GLOSSARY_MAX = 3000;
 export function normalizeGlossary(v) { return typeof v === 'string' ? v.replace(/\r\n?/g, '\n').slice(0, GLOSSARY_MAX) : ''; }
+
+/* v1.13.0: 용어집 프리셋. 작품·봇마다 다른 용어집을 이름 붙여 저장해 두고 갈아끼운다(번역·대필 공용 한 칸에 들어감).
+ *  공유 코드는 한 줄 글자(DARAK-GLOSSARY-1:…)라 게시판·메신저에 그대로 붙여 넣을 수 있다. */
+export const GLOSSARY_PRESET_MAX = 30;
+const GLOSSARY_PRESET_NAME_MAX = 24;
+const GLOSSARY_SHARE_PREFIX = 'DARAK-GLOSSARY-1:';
+const glossaryPresetId = () => `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+export function normalizeGlossaryPreset(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const text = normalizeGlossary(raw.text);
+    if (!text.trim()) return null;
+    const name = String(raw.name ?? '').replace(/\s+/g, ' ').trim().slice(0, GLOSSARY_PRESET_NAME_MAX) || '이름 없음';
+    return { id: typeof raw.id === 'string' && /^[\w-]{1,40}$/.test(raw.id) ? raw.id : glossaryPresetId(), name, text };
+}
+export function normalizeGlossaryPresets(list) {
+    const out = [], seen = new Set();
+    for (const item of Array.isArray(list) ? list : []) {
+        const p = normalizeGlossaryPreset(item);
+        if (!p) continue;
+        if (seen.has(p.id)) p.id = glossaryPresetId();
+        seen.add(p.id); out.push(p);
+        if (out.length >= GLOSSARY_PRESET_MAX) break;
+    }
+    return out;
+}
+/** 앞뒤 공백·줄바꿈 형식만 다르면 같은 용어집으로 본다. */
+export const sameGlossaryText = (a, b) => normalizeGlossary(a).trim() === normalizeGlossary(b).trim();
+export function encodeGlossaryPreset(preset) {
+    const p = normalizeGlossaryPreset(preset);
+    return p ? GLOSSARY_SHARE_PREFIX + b64urlEncode(JSON.stringify({ n: p.name, x: p.text })) : '';
+}
+/** 붙여 넣은 글 안의 공유 코드를 모두 찾아 읽는다(앞뒤에 다른 글이 있어도 된다). 읽지 못한 코드 수도 돌려준다. */
+export function decodeGlossaryPresets(text) {
+    const presets = []; let bad = 0;
+    for (const m of String(text ?? '').matchAll(/DARAK-GLOSSARY-1:([A-Za-z0-9_-]{4,24000})/g)) {
+        try {
+            const v = JSON.parse(b64urlDecode(m[1]));
+            const p = normalizeGlossaryPreset({ name: v?.n, text: v?.x });
+            if (!p) throw Error();
+            presets.push(p);
+        } catch { bad++; }
+    }
+    return { presets, bad };
+}
 export function glossaryBlock(glossary, toKorean) {
     const g = normalizeGlossary(glossary).trim();
     if (!g) return '';
