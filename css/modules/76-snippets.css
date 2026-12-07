@@ -1,0 +1,6 @@
+/* v1.14.0: 조각 프롬프트 — 카드는 CSS 서랍(ttk-cd-*) 모양을 그대로 쓰고, 넣을 곳 체크 줄만 더한다. */
+#ttk-panel .ttk-sn-into{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;min-width:0}
+#ttk-panel .ttk-sn-panel .ttk-cd-card.is-off .ttk-sn-text{opacity:.55}
+#ttk-panel .ttk-sn-panel .ttk-sn-text{min-height:90px;font-family:inherit}
+#ttk-panel .ttk-sn-panel [hidden]{display:none!important}
+@media (max-width:600px){#ttk-panel .ttk-sn-panel .ttk-sn-into{grid-column:1 / -1}}
