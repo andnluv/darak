@@ -632,7 +632,7 @@ function build(){
  const sfSection=el('details','ttk-subsection');sfSection.append(el('summary','','입력창 버튼'));
  const sfFitRow=el('label','ttk-field ttk-dropcap-row');const sfFit=el('input');sfFit.type='checkbox';sfFit.addEventListener('change',()=>{settings.composerButtons.fit=sfFit.checked;changed();});sfFitRow.append(sfFit,el('span','','아이콘 크기를 상단 메뉴 아이콘에 맞추기'));sfSection.append(sfFitRow);
  sfSection.append(el('p','ttk-note','상단 아이콘이 작아지면 입력창 아이콘도 같이 작아집니다. 버튼 칸의 너비와 정렬은 그대로입니다.'));
- sfSection.append(el('strong','','입력창 줄에 둘 버튼 (끄면 요술봉 메뉴 안으로 들어감)'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
+ sfSection.append(el('strong','','입력창 줄에 둘 버튼 (끄면 숨김)'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
  sfSection.append(el('strong','','확장 메뉴(요술봉)에서 꺼내 둘 항목'));const sfPinList=el('div','ttk-chips');sfSection.append(sfPinList);
  function renderSf(){const cfg=settings.composerButtons;sfFit.checked=cfg.fit;sfList.replaceChildren();sfPinList.replaceChildren();
   const keys=Object.keys(cfg.seen);if(!keys.length)sfList.append(el('small','ttk-note','아직 읽은 버튼이 없습니다. "버튼 다시 읽기"를 눌러 주세요.'));
