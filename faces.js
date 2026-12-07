@@ -149,6 +149,12 @@ export function parseGallery(html, base) {
     return out;
 }
 
+// v1.15.1: 가져오기·위치 조정 창은 <dialog>의 showModal()로 띄웁니다. 일반 div(fixed)로 띄우면 일부 테마·사용자 CSS가
+// 크기와 위치를 덮어써 창이 화면 위쪽 띠로 눌리고 [zip 파일 고르기] 버튼이 가려졌습니다. 맨 위 층(top layer)은 그 영향을 받지 않습니다.
+const modal = id => { const d = el('dialog'); d.id = id; d.setAttribute('aria-modal', 'true'); return d; };
+const show = d => { document.body.append(d); try { d.showModal(); } catch { d.setAttribute('open', ''); } };
+const shut = d => { try { d.close(); } catch { /* already closed */ } d.remove(); };
+
 /** Minimal zip reader (stored + deflate, no password, no ZIP64): lists entries and inflates one at a time. */
 export async function readZip(file) {
     const size = file.size, tailLen = Math.min(size, 65557 + 22);
@@ -403,9 +409,9 @@ export class Faces {
         document.getElementById('ttk-face-crop')?.remove();
         const probe = new Image(); probe.src = entry.url; try { await probe.decode(); } catch { return window.toastr?.error?.('사진을 불러오지 못했습니다.'); }
         const r = probe.naturalWidth / probe.naturalHeight, fit = { ...(normalizeFit(entry.fit) || { cx: 0.5, cy: 0.5, z: 1 }), r };
-        const wrap = el('div'); wrap.id = 'ttk-face-crop'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', '사진 위치 조정');
+        const wrap = modal('ttk-face-crop'); wrap.setAttribute('aria-label', '사진 위치 조정');
         const box = el('div', 'ttk-fi-box'); wrap.append(box);
-        const close = () => { document.removeEventListener('keydown', onKey, true); wrap.remove(); done?.(); };
+        const close = () => { shut(wrap); done?.(); };
         const head = el('div', 'ttk-fi-head'); head.append(el('strong', '', `${entry.name} · 사진 위치 조정`)); const x = el('button', 'ttk-fi-x', '닫기'); x.type = 'button'; x.addEventListener('click', close); head.append(x); box.append(head);
         box.append(more('그림을 끌어서 옮기고(키보드는 방향키), 아래 칸으로 크기를 맞추세요. 어두운 바깥쪽은 채팅에서 보이지 않습니다. 원본은 자르지 않으므로 언제든 다시 바꿀 수 있고, 표정 그림도 같은 위치를 씁니다.'));
         const stage = el('div', 'ttk-crop-stage'); stage.tabIndex = 0; stage.setAttribute('aria-label', '사진 위치 (끌거나 방향키)'); box.append(stage);
@@ -439,8 +445,8 @@ export class Faces {
         const save = el('button', 'ttk-button', '저장'); save.type = 'button'; save.addEventListener('click', () => { clamp(); entry.fit = normalizeFit(fit); this.save(); this.refresh(); close(); });
         const cancel = el('button', 'ttk-button', '취소'); cancel.type = 'button'; cancel.addEventListener('click', close);
         actions.append(reset, cancel, save); box.append(actions);
-        const onKey = ev => { if (ev.key === 'Escape') close(); }; document.addEventListener('keydown', onKey, true);
-        document.body.append(wrap); draw(); stage.focus();
+        wrap.addEventListener('cancel', ev => { ev.preventDefault(); close(); }); // Esc
+        show(wrap); draw(); stage.focus();
     }
 
     // ---- import from a page's code (or its address) ----
@@ -454,9 +460,9 @@ export class Faces {
     openZip(done) {
         document.getElementById('ttk-face-import')?.remove();
         const key = this.key(); if (!key) return window.toastr?.warning?.('봇을 먼저 골라 주세요.');
-        const wrap = el('div'); wrap.id = 'ttk-face-import'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', '표정 묶음(zip)에서 가져오기');
+        const wrap = modal('ttk-face-import'); wrap.setAttribute('aria-label', '표정 묶음(zip)에서 가져오기');
         const box = el('div', 'ttk-fi-box'); wrap.append(box);
-        const close = () => { document.removeEventListener('keydown', onKey, true); wrap.remove(); done?.(); };
+        const close = () => { shut(wrap); done?.(); };
         const head = el('div', 'ttk-fi-head'); head.append(el('strong', '', '표정 묶음(zip)에서 가져오기')); const x = el('button', 'ttk-fi-x', '닫기'); x.type = 'button'; x.addEventListener('click', close); head.append(x); box.append(head);
         box.append(more('“인물_표정.png” 꼴의 파일(예: 하린_smile.png)이 들어 있는 zip을 고르면 인물마다 한 명으로 묶고, 표정은 채팅에서 사진을 눌러 바꿀 수 있게 저장합니다. 기본 표정은 무표정, 없으면 미소, 없으면 첫 파일입니다. 큰 그림은 긴 변 512px로 줄여 올리므로 zip이 커도 서버에는 조금만 쌓이고, 그림 자체는 자르지 않아 사진 위치를 나중에 다시 맞출 수 있습니다. 이 작업은 브라우저 안에서만 이루어지고 zip은 어디로도 보내지 않습니다.'));
         const file = el('input'); file.type = 'file'; file.accept = '.zip,application/zip'; file.hidden = true; file.setAttribute('aria-label', 'zip 파일'); // 테마가 파일 입력칸을 가릴 수 있어 자체 버튼을 쓴다
@@ -492,7 +498,7 @@ export class Faces {
         });
         go.addEventListener('click', async () => {
             const picks = chosen(); if (!picks.length) return;
-            if (picks.length + this.entries().length > MAX_FACES) return window.toastr?.warning?.(`카드마다 최대 ${MAX_FACES}명입니다.`);
+            if (picks.length + this.entries().length > MAX_FACES) { status.textContent = `카드마다 최대 ${MAX_FACES}명입니다.`; return; } // 창이 맨 위 층이라 알림(toastr)이 창 뒤에 가려져 창 안에 적는다
             go.disabled = pickBtn.disabled = true; let ok = 0, fail = 0, n = 0, i = 0;
             const one = async g => {
                 let dims = null;
@@ -509,8 +515,8 @@ export class Faces {
             for (const g of groups) if (have().has(norm(g.name))) { g.cb.checked = false; g.cb.disabled = true; }
             go.disabled = pickBtn.disabled = false; count(); this.onChange?.();
         });
-        const onKey = e => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', onKey, true);
-        document.body.append(wrap);
+        wrap.addEventListener('cancel', e => { e.preventDefault(); close(); }); // Esc
+        show(wrap);
     }
     async fetchPicture(url) {
         const r = await fetch(url, { credentials: 'omit' }); if (!r.ok) throw Error(String(r.status));
@@ -519,9 +525,9 @@ export class Faces {
     openImport(done) {
         document.getElementById('ttk-face-import')?.remove();
         const key = this.key(); if (!key) return window.toastr?.warning?.('봇을 먼저 골라 주세요.');
-        const wrap = el('div'); wrap.id = 'ttk-face-import'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', '페이지에서 인물 가져오기');
+        const wrap = modal('ttk-face-import'); wrap.setAttribute('aria-label', '페이지에서 인물 가져오기');
         const box = el('div', 'ttk-fi-box'); wrap.append(box);
-        const close = () => { wrap.remove(); done?.(); };
+        const close = () => { shut(wrap); done?.(); };
         const head = el('div', 'ttk-fi-head'); head.append(el('strong', '', '페이지에서 인물 가져오기')); const x = el('button', 'ttk-fi-x', '닫기'); x.type = 'button'; x.addEventListener('click', close); head.append(x); box.append(head);
         box.append(more('인물 도감 같은 페이지의 코드(개발자 도구 Elements에서 복사)를 붙여 넣고, 사진 주소의 기준이 되는 사이트 주소를 적으세요. 사진 옆의 굵은 글씨나 제목을 이름으로 읽습니다.'));
         const code = el('textarea', 'ttk-fi-code'); code.rows = 5; code.placeholder = '붙여넣을 HTML 코드'; code.setAttribute('aria-label', 'HTML 코드');
@@ -538,7 +544,7 @@ export class Faces {
             for (const it of items) {
                 const show = !q || norm(`${it.name} ${it.sub} ${it.aliases.join(' ')}`).includes(q);
                 if (!it.row) {
-                    const row = el('label', 'ttk-fi-row'), cb = el('input'); cb.type = 'checkbox'; it.cb = cb; cb.addEventListener('change', () => { if (cb.checked && chosen().length + this.entries().length > MAX_FACES) { cb.checked = false; window.toastr?.warning?.(`카드마다 최대 ${MAX_FACES}명입니다.`); } refreshCount(); });
+                    const row = el('label', 'ttk-fi-row'), cb = el('input'); cb.type = 'checkbox'; it.cb = cb; cb.addEventListener('change', () => { if (cb.checked && chosen().length + this.entries().length > MAX_FACES) { cb.checked = false; status.textContent = `카드마다 최대 ${MAX_FACES}명입니다.`; } refreshCount(); });
                     const im = el('img'); im.src = it.url; im.alt = ''; im.loading = 'lazy'; const t = el('span', 'ttk-fi-name'); t.append(el('b', '', it.name), el('small', '', it.sub));
                     if (h.has(norm(it.name))) { cb.disabled = true; t.append(el('small', '', '이미 등록됨')); }
                     row.append(cb, im, t); it.row = row;
@@ -571,8 +577,8 @@ export class Faces {
             for (const it of items) if (it.cb) { it.cb.checked = false; if (have().has(norm(it.name))) it.cb.disabled = true; }
             go.disabled = read.disabled = false; refreshCount(); this.onChange?.();
         });
-        const onKey = e => { if (e.key === 'Escape') { document.removeEventListener('keydown', onKey, true); close(); } }; document.addEventListener('keydown', onKey, true);
-        document.body.append(wrap); code.focus();
+        wrap.addEventListener('cancel', e => { e.preventDefault(); close(); }); // Esc
+        show(wrap); code.focus();
     }
 
     // ---- life cycle ----
