@@ -44,7 +44,7 @@ export function cleanResult(raw, userName = '') {
 
 const IDLE_TITLE = '대필 · 입력창에 적은 내용을 방향 삼아 내 다음 메시지를 씁니다 (비워 두면 알아서 씁니다)';
 export class Ghostwriter {
-    constructor({ getSettings, getGlossary } = {}) { this.getSettings = getSettings; this.getGlossary = getGlossary || (() => ''); this.enabled = false; this.busy = false; this.last = null; this.onInput = this.onInput.bind(this); }
+    constructor({ getSettings, getGlossary, onBusy } = {}) { this.getSettings = getSettings; this.getGlossary = getGlossary || (() => ''); this.onBusy = onBusy || (() => {}); this.enabled = false; this.busy = false; this.last = null; this.onInput = this.onInput.bind(this); }
     ctx() { return window.SillyTavern?.getContext?.(); }
     area() { return document.getElementById('send_textarea'); }
     start() {
@@ -86,6 +86,7 @@ export class Ghostwriter {
         const prompt = buildPrompt(this.getSettings(), draft, this.getGlossary());
         this.busy = true; this.button.classList.add('ttk-tr-spin'); this.button.setAttribute('aria-label', '대필 중 · 누르면 중단'); this.button.dataset.label = '중단';
         try {
+            this.onBusy(true);
             const raw = await ctx.generateQuietPrompt({ quietPrompt: ctx.substituteParams ? ctx.substituteParams(prompt) : prompt, quietToLoud: false, skipWIAN: false, removeReasoning: true });
             const result = cleanResult(raw, ctx.name1);
             if (!result) throw Error('빈 응답을 받았습니다. 다시 시도하거나 RP 연결의 응답 길이를 늘려 보세요.');
@@ -97,6 +98,7 @@ export class Ghostwriter {
         } catch (error) {
             if (error?.name !== 'AbortError' && !/abort|cancel|stopp/i.test(String(error?.message || error))) { console.warn('[DARAK] ghostwrite', error); globalThis.toastr?.error?.(String(error?.message || error), '대필 실패'); }
         } finally {
+            this.onBusy(false);
             this.busy = false;
             if (this.button) { this.button.classList.remove('ttk-tr-spin'); this.button.setAttribute('aria-label', IDLE_TITLE); this.button.dataset.label = '대필'; }
         }
