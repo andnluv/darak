@@ -2,7 +2,7 @@ import {PromptNameTranslator,normalizePromptTranslation} from './prompt-localiza
 import {normalizeLocalization,startReasoningLocalization,stopReasoningLocalization} from './localization.js';
 import {UiTranslator,normalizeUiTranslation} from './ui-localization.js';
 import {buildUiTranslationPanel} from './ui-localization-panel.js';
-import {MessageTranslator,normalizeTranslation,normalizeGlossary,GLOSSARY_MAX,INPUT_LANGUAGES,KOREAN_STYLE,CUSTOM_PROMPT_MAX,PROMPT_PRESET_MAX,normalizePromptPresets,samePromptText,encodePromptPreset,decodePromptPresets} from './translation.js';
+import {MessageTranslator,normalizeTranslation,normalizeGlossary,GLOSSARY_MAX,GLOSSARY_PRESET_MAX,normalizeGlossaryPresets,sameGlossaryText,encodeGlossaryPreset,decodeGlossaryPresets,INPUT_LANGUAGES,KOREAN_STYLE,CUSTOM_PROMPT_MAX,PROMPT_PRESET_MAX,normalizePromptPresets,samePromptText,encodePromptPreset,decodePromptPresets} from './translation.js';
 import {Ghostwriter,normalizeGhostwrite} from './ghostwrite.js';
 import {QrVault,normalizeQrVault} from './qr-vault.js';
 import {Inventory} from './inventory.js';
@@ -49,7 +49,7 @@ let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qr
 const ATTIC_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3.5 21 11"/><path d="M5.5 9v11.5h13V9"/><rect x="9" y="10.5" width="6" height="6" rx=".6"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
 const btn=(label,action,cls='')=>{const n=el('button',`ttk-button ${cls}`,label);n.type='button';n.addEventListener('click',action);return n;};
-function merge(raw){const userFonts=normalizeUserFonts(raw?.userFonts);setUserFonts(userFonts);const modules={...DEFAULT_MODULES,...(raw?.modules||{})};const old=raw?.design||{};const migrated=old.theme==='midnight'?'nocturne':old.theme==='sage'?'studio':old.theme;return {modules,userFonts,design:normalizeDesign({...old,theme:migrated}),localization:normalizeLocalization(raw?.localization),promptTranslation:normalizePromptTranslation(raw?.promptTranslation),uiTranslation:normalizeUiTranslation(raw?.uiTranslation),translation:normalizeTranslation(raw?.translation),glossary:normalizeGlossary(raw?.glossary),ghostwrite:normalizeGhostwrite(raw?.ghostwrite),qr:normalizeQrVault(raw?.qr),optimization:normalizeOptimization(raw?.optimization),avatars:normalizeAvatars(raw?.avatars),faces:normalizeFaces(raw?.faces),themeImages:normalizeThemeImages(raw?.themeImages),gallery:normalizeGallery(raw?.gallery),weather:normalizeWeather(raw?.weather),msgButtons:normalizeMsgButtons(raw?.msgButtons),composerButtons:normalizeComposerButtons(raw?.composerButtons),cssDrawer:normalizeCssDrawer(raw?.cssDrawer),names:normalizeNames(raw?.names)};}
+function merge(raw){const userFonts=normalizeUserFonts(raw?.userFonts);setUserFonts(userFonts);const modules={...DEFAULT_MODULES,...(raw?.modules||{})};const old=raw?.design||{};const migrated=old.theme==='midnight'?'nocturne':old.theme==='sage'?'studio':old.theme;return {modules,userFonts,design:normalizeDesign({...old,theme:migrated}),localization:normalizeLocalization(raw?.localization),promptTranslation:normalizePromptTranslation(raw?.promptTranslation),uiTranslation:normalizeUiTranslation(raw?.uiTranslation),translation:normalizeTranslation(raw?.translation),glossary:normalizeGlossary(raw?.glossary),glossaryPresets:normalizeGlossaryPresets(raw?.glossaryPresets),ghostwrite:normalizeGhostwrite(raw?.ghostwrite),qr:normalizeQrVault(raw?.qr),optimization:normalizeOptimization(raw?.optimization),avatars:normalizeAvatars(raw?.avatars),faces:normalizeFaces(raw?.faces),themeImages:normalizeThemeImages(raw?.themeImages),gallery:normalizeGallery(raw?.gallery),weather:normalizeWeather(raw?.weather),msgButtons:normalizeMsgButtons(raw?.msgButtons),composerButtons:normalizeComposerButtons(raw?.composerButtons),cssDrawer:normalizeCssDrawer(raw?.cssDrawer),names:normalizeNames(raw?.names)};}
 // One module failing must never stop the others: every module start/stop/apply runs inside guard().
 const failed=new Map();
 function guard(name,fn,cleanup){try{return fn();}catch(e){console.error(`[DARAK] ${name} 오류`,e);try{cleanup?.();}catch{}if(!failed.has(name)){failed.set(name,String(e?.message||e).slice(0,160));globalThis.toastr?.error?.(`${name}에서 오류가 나 이 모듈만 멈췄습니다. 다른 모듈은 계속 동작합니다. 자세한 내용은 다락방 설정 맨 위에 있습니다.`,'다락방',{timeOut:9000});}showFailures();}}
@@ -301,7 +301,58 @@ function build(){
  const glPanel=el('details','ttk-section');glPanel.id='ttk-glossary-section';glPanel.hidden=!(settings.modules.translation||settings.modules.ghostwrite);glPanel.append(el('summary','ttk-section-summary','용어집 · 이름과 고유명사 (번역·대필 공용)'));
  const glBody=el('div','ttk-controls');glPanel.append(glBody);
  glBody.append(el('p','ttk-note','번역과 대필이 같은 이름·고유명사를 쓰도록 맞춰 두는 칸입니다. 한 줄에 하나씩 "원어 = 한국어"로 적으세요. 예: Northwatch = 북방 감시대, The Guild = 길드, Captain = 대장. 순서는 뒤바뀌어도 되고 메모도 적을 수 있습니다(예: 대장과는 반말 쓰는 사이). 번역과 대필 요청마다 함께 전달되어 토큰이 조금 더 듭니다.'));
- const glRow=el('label','ttk-field');glRow.append(el('strong','','용어집'),el('small','ttk-font-status',`최대 ${GLOSSARY_MAX}자`));const glText=el('textarea');glText.rows=7;glText.maxLength=GLOSSARY_MAX;glText.placeholder='Northwatch = 북방 감시대\nThe Guild = 길드';glText.value=settings.glossary;glText.addEventListener('change',()=>{settings.glossary=normalizeGlossary(glText.value);glText.value=settings.glossary;save();});glRow.append(glText);glBody.append(glRow);
+ const glRow=el('label','ttk-field');glRow.append(el('strong','','용어집'),el('small','ttk-font-status',`최대 ${GLOSSARY_MAX}자`));const glText=el('textarea');glText.rows=7;glText.maxLength=GLOSSARY_MAX;glText.placeholder='Northwatch = 북방 감시대\nThe Guild = 길드';glText.value=settings.glossary;glText.addEventListener('change',()=>{settings.glossary=normalizeGlossary(glText.value);glText.value=settings.glossary;save();});glRow.append(glText);
+ // v1.13.0: 용어집 프리셋 — 지금 용어집을 이름 붙여 저장해 두고 눌러서 갈아끼운다. 공유 코드(한 줄 글자)로 주고받는다.
+ {const gp=el('div','ttk-prompt-presets ttk-glossary-presets');gp.append(el('strong','','내 용어집 프리셋'),el('small','ttk-note','아래 칸의 용어집을 이름 붙여 저장하고, 눌러서 바로 갈아끼웁니다. 작품·봇마다 용어집을 따로 두고 바꿔 쓸 때 편합니다.'));
+  const gpRow=el('div','ttk-prompt-preset-chips');const gpEmpty=el('small','ttk-note');const gpCount=el('small','ttk-note');let gpSel=null;
+  const toast=(kind,msg)=>globalThis.toastr?.[kind]?.(msg,'다락방');
+  const list=()=>settings.glossaryPresets||(settings.glossaryPresets=[]);const selected=()=>list().find(p=>p.id===gpSel)||null;
+  const commit=()=>{settings.glossaryPresets=normalizeGlossaryPresets(list());renderGp();save();};
+  const unsaved=()=>glText.value.trim()&&!list().some(p=>sameGlossaryText(p.text,glText.value));
+  const selBtns=[];const selBtn=(label,action,cls)=>{const b=btn(label,()=>{const p=selected();if(p)action(p);},cls);selBtns.push(b);return b;};
+  const acts=el('div','ttk-actions ttk-prompt-preset-actions');
+  acts.append(btn('지금 용어집 저장',async()=>{
+   if(!glText.value.trim()){toast('info','칸에 용어집을 먼저 적어 주세요.');return;}
+   if(list().length>=GLOSSARY_PRESET_MAX){toast('error',`용어집 프리셋은 ${GLOSSARY_PRESET_MAX}개까지 저장할 수 있습니다. 안 쓰는 것을 지운 뒤 다시 저장해 주세요.`);return;}
+   const dup=list().find(p=>sameGlossaryText(p.text,glText.value));if(dup){gpSel=dup.id;renderGp();toast('info',`이미 같은 용어집으로 저장된 프리셋이 있습니다: ${dup.name}`);return;}
+   const name=await inputAsk('프리셋 이름을 적어 주세요. (24자까지)',`용어집 ${list().length+1}`,{ok:'저장'});if(name===null)return;
+   const item=normalizeGlossaryPresets([{name,text:glText.value}])[0];if(!item)return;list().push(item);gpSel=item.id;commit();toast('success',`「${item.name}」 저장됨 · 공유하려면 「공유 코드 복사」를 누르세요.`);
+  }),btn('공유 코드 붙여넣기',async()=>{
+   const text=await inputAsk('받은 공유 코드(DARAK-GLOSSARY-1:로 시작)를 붙여 넣어 주세요.\n여러 개를 한꺼번에 넣어도 되고, 앞뒤에 다른 글이 섞여 있어도 코드만 찾아 읽습니다.','',{ok:'가져오기'});if(text===null||!text.trim())return;
+   const {presets,bad}=decodeGlossaryPresets(text);
+   if(!presets.length){toast('error',bad?'공유 코드를 읽지 못했습니다. 코드가 잘리지 않았는지 확인해 주세요.':'공유 코드를 찾지 못했습니다. DARAK-GLOSSARY-1:로 시작하는 글자를 통째로 붙여 넣어 주세요.');return;}
+   let added=0,dup=0,full=0;
+   for(const p of presets){if(list().some(q=>sameGlossaryText(q.text,p.text))){dup++;continue;}if(list().length>=GLOSSARY_PRESET_MAX){full++;continue;}const item=normalizeGlossaryPresets([{name:p.name,text:p.text}])[0];list().push(item);gpSel=item.id;added++;}
+   const parts=[];if(added)parts.push(`${added}개 추가 · 칩을 누르면 적용됩니다`);if(dup)parts.push(`이미 있는 용어집 ${dup}개는 건너뜀`);if(full)parts.push(`${GLOSSARY_PRESET_MAX}개가 차서 ${full}개는 못 넣음`);if(bad)parts.push(`읽지 못한 코드 ${bad}개`);
+   if(added)commit();toast(added?'success':'info',parts.join(' · '));
+  }));
+  const selActs=el('div','ttk-actions ttk-prompt-preset-actions');
+  selActs.append(selBtn('공유 코드 복사',async p=>{
+   const code=encodeGlossaryPreset(p);let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{}
+   if(copied)toast('success',`「${p.name}」 공유 코드를 복사했습니다. 게시판이나 메신저에 붙여 넣으면 됩니다.`);
+   else await ask(`이 브라우저에서는 자동 복사가 막혀 있습니다. 아래 칸을 길게 눌러(또는 Ctrl+C) 직접 복사해 주세요.\n「${p.name}」`,{input:code,ok:'닫기',cancel:'닫기'});
+  }),selBtn('지금 용어집으로 덮어쓰기',async p=>{
+   if(!glText.value.trim()){toast('info','칸이 비어 있어 덮어쓸 수 없습니다.');return;}
+   if(!await confirmAsk(`「${p.name}」을(를) 지금 칸의 용어집으로 바꿀까요?`,{ok:'덮어쓰기'}))return;
+   const other=list().find(q=>q.id!==p.id&&sameGlossaryText(q.text,glText.value));if(other){toast('info',`같은 용어집이 이미 「${other.name}」에 있습니다.`);return;}
+   p.text=glText.value;commit();
+  }),selBtn('이름 바꾸기',async p=>{const name=await inputAsk('새 이름 (24자까지)',p.name,{ok:'바꾸기'});if(name===null)return;p.name=normalizeGlossaryPresets([{...p,name}])[0].name;commit();}),
+  selBtn('삭제',async p=>{if(!await confirmAsk(`「${p.name}」 프리셋을 지울까요? 지금 칸의 용어집은 그대로 둡니다.`,{ok:'삭제',danger:true}))return;settings.glossaryPresets=list().filter(q=>q.id!==p.id);gpSel=null;commit();},'ttk-danger'));
+  function renderGp(){
+   const items=list();if(gpSel&&!items.some(p=>p.id===gpSel))gpSel=null;if(!gpSel)gpSel=items.find(p=>sameGlossaryText(p.text,glText.value))?.id||null;
+   gpRow.replaceChildren();gpRow.hidden=!items.length;
+   for(const p of items){const chip=btn(p.name,async()=>{
+     if(unsaved()&&!sameGlossaryText(p.text,glText.value)&&!(await confirmAsk(`칸에 저장하지 않은 용어집이 있습니다. 「${p.name}」(으)로 바꿀까요?`,{ok:'바꾸기'})))return;
+     gpSel=p.id;settings.glossary=normalizeGlossary(p.text);glText.value=settings.glossary;save();renderGp();
+    },'ttk-prompt-preset-chip');
+    chip.title=p.text.length>300?p.text.slice(0,300)+'…':p.text;chip.setAttribute('aria-label',`${p.name} 용어집 프리셋 적용`);chip.setAttribute('aria-pressed',String(sameGlossaryText(p.text,glText.value)));if(p.id===gpSel)chip.dataset.selected='true';gpRow.append(chip);}
+   gpEmpty.hidden=!!items.length;gpEmpty.textContent='저장한 용어집 프리셋이 아직 없습니다. 칸에 용어집을 적고 「지금 용어집 저장」을 눌러 주세요.';
+   gpCount.hidden=!items.length;gpCount.textContent=`저장된 프리셋 ${items.length}/${GLOSSARY_PRESET_MAX}`;
+   const sel=selected();selActs.hidden=!sel;for(const b of selBtns)b.disabled=!sel;
+  }
+  glText.addEventListener('change',renderGp);
+  gp.append(gpRow,gpEmpty,gpCount,acts,selActs);renderGp();glBody.append(gp);}
+ glBody.append(glRow);
  body.append(glPanel);
 
  // ---- QR 보관함 ----
