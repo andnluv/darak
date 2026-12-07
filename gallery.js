@@ -134,8 +134,33 @@ export class Gallery {
         bar.append(prev, el('span', 'ttk-gal-count', `${this.view.index + 1} / ${this.items.length}`), next);
         if (it.mesId != null) { const go = el('button', 'ttk-inv-btn', '메시지로 이동'); go.type = 'button'; go.addEventListener('click', () => this.jump(it.mesId)); bar.append(go); }
         else { const open = el('a', 'ttk-inv-btn', '원본 열기'); open.href = it.url; open.target = '_blank'; open.rel = 'noopener'; bar.append(open); }
-        bar.append(close);
+        const save = el('button', 'ttk-inv-btn', '저장'); save.type = 'button';
+        save.addEventListener('click', () => this.download(it, save));
+        bar.append(save, close);
         v.append(img, bar); d.append(v);
+    }
+    fileName(it) {
+        const m = /^data:image\/([a-z0-9+]+)/i.exec(it.url || '');
+        if (m) return `image-${Date.now()}.${m[1].replace('jpeg', 'jpg').replace('svg+xml', 'svg')}`;
+        let name = it.file || '';
+        if (!name) { try { name = decodeURIComponent(new URL(it.url, location.href).pathname.split('/').pop() || ''); } catch { name = ''; } }
+        name = name.replace(/[\\/:*?"<>|]/g, '_').trim();
+        return name || `image-${Date.now()}.png`;
+    }
+    async download(it, btn) {
+        btn.disabled = true;
+        const a = document.createElement('a'); a.download = this.fileName(it);
+        let blobUrl = '';
+        try {
+            const res = await fetch(it.url); if (!res.ok) throw new Error(String(res.status));
+            blobUrl = URL.createObjectURL(await res.blob()); a.href = blobUrl;
+        } catch {
+            a.href = it.url; a.target = '_blank'; a.rel = 'noopener';
+            window.toastr?.info?.('이미지를 바로 내려받지 못해 새 탭으로 엽니다. 길게 누르거나 우클릭해 저장해 주세요.');
+        }
+        document.body.append(a); a.click(); a.remove();
+        if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        btn.disabled = false;
     }
     jump(mesId) {
         const m = document.querySelector(`#chat .mes[mesid="${mesId}"]`);
