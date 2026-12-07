@@ -46,7 +46,8 @@ export function setPinned(c,k,pin){c.pinned=pin?[...new Set([...c.pinned,k])].sl
 function iconOf(n){const src=n.matches('[class*="fa-"]')?n:n.querySelector('[class*="fa-"]');return src?[...src.classList].filter(c=>/^fa/.test(c)).join(' '):'';}
 function syncTucks(){
  const menu=document.getElementById('extensionsMenu');
- const want=on?cfg.hidden.filter(k=>!KEEP.has(k)):[];
+ // v1.12.5: 끈 버튼은 요술봉 메뉴로 옮기지 않고 완전히 숨긴다(남아 있던 항목만 지움).
+ const want=[];
  for(const t of document.querySelectorAll('.'+TUCK_CLS))if(!want.includes(t.dataset.ttkTuck))t.remove();
  if(!menu||!want.length)return;
  for(const k of want){
