@@ -10,7 +10,7 @@
  */
 import { confirmAsk } from './dialogs.js';
 import { THEMES } from './design.js';
-import { lucideNames, lucideSvg, lucideUrl } from './composer-icons.js';
+import { lucideNames, lucideSvg, lucideUrl, loadAllLucide } from './composer-icons.js';
 
 export const ICON_STORE = 'icons';
 const STYLE_ID = 'ttk-iconswap-style';
@@ -296,14 +296,22 @@ export class IconSwap {
     }
     picker(e, rerender) {
         const wrap = el('div', 'ttk-ic-picker'), q = el('input', 'ttk-inv-search'); q.type = 'search'; q.placeholder = '영어 이름으로 찾기 (예: heart, moon)'; q.setAttribute('aria-label', 'Lucide 아이콘 찾기');
-        const grid = el('div', 'ttk-ic-grid'), cells = [];
-        for (const n of lucideNames()) {
-            const b = button('ttk-ic-cell', null, async () => { await this.set(e.id, `url("data:image/svg+xml;base64,${b64(lucideSvg(n))}")`); this.pick = false; rerender(); });
-            const g = el('span', 'ttk-ic-glyph'); g.style.setProperty('--g', lucideUrl(n)); b.append(g, el('span', 'ttk-ic-cell-name', n)); b.dataset.q = n;
-            grid.append(b); cells.push(b);
-        }
-        q.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); for (const c of cells) c.hidden = !!t && !c.dataset.q.includes(t); });
-        wrap.append(q, el('p', 'ttk-ic-p', `다락방에 들어 있는 Lucide 아이콘 ${cells.length}개`), grid);
+        const grid = el('div', 'ttk-ic-grid'), cells = [], info = el('p', 'ttk-ic-p', 'Lucide 아이콘을 불러오는 중…');
+        const fill = names => {
+            grid.textContent = ''; cells.length = 0;
+            for (const n of names) {
+                const b = button('ttk-ic-cell', null, async () => { await this.set(e.id, `url("data:image/svg+xml;base64,${b64(lucideSvg(n))}")`); this.pick = false; rerender(); });
+                const g = el('span', 'ttk-ic-glyph'); g.style.setProperty('--g', lucideUrl(n)); b.append(g, el('span', 'ttk-ic-cell-name', n)); b.dataset.q = n;
+                grid.append(b); cells.push(b);
+            }
+            filter();
+        };
+        const filter = () => { const t = q.value.trim().toLowerCase(); for (const c of cells) c.hidden = !!t && !c.dataset.q.includes(t); };
+        q.addEventListener('input', filter);
+        wrap.append(q, info, grid);
+        // v1.15.0: Lucide 전체(2,100여 개)는 이 목록을 처음 열 때 불러옵니다. 못 불러오면 들어 있는 아이콘만 보여 줍니다.
+        loadAllLucide().then(names => { fill(names); info.textContent = `Lucide 아이콘 ${cells.length}개`; })
+            .catch(() => { fill(lucideNames()); info.textContent = `Lucide 전체 목록을 불러오지 못해 다락방에 들어 있는 ${cells.length}개만 보여 줍니다.`; });
         return wrap;
     }
 }
