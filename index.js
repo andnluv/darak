@@ -18,7 +18,7 @@ import {SettingsWindow} from './settings-window.js';
 import {CssDrawer,normalizeCssDrawer} from './css-drawer.js';
 import {Names,normalizeNames} from './names.js';
 import {syncMessageFooters} from './message-footer.js';
-import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,resetFront,syncEditRow,scanEditButtons,isEditShown,setEditShown} from './message-buttons.js';
+import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,resetFront,syncEditRow} from './message-buttons.js';
 import {syncTyping} from './typing.js';
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
 import {syncComposerIcons} from './composer-icons.js';
@@ -628,15 +628,6 @@ function build(){
  const mbActions=el('div','ttk-actions');mbActions.append(btn('버튼 다시 읽기',()=>{scanButtons(settings.msgButtons);renderMb();changed();}),btn('기본값으로',()=>{resetFront(settings.msgButtons);renderMb();changed();}));mbSection.append(mbActions);
  mbSection.addEventListener('toggle',()=>{if(mbSection.open){paintMbPos();if(scanButtons(settings.msgButtons))save();renderMb();}});
  controls.append(mbSection);
- // v1.11.0: 편집창 아래 버튼 줄 — 다른 확장이 편집 중 취소·확인 등을 편집창 아래로 옮긴 경우, 크기는 위쪽 편집 버튼에 맞추고 보일 버튼만 고른다.
- const ebSection=el('details','ttk-subsection');ebSection.append(el('summary','','편집창 아래 버튼'));
- ebSection.append(el('p','ttk-note','메시지를 편집할 때 편집창 아래에 생기는 버튼 줄(다른 확장이 만든 줄)에서 보일 버튼만 켜 둡니다. 크기는 위쪽 편집 버튼과 같게 맞춥니다. 메시지 하나를 편집 상태로 연 뒤 "버튼 다시 읽기"를 누르면 목록이 생깁니다.'));
- const ebList=el('div','ttk-chips');ebSection.append(ebList);
- function renderEb(){const cfg=settings.msgButtons;ebList.replaceChildren();const keys=Object.keys(cfg.editSeen);if(!keys.length){ebList.append(el('small','ttk-note','아직 읽은 버튼이 없습니다. 메시지를 편집 상태로 연 뒤 "버튼 다시 읽기"를 눌러 주세요.'));return;}
-  for(const k of keys){const b=el('button','ttk-chip',cfg.editSeen[k].label);b.type='button';b.setAttribute('aria-pressed',String(isEditShown(cfg,k)));b.addEventListener('click',()=>{setEditShown(cfg,k,!isEditShown(cfg,k));b.setAttribute('aria-pressed',String(isEditShown(cfg,k)));changed();});ebList.append(b);}}
- const ebActions=el('div','ttk-actions');ebActions.append(btn('버튼 다시 읽기',()=>{scanEditButtons(settings.msgButtons);renderEb();changed();}),btn('모두 보이기',()=>{settings.msgButtons.editHidden=[];renderEb();changed();}));ebSection.append(ebActions);
- ebSection.addEventListener('toggle',()=>{if(ebSection.open){if(scanEditButtons(settings.msgButtons))save();renderEb();}});
- controls.append(ebSection);
  // v1.12.0: 입력창 버튼 — 아이콘 크기를 상단 메뉴에 맞추고, 보일 버튼과 확장 메뉴에서 꺼낼 항목을 고른다.
  const sfSection=el('details','ttk-subsection');sfSection.append(el('summary','','입력창 버튼'));
  const sfFitRow=el('label','ttk-field ttk-dropcap-row');const sfFit=el('input');sfFit.type='checkbox';sfFit.addEventListener('change',()=>{settings.composerButtons.fit=sfFit.checked;changed();});sfFitRow.append(sfFit,el('span','','아이콘 크기를 상단 메뉴 아이콘에 맞추기'));sfSection.append(sfFitRow);
