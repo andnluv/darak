@@ -16,6 +16,10 @@ let hooks={};
 let observer=null,timer=null;
 const dirty=new Set();
 const txt=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
+// v1.17.0 새 테마 5종: 머리 정보를 테마마다 다르게 채운다.
+const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon']);
+// '오후 10:17' · '10:17 PM' · '22:17' → '22:17'
+function hhmm(s){s=String(s||'');const t=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);if(!t)return s;let h=Number(t[1]);const pm=/오후|pm/i.test(s),am=/오전|am/i.test(s);if(pm&&h<12)h+=12;if(am&&h===12)h=0;return `${String(h).padStart(2,'0')}:${t[2]}${t[3]?':'+t[3]:''}`;}
 const theme=()=>document.documentElement.dataset.ttkTheme||'';
 const ctx=()=>window.SillyTavern?.getContext?.();
 
@@ -58,13 +62,18 @@ function nowBlock(mes,vals){
  let now=mes.querySelector(':scope > .ttk-now');
  if(!now){
   now=document.createElement('div');now.className='ttk-now';
-  for(const [tag,cls] of [['span','ttk-now-eyebrow'],['b','ttk-now-name'],['span','ttk-now-by'],['span','ttk-now-meta']]){const e=document.createElement(tag);e.className=cls;now.append(e);}
+  for(const [tag,cls] of [['span','ttk-now-eyebrow'],['b','ttk-now-name'],['span','ttk-now-by'],['span','ttk-now-meta'],['span','ttk-now-kind'],['span','ttk-now-tok'],['span','ttk-now-tag'],['span','ttk-now-orn']]){const e=document.createElement(tag);e.className=cls;now.append(e);}
   const t=document.createElement('button');t.type='button';t.className='ttk-shelf-toggle';t.setAttribute('aria-label','책장 접기/펼치기');
   t.addEventListener('click',e=>{e.stopPropagation();try{localStorage.setItem(SHELF_KEY,shelfOff()?'on':'off');}catch{}applyShelfPref();});
   now.append(t);mes.append(now);
  }
  const set=(e,v)=>{if(e&&e.textContent!==v)e.textContent=v;};
  set(now.children[0],vals.eyebrow);set(now.children[1],vals.name);set(now.children[2],vals.by);set(now.children[3],vals.meta);
+ // v1.17.0: 새 테마(1비트 목록·네온 태그)용 칸. 기존 테마에서는 CSS로 숨긴다.
+ const ex=now.querySelector(':scope > .ttk-now-kind');
+ if(ex){set(ex,vals.kind||'');set(ex.nextElementSibling,vals.tok||'');set(ex.nextElementSibling.nextElementSibling,vals.tag||'');}
+ // 이름이 9자 이상이면 새 테마에서 글자를 한 단계 줄인다.
+ const long=[...(vals.name||'')].length>=9?'1':'0';if(now.dataset.long!==long)now.dataset.long=long;
 }
 function shelfBlock(mes,list){
  let shelf=mes.querySelector(':scope > .ttk-shelf');
@@ -105,6 +114,16 @@ function head(mes){
  const th=theme();
  const byline=isUser?(c?.name2?`to ${c.name2}`:''):(c?.name1?`with ${c.name1}`:'');
  const eyebrow=th==='paper'?(isUser?'MY PAGE':'NOW READING'):no===''?'':th==='nocturne'?`S#${no}`:`No. ${no}`;
+ if(NEW_THEMES.has(th)){
+  const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
+  const join=(...a)=>a.filter(Boolean).join(' · ');
+  const v={name,by:'',kind:isUser?'User':'Character',tok:'',tag:'',eyebrow:'',meta:''};
+  if(th==='mukun'||th==='yuanchuang')v.meta=join(no===''?'':`No.${no}`,clock);
+  else if(th==='najeon')v.meta=join(no===''?'':`제${no}장`,clock);
+  else if(th==='onebit'){v.eyebrow=no===''?'':`#${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
+  else if(th==='neon'){v.eyebrow=isUser&&no!==''?`ENTRY ${no}`:'ENTRY';v.by=isUser?'':no;v.meta=clock;v.tok=tok;v.tag=no===''?'':`MSG-${no}`;}
+  nowBlock(mes,v);return;
+ }
  nowBlock(mes,{eyebrow,name,by:th==='paper'?byline:'',meta:th==='paper'?[no===''?'':`#${no}`,when].filter(Boolean).join(' · '):when});
 }
 function footer(mes){

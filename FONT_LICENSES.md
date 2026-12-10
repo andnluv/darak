@@ -8,7 +8,7 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 
 | 글꼴 | 불러오는 곳 | 고정 버전 |
 |---|---|---|
-| 나눔명조, 나눔고딕, IBM Plex Sans KR, 함렡, Zen Old Mincho | Google Fonts (`fonts.googleapis.com`) | Google Fonts 최신 |
+| 나눔명조, 나눔고딕, IBM Plex Sans KR, 함렡, Zen Old Mincho, Noto Serif KR, 나눔고딕코딩 (v1.17.0) | Google Fonts (`fonts.googleapis.com`) | Google Fonts 최신 |
 | 나눔바른고딕 | jsDelivr · `moonspam/NanumBarunGothic` | 태그 `1.2` (KS X 1001 2,350자 서브셋) |
 | 프리텐다드 | jsDelivr · `orioncactus/pretendard` (제작자 공식 저장소, 다이내믹 서브셋) | 태그 `v1.3.9` |
 | KoPub 돋움, KoPub 바탕 | jsDelivr · `adrinerDP/font-kopubworld` (KoPubWorld) | 커밋 `28997ac` |
@@ -61,11 +61,13 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 | KoPub 돋움 | 문화체육관광부·한국출판인회의, https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200023&wrtSn=13287211 | 보류 | 무료 사용 허용. 재배포 및 서버 사용 조건의 명확한 승인 확인 전 미동봉 |
 | 나눔스퀘어라운드 | 네이버·네이버문화재단, https://noonnu.cc/font_page/38 | 가능 | OFL 원문과 저작권 표시 동봉 |
 | IBM Plex Sans KR | IBM, https://github.com/IBM/plex/blob/master/packages/plex-sans-kr/LICENSE.txt | 가능 | SIL OFL 1.1, Reserved Font Name Plex |
+| 나눔고딕코딩 | 네이버, https://fonts.google.com/specimen/Nanum+Gothic+Coding | 가능 | SIL OFL 1.1 |
 
 ## 명조·바탕
 
 | 이름 | 확인 근거 | ZIP 동봉 판단 | 고지사항 |
 |---|---|---|---|
+| Noto Serif KR | Google · Adobe, https://fonts.google.com/noto/specimen/Noto+Serif+KR | 가능 | SIL OFL 1.1 |
 | 리디바탕 | 리디, https://noonnu.cc/font_page/324 | 가능 | SIL OFL 1.1, 리디 저작권 및 전문 동봉 |
 | KoPub 바탕 | 문화체육관광부·한국출판인회의, https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?menuNo=200195&wrtSn=13287214 | 보류 | 무료 사용과 ZIP 파일 재배포를 구별하여 확인 |
 | **함렡 (Hahmlet)** — 을유1945 대체 | Hypertype, https://github.com/hyper-type/hahmlet | 가능 | SIL OFL 1.1 및 저작권·라이선스 전문 동봉 |
