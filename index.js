@@ -42,7 +42,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.15.1';
+const VERSION = '1.15.2';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -585,14 +585,14 @@ function build(){
  const ufActions=el('div','ttk-actions');ufActions.append(ufAdd);
  ufSection.append(ufField('표시명',ufName),ufField('글꼴 이름 (font-family)',ufFamily),ufField('주소 또는 CSS 코드',ufSrc),ufActions,ufMsg,ufList);
  renderUf();controls.append(ufSection);
- // v1.6.0: 대사 글자색도 형광펜처럼 '강조색과 같게'(기본)를 두어 컬러칩을 바꾸면 함께 바뀐다. Nocturne은 흰 대사 + 자막 배경이라 따라가기가 없다.
+ // v1.6.0: 대사 글자색도 형광펜처럼 '강조색과 같게'(기본)를 두어 컬러칩을 바꾸면 함께 바뀐다. v1.15.2: Nocturne도 켤 수 있다(기본은 꺼짐·흰 대사).
  const dialogueRow=el('div','ttk-marker-row ttk-dialogue-color-wrap');
  const dialogueColorRow=el('label','ttk-color-field ttk-dialogue-color-row');dialogueColorRow.append(el('strong','','대사 글자색'));
  const dialogueColorInput=el('input');dialogueColorInput.type='color';dialogueColorInput.setAttribute('aria-label','현재 테마의 대사 색상');
  const dialogueFollowRow=el('label','ttk-style-check');const dialogueFollow=el('input');dialogueFollow.type='checkbox';dialogueFollowRow.append(dialogueFollow,el('span','','강조색과 같게 (기본)'));
  dialogueColorInput.addEventListener('input',()=>{settings.design.dialogueColors[settings.design.theme]=dialogueColorInput.value;dialogueFollow.checked=false;syncPreview();changed();});
  dialogueFollow.addEventListener('change',()=>{const id=settings.design.theme;settings.design.dialogueColors[id]=dialogueFollow.checked?null:(dialogueColorInput.value||settings.design.custom.accent);if(dialogueFollow.checked)dialogueColorInput.value=settings.design.custom.accent;syncPreview();changed();});
- const dialoguePaint=()=>{const d=settings.design,own=d.dialogueColors?.[d.theme]||null,can=DIALOGUE_FOLLOW.has(d.theme);dialogueFollowRow.hidden=!can;dialogueFollow.checked=can&&!own;dialogueColorInput.value=own||d.custom.accent;};
+ const dialoguePaint=()=>{const d=settings.design,own=d.dialogueColors?.[d.theme]||null;dialogueFollow.checked=!own;dialogueColorInput.value=own||d.custom.accent;};
  dialogueColorRow.append(withHex(dialogueColorInput,'대사 글자색'));dialogueRow.append(dialogueColorRow,dialogueFollowRow);controls.append(dialogueRow);
  // v1.8.1: 대사 배경(Nocturne 자막 띠·Paper 옅은 배경)을 끌 수 있다. 밑줄 '형광펜'과는 별개. 전 테마 공통.
  const dlgBgRow=el('label','ttk-field ttk-dlgbg-row');const dlgBgBox=el('input');dlgBgBox.type='checkbox';dlgBgBox.addEventListener('change',()=>{settings.design.dialogueBg=dlgBgBox.checked;changed()});dlgBgRow.append(dlgBgBox,el('span','','대사 배경 칠하기 (Nocturne 자막 띠 · Paper 옅은 배경)'));controls.append(dlgBgRow);

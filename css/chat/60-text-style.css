@@ -47,3 +47,4 @@ html[data-ttk-dlg-u=marker] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) :is
 html[data-ttk-theme=nocturne][data-ttk-dlg-u=marker] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) :is(.ttk-dialogue,q){background-image:linear-gradient(transparent 56%,color-mix(in srgb,var(--ttk-marker,var(--ttk-accent)) 8%,transparent) 56%)!important}
 /* v1.8.1: 대사 배경 끄기 — 배경색은 --ttk-dialogueBg가 transparent가 되고, 배경 띠용 안쪽 여백도 없앤다(형광펜 밑줄 background-image는 그대로). */
 html[data-ttk-dlg-bg=off] body #chat#chat .mes :is(.mes_text,.ttk-tr-text) .ttk-dialogue{padding:0!important;border-radius:0!important}
+#ttk-panel .ttk-style-check[hidden]{display:none}

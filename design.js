@@ -186,7 +186,7 @@ export function presetFromDesign(raw,name){const d=normalizeDesign(raw);return n
 // 프리셋을 그 테마에 입힌다. 현재 테마와 다르면 그 테마로 바꾼다.
 export function applyPreset(raw,preset){
  const p=normalizePreset(preset);const current=normalizeDesign(raw);if(!p)return current;
- return normalizeDesign({...current,theme:p.theme,palettes:{...current.palettes,[p.theme]:{...p.palette}},dialogueColors:{...current.dialogueColors,[p.theme]:DIALOGUE_FOLLOW.has(p.theme)?p.dialogue:(p.dialogue||current.dialogueColors[p.theme])},markerColors:{...current.markerColors,[p.theme]:p.marker}});
+ return normalizeDesign({...current,theme:p.theme,palettes:{...current.palettes,[p.theme]:{...p.palette}},dialogueColors:{...current.dialogueColors,[p.theme]:p.dialogue},markerColors:{...current.markerColors,[p.theme]:p.marker}});
 }
 // 같은 테마에서 9색·대사·형광펜이 모두 같으면 같은 프리셋으로 본다.
 export function samePreset(a,b){if(!a||!b||a.theme!==b.theme)return false;return PALETTE_KEYS.every(k=>a.palette[k].toLowerCase()===b.palette[k].toLowerCase())&&(a.dialogue||'').toLowerCase()===(b.dialogue||'').toLowerCase()&&(a.marker||'').toLowerCase()===(b.marker||'').toLowerCase();}
@@ -219,12 +219,12 @@ export function normalizeDesign(raw={}){
  for(const [id,keys] of Object.entries(lowContrast))for(const [k,[from,to]] of Object.entries(keys))if(palettes[id][k].toLowerCase()===from.toLowerCase())palettes[id][k]=to;
  const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F'};
  const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750'};
- const dialogueColors={};for(const id of Object.keys(THEMES))dialogueColors[id]=raw.dialogueColors?.[id]===null&&DIALOGUE_FOLLOW.has(id)?null:safeHex(raw.dialogueColors?.[id],dialogueDefaults[id]);
+ const dialogueColors={};for(const id of Object.keys(THEMES))dialogueColors[id]=raw.dialogueColors?.[id]===null?null:safeHex(raw.dialogueColors?.[id],dialogueDefaults[id]);
  // v0.3.14: the old Nocturne dialogue default was indistinguishable from body text (1.19:1). Move only that exact default.
- if(dialogueColors.nocturne.toUpperCase()==='#CAD6F1')dialogueColors.nocturne=dialogueDefaults.nocturne;
+ if(dialogueColors.nocturne?.toUpperCase()==='#CAD6F1')dialogueColors.nocturne=dialogueDefaults.nocturne;
  for(const id of Object.keys(THEMES))if(dialogueColors[id]&&dialogueColors[id].toUpperCase()===legacyDialogue[id].toUpperCase())dialogueColors[id]=dialogueDefaults[id];
  // v1.6.0: 대사 색은 기본으로 컬러칩의 강조색을 따라간다(null). 테마 기본값과 같은 값은 '따라가기'로 옮기고, 직접 고른 색만 남긴다.
- // Nocturne은 대사가 흰 글자 + 자막 배경이라 따라가지 않는다.
+ // Nocturne은 기본이 흰 대사 + 자막 배경이라 처음엔 따라가지 않지만, 사용자가 켜면(null) 따라간다(v1.15.2).
  for(const id of DIALOGUE_FOLLOW)if(dialogueColors[id]&&dialogueColors[id].toUpperCase()===dialogueDefaults[id].toUpperCase())dialogueColors[id]=null;
  // v1.4.0: 형광펜 색은 테마별로 따로 고른다. 비어 있으면(null) 예전처럼 그 테마의 강조색을 따라간다.
  const markerColors={};for(const id of Object.keys(THEMES))markerColors[id]=safeHex(raw.markerColors?.[id],null);
