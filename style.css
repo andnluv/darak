@@ -5,6 +5,7 @@
    panel/ 다락방 설정 패널 · ui/ SillyTavern 화면(메뉴·아이콘·창)에 팔레트 입히기
    chat/ 채팅 메시지 레이아웃·테마 · modules/ 모듈별(번역·QR·통합 조회·화자 얼굴·날씨 등)
    v1.8.0: modules/72는 CSS 서랍·이름 치환·최적화 거리 칸의 배치입니다(설정 창 틀 뒤에 불러옵니다).
+   v1.16.0: ui/77은 테마 컬러 그라데이션입니다(앞선 배경 규칙을 덮도록 맨 뒤).
    v1.7.0: panel/70·71은 별도 설정 창(요술봉 메뉴 → 다락방)의 틀과 아이콘이며, 앞선 규칙을 덮어쓰도록 맨 뒤에서 불러옵니다. */
 @import url('css/panel/10-panel.css');
 @import url('css/ui/20-st-ui.css');
@@ -32,3 +33,4 @@
 @import url('css/modules/74-prompt-presets.css');
 @import url('css/modules/76-snippets.css');
 @import url('css/ui/75-mobile-scroll.css');
+@import url('css/ui/77-gradient.css');

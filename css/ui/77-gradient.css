@@ -1,0 +1,57 @@
+/* DARAK v1.16.0 — 테마 컬러 그라데이션.
+   켜진 칸만 html[data-ttk-grad]에 이름이 들어가고 --ttk-g-<칸>에 linear-gradient가 담깁니다.
+   단색 바탕(background-color)은 그대로 두고 그 위에 background-image만 얹으므로, 꺼지면 바로 예전 단색으로 돌아갑니다.
+   앞선 규칙들이 background 단축 속성(!important)으로 이미지를 지우기 때문에, 여기서는 :not(#ttk-z0)로 우선순위를 올려 덮습니다.
+   (#ttk-z0·#ttk-z1은 실제로 없는 id입니다. 어떤 요소에도 붙지 않아 항상 참이 되고 우선순위만 올립니다.) */
+
+/* ── 전체 배경 ── 채팅 칸은 스크롤해도 바탕이 따라 움직이지 않습니다(스크롤 칸 자체에 칠함). */
+html[data-ttk-theme][data-ttk-grad~=bg] body:not(#ttk-z0):not(#ttk-z1),
+html[data-ttk-theme][data-ttk-grad~=bg] #chat:not(#ttk-z0):not(#ttk-z1){background-image:var(--ttk-g-bg)!important;background-repeat:no-repeat!important;background-size:100% 100%!important}
+
+/* ── 사용자 · AI 메시지 ── */
+html[data-ttk-theme][data-ttk-grad~=ai] body #chat#chat .mes.mes:not([is_user=true]):not(#ttk-z0),
+html[data-ttk-theme][data-ttk-grad~=user] body #chat#chat .mes.mes[is_user=true]:not(#ttk-z0){background-repeat:no-repeat!important;background-size:100% 100%!important}
+html[data-ttk-theme][data-ttk-grad~=ai] body #chat#chat .mes.mes:not([is_user=true]):not(#ttk-z0){background-image:var(--ttk-g-ai)!important}
+html[data-ttk-theme][data-ttk-grad~=user] body #chat#chat .mes.mes[is_user=true]:not(#ttk-z0){background-image:var(--ttk-g-user)!important}
+/* Studio는 안쪽 본문 칸(.mes_block)에도 같은 단색이 깔려 있어 그라데이션을 가리므로 비웁니다. */
+html[data-ttk-theme=studio][data-ttk-grad~=ai] body #chat#chat .mes.mes:not([is_user=true]) .mes_block:not(#ttk-z0),
+html[data-ttk-theme=studio][data-ttk-grad~=user] body #chat#chat .mes.mes[is_user=true] .mes_block:not(#ttk-z0){background:transparent!important}
+/* Porcelain의 안쪽 3px 단색 띠는 그라데이션 위에서 액자 줄처럼 튀므로 빼고 바깥 그림자만 남깁니다. */
+html[data-ttk-theme=porcelain][data-ttk-grad~=ai] body #chat#chat .mes.mes:not([is_user=true]):not(#ttk-z0),
+html[data-ttk-theme=porcelain][data-ttk-grad~=user] body #chat#chat .mes.mes[is_user=true]:not(#ttk-z0){box-shadow:0 4px 18px var(--ttk-shadow)!important}
+
+/* ── 패널 · 보조 패널 ──
+   바깥 틀(위 메뉴 줄·서랍·팝업·입력창)에 그라데이션을 칠하고, 그 안에 겹친 단색 칸은 비워 바깥 그라데이션이 이어져 보이게 합니다.
+   보조 패널(머리줄)은 보조 패널 색을 반쯤 비치게 얹어 패널 위에서 구분되게 합니다. 입력칸·선택 상자는 읽기 쉽게 단색으로 둡니다. */
+html[data-ttk-theme][data-ttk-grad~=panel] :is(#top-bar,.drawer-content,.popup,.dialogue_popup,.ui-dialog,.floating_panel,.floating-panel,#send_form):not(#ttk-z0):not(#ttk-z1){background-image:var(--ttk-g-panel)!important;background-repeat:no-repeat!important;background-size:100% 100%!important}
+html[data-ttk-theme][data-ttk-grad~=panel] #top-settings-holder:not(#ttk-z0):not(#ttk-z1){background:transparent!important}
+html[data-ttk-theme][data-ttk-grad~=panel] :is(#top-bar,.drawer-content,.popup,.dialogue_popup,.ui-dialog,.floating_panel,.floating-panel,#send_form) :is(.drawer-content,.inline-drawer,.inline-drawer-content,.settings-block,.settingsBlock,.settings-section,.settings-category,#extensions_settings,#extensions_settings2,#rm_print_characters_block,.popup-content,.popup-body,.modal-content,#send_form_holder,#send_textarea_wrapper,#send_textarea):not(#ttk-z0):not(#ttk-z1){background-color:transparent!important;background-image:none!important}
+html[data-ttk-theme][data-ttk-grad~=panel] :is(#top-bar,.drawer-content,.popup,.dialogue_popup,.ui-dialog,.floating_panel,.floating-panel) :is(.inline-drawer-header,.standoutHeader,.settingsBlockHeader,.settings-header):not(#ttk-z0):not(#ttk-z1){background-color:color-mix(in srgb,var(--ttk-raised) 55%,transparent)!important;background-image:none!important}
+
+/* ── 강조색 면 ── 다른 확장의 선택된 버튼, 체크된 체크 상자, 북마크 표시. 글자·테두리·밑줄의 강조색은 단색 그대로입니다. */
+html[data-ttk-theme][data-ttk-grad~=accent] :is(.menu_button,button,[role=button],[role=tab]):is(.active,.selected,.is-active,.is-selected,[aria-pressed=true],[aria-selected=true]):not(.ttk-win *):not(#chat *):not(#ttk-panel *){background-image:var(--ttk-g-accent)!important}
+html[data-ttk-theme][data-ttk-grad~=accent] body #chat#chat .mes.mes .ttk-bm[aria-pressed=true]::before{background:var(--ttk-g-accent)}
+html[data-ttk-theme][data-ttk-grad~=accent] input[type="checkbox"]:not([role="switch"]):not(.toggle-checkbox):not(.switch-checkbox):not(:is(:has(+ :is([class*=slider],[class*=switch],[class*=toggle],[class*=knob],[class*=track],[class*=thumb])))):not(:is([class*=switch],[class*=toggle]) > input):checked,
+html[data-ttk-theme][data-ttk-grad~=accent] #ttk-panel input[type="checkbox"]:checked,
+html[data-ttk-theme][data-ttk-grad~=accent] .extension_block .extension_toggle > input[type="checkbox"]:checked{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.3l2.4 2.4 4.6-5'/%3E%3C/svg%3E"),var(--ttk-g-accent)!important;
+  background-size:auto,100% 100%!important;background-repeat:no-repeat!important;background-position:center,center!important}
+
+/* ── 설정 창 미리보기 ── */
+html[data-ttk-theme] #ttk-panel .ttk-mini-preview.ttk-mini-preview{background-image:var(--pv-g-bg,none)!important;background-size:100% 100%!important}
+html[data-ttk-theme] #ttk-panel .ttk-preview-message.ttk-preview-message{background-image:var(--pv-g-ai,none)!important;background-size:100% 100%!important}
+
+/* ── 설정 칸 ── */
+#ttk-panel .ttk-grad-section .ttk-grad-body{display:grid;gap:12px;margin-top:6px}
+#ttk-panel .ttk-grad-section .ttk-grad-body[hidden],#ttk-panel .ttk-grad-section .ttk-grad-editor[hidden],#ttk-panel .ttk-grad-section [hidden]{display:none!important}
+#ttk-panel .ttk-grad-part{display:grid;gap:10px;padding:10px 0;border-top:1px solid var(--ttk-border,rgba(128,128,128,.25))}
+#ttk-panel .ttk-grad-part:first-child{border-top:0;padding-top:0}
+#ttk-panel .ttk-grad-editor{display:grid;gap:10px;padding-left:2px}
+#ttk-panel .ttk-grad-colors{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#ttk-panel .ttk-grad-colors .ttk-color-field{display:flex;align-items:center;gap:8px}
+#ttk-panel .ttk-grad-strip{height:22px;border-radius:6px;border:1px solid var(--ttk-border,rgba(128,128,128,.35))}
+#ttk-panel .ttk-grad-angle{display:flex!important;flex-direction:row!important;align-items:center;gap:10px}
+#ttk-panel .ttk-grad-angle > strong{flex:0 0 auto;white-space:nowrap}
+#ttk-panel .ttk-grad-angle input[type=range]{flex:1 1 auto;min-width:0}
+#ttk-panel .ttk-grad-angle output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+#ttk-panel .ttk-grad-warn{color:var(--ttk-accent,#a33)}
