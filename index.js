@@ -21,6 +21,7 @@ import {Names,normalizeNames} from './names.js';
 import {syncMessageFooters} from './message-footer.js';
 import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,resetFront,syncEditRow} from './message-buttons.js';
 import {syncTyping} from './typing.js';
+import {GRAD_PARTS,gradientTargets,resolveStop,weakestContrast,contrast,mixHex} from './gradient.js';
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
 import {syncComposerIcons} from './composer-icons.js';
 import {markDropcap} from './dropcap.js';
@@ -42,7 +43,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.15.2';
+const VERSION = '1.16.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -615,8 +616,9 @@ function build(){
  const sliders=el('div','ttk-slider-grid');slider(sliders,'글자 크기','size',10,23,1,v=>`${v}px`,syncPreview);slider(sliders,'줄간격','lineHeight',1.4,2.4,.05,v=>Number(v).toFixed(2),syncPreview);slider(sliders,'자간','letterSpacing',-.6,1.8,.1,v=>`${Number(v).toFixed(1)}px`,syncPreview);slider(sliders,'문단 간격','paragraphSpacing',0,32,1,v=>`${v}px`,syncPreview);controls.append(sliders);
  const photoRow=el('div','ttk-field ttk-photo-row');photoRow.append(el('strong','','메시지 프로필 사진'));const photoSeg=el('div','ttk-seg');photoSeg.setAttribute('role','group');photoSeg.setAttribute('aria-label','메시지 프로필 사진');const photoBtns={};for(const [value,label] of PHOTO_SIZES){const b=el('button','ttk-seg-btn',label);b.type='button';b.addEventListener('click',()=>{settings.design.photoSize=value;syncPhoto();changed();});photoBtns[value]=b;photoSeg.append(b);}photoRow.append(photoSeg,el('small','ttk-note','끄면 사진 없이 이름과 시간만 표시합니다. 작게·크게는 테마 기본 크기를 기준으로 사진만 줄이거나 키웁니다.'));controls.append(photoRow);
  const syncPhoto=()=>{for(const [v,b] of Object.entries(photoBtns))b.setAttribute('aria-pressed',String(settings.design.photoSize===v));};syncPhoto();
+ let gradPaint=null;
  const colors=el('details','ttk-subsection');colors.open=true;colors.append(el('summary','','테마 컬러 변경 · 컬러칩')); const grid=el('div','ttk-color-grid');const colorInputs={};const paletteLabels={bg:'전체 배경',surface:'패널',raised:'보조 패널',text:'본문 글자',muted:'보조 글자',accent:'강조색',border:'테두리',user:'사용자 메시지',ai:'AI 메시지'};
- for(const [key,label] of Object.entries(paletteLabels)){const cell=el('label','ttk-color-field');cell.append(el('span','',label));const input=el('input');input.type='color';input.addEventListener('input',()=>{settings.design.palettes[settings.design.theme][key]=input.value;settings.design.custom=settings.design.palettes[settings.design.theme];markerPaint();syncPreview();renderMyPalettes();changed();});cell.append(withHex(input,label));grid.append(cell);colorInputs[key]=input;}
+ for(const [key,label] of Object.entries(paletteLabels)){const cell=el('label','ttk-color-field');cell.append(el('span','',label));const input=el('input');input.type='color';input.addEventListener('input',()=>{settings.design.palettes[settings.design.theme][key]=input.value;settings.design.custom=settings.design.palettes[settings.design.theme];markerPaint();gradPaint?.();syncPreview();renderMyPalettes();changed();});cell.append(withHex(input,label));grid.append(cell);colorInputs[key]=input;}
  colors.append(grid);
  // Per-theme palette chips: clicking changes the entire palette rather than only accent.
  const chips=el('div','ttk-accent-chip-wrap');chips.append(el('strong','','테마 컬러 조합'));
@@ -667,6 +669,43 @@ function build(){
   const sel=selected();mySelActs.hidden=!sel;for(const b of selBtns)b.disabled=!sel;
  }
  mine.append(myRow,myEmpty,myActs,mySelActs,myOther);colors.append(mine);controls.append(colors);
+ // v1.16.0: 그라데이션 (현재 테마). 켜고 끌 수 있고, 전체 적용(한 벌로 일괄)과 부분 적용(칸별)으로 나뉜다. 끄면 고른 색·각도는 남는다.
+ {const sec=el('details','ttk-subsection ttk-grad-section');sec.append(el('summary','','그라데이션'));
+  sec.append(el('p','ttk-note','테마 컬러 위에 그라데이션을 얹습니다. 현재 테마에만 적용되고, 꺼도 고른 색·각도는 남아 있어 다시 켜면 그대로 돌아옵니다. 본문 글자·보조 글자·테두리는 읽기 쉽게 단색으로 둡니다.'));
+  const G=()=>settings.design.gradients[settings.design.theme],pal=()=>settings.design.custom;
+  const touched=()=>{paint();syncPreview();renderMyPalettes();changed();};
+  const onRow=el('label','ttk-field ttk-dropcap-row');const onBox=el('input');onBox.type='checkbox';onRow.append(onBox,el('span','','그라데이션 켜기'));sec.append(onRow);
+  onBox.addEventListener('change',()=>{G().on=onBox.checked;touched();});
+  const body=el('div','ttk-grad-body');sec.append(body);
+  const modeRow=el('div','ttk-field ttk-photo-row');modeRow.append(el('strong','','적용 범위'));const seg=el('div','ttk-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','그라데이션 적용 범위');const modeBtns={};
+  for(const [v,label] of [['all','전체 적용'],['part','부분 적용']]){const b=el('button','ttk-seg-btn',label);b.type='button';b.addEventListener('click',()=>{G().mode=v;touched();});modeBtns[v]=b;seg.append(b);}
+  const modeNote=el('small','ttk-note');modeRow.append(seg,modeNote);body.append(modeRow);
+  function editor(getStop,key){
+   const node=el('div','ttk-grad-editor'),row=el('div','ttk-grad-colors');
+   const mk=(label,field)=>{const cell=el('label','ttk-color-field');cell.append(el('span','',label));const input=el('input');input.type='color';input.setAttribute('aria-label',`그라데이션 ${label} 색`);input.addEventListener('input',()=>{getStop()[field]=input.value.toLowerCase();touched();});cell.append(withHex(input,`그라데이션 ${label}`));row.append(cell);return {cell,input};};
+   const from=mk('시작','from'),mid=mk('가운데','mid'),to=mk('끝','to');
+   const midRow=el('label','ttk-style-check'),midBox=el('input');midBox.type='checkbox';midRow.append(midBox,el('span','','가운데 색 넣기 (3색)'));
+   midBox.addEventListener('change',()=>{const s=getStop(),r=resolveStop(s,key,pal());s.mid=midBox.checked?mixHex(r.from,r.to,.5):null;touched();});
+   const strip=el('div','ttk-grad-strip');strip.setAttribute('aria-hidden','true');
+   const angRow=el('label','ttk-field ttk-grad-angle');angRow.append(el('strong','','각도'));const ang=el('input');ang.type='range';ang.min='0';ang.max='355';ang.step='5';ang.setAttribute('aria-label','그라데이션 각도');const out=el('output');
+   ang.addEventListener('input',()=>{getStop().angle=Number(ang.value);touched();});angRow.append(ang,out);
+   const warn=el('small','ttk-note ttk-grad-warn');
+   const acts=el('div','ttk-actions');acts.append(btn('색 기본값으로',()=>{const s=getStop();s.from=s.mid=s.to=null;touched();}));
+   node.append(row,midRow,angRow,strip,warn,acts);
+   const ink=key==='accent'?'bg':'text',base={all:'bg',bg:'bg',panel:'surface',user:'user',ai:'ai',accent:'accent'}[key];
+   return {node,paint(){const p=pal(),r=resolveStop(getStop(),key,p);from.input.value=r.from;to.input.value=r.to;midBox.checked=!!r.mid;mid.cell.hidden=!r.mid;if(r.mid)mid.input.value=r.mid;ang.value=String(r.angle);out.textContent=`${r.angle}°`;
+    strip.style.background=`linear-gradient(90deg, ${[r.from,r.mid,r.to].filter(Boolean).join(', ')})`;
+    const w=weakestContrast(r,key==='all'?'bg':key,p),solid=contrast(p[base],p[ink]);const low=w<4.5&&w<solid-.2;warn.hidden=!low;
+    if(low)warn.textContent=`${key==='accent'?'강조색 면 위 글자':'본문 글자'}와의 대비가 ${w.toFixed(1)}:1까지 낮아져 읽기 어려울 수 있습니다. (단색일 때 ${solid.toFixed(1)}:1)`;}};
+  }
+  const allEd=editor(()=>G().all,'all');body.append(allEd.node);
+  const partsBox=el('div','ttk-grad-parts');body.append(partsBox);
+  const partEds=GRAD_PARTS.map(([k,label])=>{const wrap=el('div','ttk-grad-part'),row=el('label','ttk-field ttk-dropcap-row'),box=el('input');box.type='checkbox';box.addEventListener('change',()=>{G().parts[k].on=box.checked;touched();});row.append(box,el('span','',label));const ed=editor(()=>G().parts[k],k);wrap.append(row,ed.node);partsBox.append(wrap);return {k,box,ed};});
+  function paint(){const g=G();onBox.checked=g.on;body.hidden=!g.on;for(const [v,b] of Object.entries(modeBtns))b.setAttribute('aria-pressed',String(g.mode===v));
+   modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지에 한꺼번에 깝니다. 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
+   allEd.node.hidden=g.mode!=='all';partsBox.hidden=g.mode!=='part';if(g.mode==='all')allEd.paint();for(const p of partEds){p.box.checked=g.parts[p.k].on;p.ed.node.hidden=!g.parts[p.k].on;if(g.mode==='part'&&g.parts[p.k].on)p.ed.paint();}}
+  gradPaint=paint;controls.append(sec);}
+
  const iconSection=el('details','ttk-subsection');iconSection.append(el('summary','','상단·하단 아이콘 디자인'));
  iconSection.append(el('p','ttk-note','위쪽 메뉴와 입력창 아이콘을 선 아이콘으로 바꿉니다. 윤곽형은 선만, 부드러운 버튼형은 옅은 바탕, 미니멀형은 작고 옅게 표시합니다. 버튼 기능과 클릭 동작은 유지합니다.'));
  const iconStyleRow=el('label','ttk-field');iconStyleRow.append(el('strong','','아이콘 스타일'));const iconStyle=el('select');for(const [value,label] of [['outline','윤곽형'],['soft','부드러운 버튼형'],['minimal','미니멀형']]){const o=el('option','',label);o.value=value;iconStyle.append(o)}iconStyle.addEventListener('change',()=>{settings.design.iconStyle=iconStyle.value;changed()});iconStyleRow.append(iconStyle);iconSection.append(iconStyleRow);
@@ -709,6 +748,7 @@ function build(){
  function syncPreview(){const d=settings.design,c=d.custom;preview.dataset.theme=d.theme;preview.dataset.porcelainVariant=d.theme==='porcelain'?(c.border.toLowerCase()==='#c5b18a'?'trim':c.accent.toLowerCase()==='#153e82'?'royal':'classic'):'';for(const [key,value] of Object.entries(c))preview.style.setProperty(`--pv-${key}`,value);preview.style.setProperty('--pv-font',FONTS[d.font].family);preview.style.setProperty('--pv-dialogue-font',FONTS[d.dialogueFont].family);preview.style.setProperty('--pv-dialogue-color',d.dialogueColors[d.theme]||c.accent);preview.style.setProperty('--pv-marker',d.markerColors?.[d.theme]||c.accent);preview.style.setProperty('--pv-size',`${d.size}px`);preview.style.setProperty('--pv-line',d.lineHeight);preview.style.setProperty('--pv-tracking',`${d.letterSpacing}px`);preview.style.setProperty('--pv-para',`${d.paragraphSpacing}px`);
   const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),em=emphasisOf(d.font,ns.weight);
   const setv=(k,v)=>v===null||v===undefined?preview.style.removeProperty(k):preview.style.setProperty(k,String(v));
+  const gt=gradientTargets(d.gradients[d.theme],c);setv('--pv-g-bg',gt.bg);setv('--pv-g-ai',gt.ai);
   setv('--pv-narr-w',nw.value);setv('--pv-dlg-w',dw.value);setv('--pv-emph-w',em.value);
   const flag=(k,on)=>{if(on)preview.setAttribute(k,typeof on==='string'?on:'on');else preview.removeAttribute(k);};
   flag('data-narr-w',nw.value!==null);flag('data-dlg-w',dw.value!==null);flag('data-narr-i',ns.italic);flag('data-dlg-i',ds.italic);flag('data-narr-u',ns.underline!=='none'&&ns.underline);flag('data-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-emph',d.emphasis&&em.mode);
@@ -717,7 +757,7 @@ function build(){
  const actions=el('div','ttk-actions');actions.append(btn('현재 테마 초기화',()=>{settings.design=resetPalette(settings.design,settings.design.theme);syncControls();changed();}));
  actions.append(btn('설정 내보내기',()=>{const payload={format:'darak-design',version:7,design:settings.design,userFonts:settings.userFonts,msgButtons:settings.msgButtons,composerButtons:settings.composerButtons,faces:settings.faces};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='darak-design-v7.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}));
  const upload=el('input');upload.type='file';upload.accept='.json,application/json';upload.hidden=true;actions.append(btn('설정 가져오기',()=>upload.click()),upload);upload.addEventListener('change',async()=>{const file=upload.files?.[0];if(!file)return;try{if(file.size>300000)throw Error('300KB 이하 JSON만 지원합니다.');const value=JSON.parse(await file.text());if(!['darak-design','tavern-toolkit-design'].includes(value.format)||![1,2,3,4,5,6,7].includes(value.version)||typeof value.design!=='object')throw Error('호환되지 않는 형식입니다.');if(Array.isArray(value.userFonts)){settings.userFonts=normalizeUserFonts(value.userFonts);setUserFonts(settings.userFonts);}if(value.msgButtons&&typeof value.msgButtons==='object')settings.msgButtons=normalizeMsgButtons(value.msgButtons);if(value.composerButtons&&typeof value.composerButtons==='object')settings.composerButtons=normalizeComposerButtons(value.composerButtons);if(value.faces&&typeof value.faces==='object')settings.faces=normalizeFaces(value.faces);{const keep=settings.design.savedPalettes||[];const next=normalizeDesign(value.design);next.savedPalettes=normalizeSavedPalettes([...next.savedPalettes,...keep.filter(p=>!next.savedPalettes.some(q=>samePreset(q,p)))]);settings.design=next;}changed();const replacement=build();openDrawer(replacement);replacement.querySelector('#ttk-theme-section').open=true;root.replaceWith(replacement);}catch(error){globalThis.toastr?.error?.(`설정 가져오기 실패: ${error.message}`,'다락방');}finally{upload.value='';}});controls.append(actions);
- function syncControls(){for(const [id,b] of themeButtons)b.setAttribute('aria-pressed',String(id===settings.design.theme));themeDesc.textContent=`${THEMES[settings.design.theme].name} · ${THEMES[settings.design.theme].description}`;font.value=settings.design.font;dialogueFont.value=settings.design.dialogueFont;dialoguePaint();markerPaint();font.updateStatus();dialogueFont.updateStatus();for(const [key,input] of Object.entries(colorInputs))input.value=settings.design.custom[key];iconStyle.value=settings.design.iconStyle;iconTone.value=settings.design.iconTone;dropCap.checked=settings.design.dropCap!==false;dlgBgBox.checked=settings.design.dialogueBg!==false;grainBox.checked=settings.design.grain===true;vigBox.checked=settings.design.vignette===true;enterSel.value=settings.design.entrance||'off';typeBox.checked=settings.design.typing!==false;renderPaletteChips();renderMyPalettes();sliders.replaceChildren();slider(sliders,'글자 크기','size',10,23,1,v=>`${v}px`,syncPreview);slider(sliders,'줄간격','lineHeight',1.4,2.4,.05,v=>Number(v).toFixed(2),syncPreview);slider(sliders,'자간','letterSpacing',-.6,1.8,.1,v=>`${Number(v).toFixed(1)}px`,syncPreview);slider(sliders,'문단 간격','paragraphSpacing',0,32,1,v=>`${v}px`,syncPreview);syncPreview();}
+ function syncControls(){for(const [id,b] of themeButtons)b.setAttribute('aria-pressed',String(id===settings.design.theme));themeDesc.textContent=`${THEMES[settings.design.theme].name} · ${THEMES[settings.design.theme].description}`;font.value=settings.design.font;dialogueFont.value=settings.design.dialogueFont;dialoguePaint();markerPaint();font.updateStatus();dialogueFont.updateStatus();for(const [key,input] of Object.entries(colorInputs))input.value=settings.design.custom[key];iconStyle.value=settings.design.iconStyle;iconTone.value=settings.design.iconTone;dropCap.checked=settings.design.dropCap!==false;dlgBgBox.checked=settings.design.dialogueBg!==false;grainBox.checked=settings.design.grain===true;vigBox.checked=settings.design.vignette===true;enterSel.value=settings.design.entrance||'off';typeBox.checked=settings.design.typing!==false;renderPaletteChips();renderMyPalettes();gradPaint?.();sliders.replaceChildren();slider(sliders,'글자 크기','size',10,23,1,v=>`${v}px`,syncPreview);slider(sliders,'줄간격','lineHeight',1.4,2.4,.05,v=>Number(v).toFixed(2),syncPreview);slider(sliders,'자간','letterSpacing',-.6,1.8,.1,v=>`${Number(v).toFixed(1)}px`,syncPreview);slider(sliders,'문단 간격','paragraphSpacing',0,32,1,v=>`${v}px`,syncPreview);syncPreview();}
  // ---- 묶음: 채팅 보조 / 화면 / 도구 ----
  {const groups=[['채팅 보조','번역 · 대필 · 프로필 사진 · 인물 프로필 · 이름 치환 · 조각 프롬프트',[['translation','ttk-translation-section'],['ghostwrite','ttk-ghostwrite-section'],['avatars','ttk-avatars-section'],['faces','ttk-faces-section'],['names','ttk-names-section'],['snippets','ttk-snippets-section']],['ttk-glossary-section']],['화면','디자인 · 한글화 · 날씨 · 테마 이미지 · CSS 서랍 · 모바일 최적화',[['design','ttk-theme-section'],['localization','ttk-localization-section'],['weather','ttk-weather-section'],['themeImages','ttk-themeimg-section'],['cssDrawer','ttk-cssdrawer-section'],['optimization','ttk-optimization-section']],[]],['도구','QR 보관함 · 통합 조회 · 이미지 모아보기',[['qr','ttk-qr-section'],['inventory','ttk-inventory-section'],['gallery','ttk-gallery-section']],[]]];
   const holder=el('div','ttk-groups');
