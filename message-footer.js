@@ -17,7 +17,7 @@ let observer=null,timer=null;
 const dirty=new Set();
 const txt=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
 // v1.17.0 새 테마 5종: 머리 정보를 테마마다 다르게 채운다.
-const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon']);
+const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek']);
 // '오후 10:17' · '10:17 PM' · '22:17' → '22:17'
 function hhmm(s){s=String(s||'');const t=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);if(!t)return s;let h=Number(t[1]);const pm=/오후|pm/i.test(s),am=/오전|am/i.test(s);if(pm&&h<12)h+=12;if(am&&h===12)h=0;return `${String(h).padStart(2,'0')}:${t[2]}${t[3]?':'+t[3]:''}`;}
 const theme=()=>document.documentElement.dataset.ttkTheme||'';
@@ -74,6 +74,8 @@ function nowBlock(mes,vals){
  if(ex){set(ex,vals.kind||'');set(ex.nextElementSibling,vals.tok||'');set(ex.nextElementSibling.nextElementSibling,vals.tag||'');}
  // 이름이 9자 이상이면 새 테마에서 글자를 한 단계 줄인다.
  const long=[...(vals.name||'')].length>=9?'1':'0';if(now.dataset.long!==long)now.dataset.long=long;
+ // v1.17.1 여백: 낙관에 이름 첫 글자를 넣는다(CSS attr(data-initial)).
+ const ini=[...String(vals.name||'').trim()][0]||'';if(now.dataset.initial!==ini)now.dataset.initial=ini;
 }
 function shelfBlock(mes,list){
  let shelf=mes.querySelector(':scope > .ttk-shelf');
@@ -120,6 +122,7 @@ function head(mes){
   const v={name,by:'',kind:isUser?'User':'Character',tok:'',tag:'',eyebrow:'',meta:''};
   if(th==='mukun'||th==='yuanchuang')v.meta=join(no===''?'':`No.${no}`,clock);
   else if(th==='najeon')v.meta=join(no===''?'':`제${no}장`,clock);
+  else if(th==='yeobaek')v.meta=[no===''?'':`제${no}장`,clock].filter(Boolean).join('\u2003');
   else if(th==='onebit'){v.eyebrow=no===''?'':`#${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
   else if(th==='neon'){v.eyebrow=isUser&&no!==''?`ENTRY ${no}`:'ENTRY';v.by=isUser?'':no;v.meta=clock;v.tok=tok;v.tag=no===''?'':`MSG-${no}`;}
   nowBlock(mes,v);return;

@@ -3,7 +3,7 @@
  *  (cover + name + a motif that belongs to the current theme). It disappears as soon as the real message shows up,
  *  or when generation is stopped / fails / the chat changes. It only listens to events and adds one temporary node
  *  to #chat; it never touches SillyTavern's own elements. */
-const EYEBROW={paper:'NOW WRITING',nocturne:'COMING UP',porcelain:'조판 중',studio:'IN PRODUCTION',mukun:'먹을 가는 중',yuanchuang:'붓을 드는 중',najeon:'자개를 붙이는 중',onebit:'WRITING…',neon:'INCOMING'};
+const EYEBROW={paper:'NOW WRITING',nocturne:'COMING UP',porcelain:'조판 중',studio:'IN PRODUCTION',mukun:'먹을 가는 중',yuanchuang:'붓을 드는 중',najeon:'자개를 붙이는 중',onebit:'WRITING…',neon:'INCOMING',yeobaek:'붓끝을 고르는 중'};
 const SKIP=new Set(['quiet','impersonate']);
 let on=false,node=null,handlers=[],observer=null,failsafe=0;
 const ctx=()=>window.SillyTavern?.getContext?.();
