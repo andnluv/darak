@@ -9,11 +9,11 @@ export const THEMES = Object.freeze({
   porcelain: {name:'Porcelain · 포슬린', description:'청화백자의 코발트 문양과 유약 흰빛', bg:'#FBFBF7', surface:'#FFFFFF', raised:'#EDF1F9', text:'#1E2A4A', muted:'#5A6683', accent:'#2A4E9C', border:'#BFCBE4', user:'#F3F6FC', ai:'#FFFFFF', shadow:'rgba(30,42,74,.10)', font:'ridibatang'},
   studio: {name:'Studio · 스튜디오', description:'위는 화보, 아래는 메시지로 나뉜 매거진 카드', bg:'#F3F5F8', surface:'#FFFFFF', raised:'#E9EDF3', text:'#1E2430', muted:'#5F6776', accent:'#46627F', border:'#DDE2EA', user:'#F6F8FB', ai:'#FFFFFF', shadow:'rgba(30,36,48,.10)', font:'nanumgothic'},
   mukun: {name:'Mukun · 묵운', description:'수묵 선지에 먹 번짐 — 종이 매트 사진과 갈필 구분선', bg:'#ECEBE6', surface:'#F7F6F2', raised:'#EFEDE6', text:'#2B2924', muted:'#7A766C', accent:'#7E6230', border:'#DDDAD1', user:'#EFEDE6', ai:'#F7F6F2', shadow:'rgba(38,36,31,.08)', font:'notoserif'},
-  yuanchuang: {name:'Yuanchuang · 원창', description:'등롱금 창살 판에 둥근 창 — 붉은 단색 선 장식', bg:'#F1ECE3', surface:'#FBF8F2', raised:'#F6EAE3', text:'#2E2A26', muted:'#857C71', accent:'#B23A33', border:'#E2D9CB', user:'#F6F0E6', ai:'#FBF8F2', shadow:'rgba(60,40,30,.08)', font:'notoserif'},
+  yuanchuang: {name:'Yuanchuang · 원창', description:'등롱금 창살 판에 둥근 창 — 붉은 단색 선 장식', bg:'#F1ECE3', surface:'#FBF8F2', raised:'#F6EAE3', text:'#2E2A26', muted:'#6E665C', accent:'#B23A33', border:'#E2D9CB', user:'#F6F0E6', ai:'#FBF8F2', shadow:'rgba(60,40,30,.08)', font:'notoserif'},
   najeon: {name:'Najeon · 나전', description:'검은 옻칠 위 자개 꽃가지와 끊음질 사진 틀', bg:'#0C0A09', surface:'#1D1714', raised:'#2A2420', text:'#D8D2CA', muted:'#A8A097', accent:'#BFE0D5', border:'#3A322C', user:'#1B1613', ai:'#17120F', shadow:'rgba(0,0,0,.5)', font:'notoserif'},
   onebit: {name:'OneBit · 1비트', description:'흑백 1비트 옛 OS 창 — 목록 보기 머리와 픽셀 사진 틀', bg:'#BDBAB1', surface:'#EDEADF', raised:'#D6D3C8', text:'#1C1C1C', muted:'#55534D', accent:'#1C1C1C', border:'#1C1C1C', user:'#EDEADF', ai:'#EDEADF', shadow:'rgba(28,28,28,1)', font:'nanumgothiccoding'},
   neon: {name:'Neon · 네온', description:'라임 네온 포스터 — 초점 선과 색수차', bg:'#121312', surface:'#1A1C1A', raised:'#202320', text:'#C9CCC5', muted:'#8A8F86', accent:'#C6F24E', border:'#2E312D', user:'#202320', ai:'#1A1C1A', shadow:'rgba(0,0,0,.45)', font:'ibmplex'},
-  yeobaek: {name:'Yeobaek · 여백', description:'흰 한지 여백에 모란 선화 한 가지와 붉은 낙관', bg:'#F3EFE7', surface:'#FAF7F1', raised:'#EEEAE1', text:'#2E3232', muted:'#7E8280', accent:'#264A40', border:'#DDD7CB', user:'#F1EDE4', ai:'#F7F3EB', shadow:'rgba(40,60,50,.10)', font:'gowunbatang'}
+  yeobaek: {name:'Yeobaek · 여백', description:'흰 한지 여백에 모란 선화 한 가지와 붉은 낙관', bg:'#F3EFE7', surface:'#FAF7F1', raised:'#EEEAE1', text:'#2E3232', muted:'#666A68', accent:'#264A40', border:'#DDD7CB', user:'#F1EDE4', ai:'#F7F3EB', shadow:'rgba(40,60,50,.10)', font:'gowunbatang'}
 });
 // v0.12.0: previous default palettes (exact values only) are upgraded to the new concept palettes; personalised ones are kept.
 const LEGACY_DEFAULTS=Object.freeze([
@@ -228,7 +228,7 @@ export function normalizeDesign(raw={}){
  // v0.12.0: upgrade only exact legacy defaults (older low-contrast fixes are covered because those values are legacy defaults too).
  const sameHex=(p,q)=>Object.keys(q).every(k=>p[k]?.toLowerCase()===q[k].toLowerCase());
  for(const set of LEGACY_DEFAULTS)for(const [id,old] of Object.entries(set))if(sameHex(palettes[id],old))palettes[id]=normalizePalette(null,id);
- const lowContrast={paper:{border:['#E5DED3','#E0DACB']},porcelain:{muted:['#697C91','#5A6683']},studio:{muted:['#66786D','#5F6776'],accent:['#547662','#46627F']}};
+ const lowContrast={paper:{border:['#E5DED3','#E0DACB']},porcelain:{muted:['#697C91','#5A6683']},studio:{muted:['#66786D','#5F6776'],accent:['#547662','#46627F']},yuanchuang:{muted:['#857C71','#6E665C']},yeobaek:{muted:['#7E8280','#666A68']}};
  for(const [id,keys] of Object.entries(lowContrast))for(const [k,[from,to]] of Object.entries(keys))if(palettes[id][k].toLowerCase()===from.toLowerCase())palettes[id][k]=to;
  const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40'};
  const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40'};
