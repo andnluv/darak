@@ -472,7 +472,7 @@ export class Faces {
         pickRow.addEventListener('dragover', ev => { ev.preventDefault(); pickRow.classList.add('ttk-drop-on'); });
         pickRow.addEventListener('dragleave', () => pickRow.classList.remove('ttk-drop-on'));
         pickRow.addEventListener('drop', ev => { ev.preventDefault(); pickRow.classList.remove('ttk-drop-on'); const fs = ev.dataTransfer?.files; if (!fs?.length) return; try { file.files = fs; } catch { return; } file.dispatchEvent(new Event('change')); });
-        const cropRow = el('label', 'ttk-style-check'), crop = el('input'); crop.type = 'checkbox'; crop.checked = true; cropRow.append(crop, el('span', '', '가로·세로가 긴 그림은 처음 위치를 위쪽 가운데(얼굴)에 맞추기 (나중에 목록의 [위치 조정]으로 바꿀 수 있음)'));
+        const cropRow = el('label', 'ttk-style-check'), crop = el('input'); crop.type = 'checkbox'; crop.checked = true; cropRow.append(crop, el('span', '', '긴 그림은 얼굴이 있는 위쪽 가운데에 맞추기')); cropRow.title = '가져온 뒤 목록의 [위치 조정]에서 바꿀 수 있습니다';
         const status = el('p', 'ttk-note'), list = el('div', 'ttk-fi-list'), go = el('button', 'ttk-button', '선택한 인물 가져오기'); go.type = 'button'; go.hidden = true;
         box.append(pickRow, cropRow, status, list, go);
         let groups = [];

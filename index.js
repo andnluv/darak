@@ -25,7 +25,7 @@ import {GRAD_PARTS,gradientTargets,resolveStop,weakestContrast,contrast,mixHex} 
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
 import {syncComposerIcons} from './composer-icons.js';
 import {markDropcap} from './dropcap.js';
-import {applyDesign,teardownDesign,normalizeDesign,selectTheme,resetPalette,fontPreviewNode,THEMES,FONTS,FONT_GROUPS,PHOTO_SIZES,USER_FONT_MAX,normalizeUserFonts,setUserFonts,sanitizeFontFaceCode,userFontId,WEIGHT_STEPS,UNDERLINES,fontWeights,resolveWeight,emphasisOf,DIALOGUE_FOLLOW,followDialogue,MY_PALETTE_MAX,presetFromDesign,applyPreset,samePreset,encodePreset,decodePresets,normalizeSavedPalettes} from './design.js';
+import {applyDesign,teardownDesign,normalizeDesign,selectTheme,resetPalette,fontPreviewNode,THEMES,FONTS,FONT_GROUPS,PHOTO_SIZES,USER_FONT_MAX,normalizeUserFonts,setUserFonts,sanitizeFontFaceCode,userFontId,WEIGHT_STEPS,UNDERLINES,fontWeights,resolveWeight,emphasisOf,DIALOGUE_FOLLOW,followDialogue,MY_PALETTE_MAX,presetFromDesign,applyPreset,samePreset,MARKER_PCT_DEFAULT,MARKER_PCT_MIN,MARKER_PCT_MAX,encodePreset,decodePresets,normalizeSavedPalettes} from './design.js';
 
 // v1.9.2: 컬러 피커 옆에 색 코드(#RRGGBB) 입력칸을 붙인다. 코드로 넣으면 피커의 input 이벤트를 그대로 흘려 저장·미리보기가 같은 길을 탄다.
 // 코드에서 input.value를 바꿔도(테마 전환 등) 입력칸이 따라오도록 이 피커의 value 설정만 감싼다.
@@ -43,7 +43,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.17.1';
+const VERSION = '1.18.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -172,6 +172,8 @@ function syncDialogueHighlights(enabled){
 }
 
 function info(label,detail){const n=el('span','ttk-option-label');n.append(el('strong','',label));if(detail)n.append(el('small','',detail));return n;}
+// v1.18.0: 디자인 창의 켜고 끄는 줄. 스위치 + 제목 + (있으면) 한 줄 설명. 설명은 괄호 대신 제목 아래 작은 글씨로 둔다.
+function checkRow(label,desc,cls=''){const row=el('label',`ttk-field ttk-check-row${cls?' '+cls:''}`);const box=el('input');box.type='checkbox';const text=info(label,desc);row.append(box,text);return {row,box,text};}
 function openDrawer(r){r.classList.add('open');const c=r.querySelector(':scope > .inline-drawer-content');if(c)c.style.display='block';const i=r.querySelector('.inline-drawer-icon');if(i){i.classList.remove('down','fa-circle-chevron-down');i.classList.add('up','fa-circle-chevron-up');}}
 function syncGlossaryVisibility(){const g=document.getElementById('ttk-glossary-section');if(g)g.hidden=!(settings.modules.translation||settings.modules.ghostwrite);}
 function switchRow(parent,label,desc,key,disabled=false){const row=el('label','ttk-module-row');row.dataset.module=key;row.append(info(label,desc));const check=el('input');check.type='checkbox';check.checked=!!settings.modules[key];check.disabled=disabled;check.addEventListener('change',()=>{settings.modules[key]=check.checked;changed();if(key==='design')document.getElementById('ttk-theme-section').hidden=!check.checked;if(key==='localization')document.getElementById('ttk-localization-section').hidden=!check.checked;if(key==='translation')document.getElementById('ttk-translation-section').hidden=!check.checked;if(key==='ghostwrite')document.getElementById('ttk-ghostwrite-section').hidden=!check.checked;if(key==='qr')document.getElementById('ttk-qr-section').hidden=!check.checked;if(key==='faces')document.getElementById('ttk-faces-section').hidden=!check.checked;if(key==='inventory')document.getElementById('ttk-inventory-section').hidden=!check.checked;if(key==='optimization')document.getElementById('ttk-optimization-section').hidden=!check.checked;if(key==='avatars')document.getElementById('ttk-avatars-section').hidden=!check.checked;if(key==='themeImages')document.getElementById('ttk-themeimg-section').hidden=!check.checked;if(key==='gallery')document.getElementById('ttk-gallery-section').hidden=!check.checked;if(key==='weather')document.getElementById('ttk-weather-section').hidden=!check.checked;if(key==='cssDrawer')document.getElementById('ttk-cssdrawer-section').hidden=!check.checked;if(key==='names')document.getElementById('ttk-names-section').hidden=!check.checked;if(key==='snippets')document.getElementById('ttk-snippets-section').hidden=!check.checked;if(key==='translation'||key==='ghostwrite')syncGlossaryVisibility();});row.append(check);parent.append(row);return row;}
@@ -181,7 +183,7 @@ function build(){
  const drawer=el('div','inline-drawer-content');root.append(drawer);const body=el('div','ttk-settings-body');drawer.append(body);
  const failBox=el('div','ttk-failures');failBox.id='ttk-failures';failBox.hidden=true;failBox.setAttribute('role','alert');body.append(failBox);
  body.append(el('p','ttk-note','모듈별 ON/OFF를 지원합니다. 디자인을 끄면 확장 스타일이 제거되고 원래 SillyTavern 테마가 표시됩니다.'));
- const modules=el('section','ttk-module-list');const rowOf={};const addModule=(...a)=>{rowOf[a[a.length-1]]=switchRow(modules,...a);};addModule('디자인','Paper · Nocturne · Porcelain · Studio 테마','design');addModule('한글화','추론 제목 · 프롬프트 토글 표시명 · 화면 전체 한국어','localization');addModule('번역','AI 응답 한국어 번역 · 입력 번역 · 다른 번역 확장과 함께 켜지 말고 하나만 쓰세요','translation');addModule('QR 보관함','버튼 하나로 여는 서랍에서 QR 실행 · 세트 켜기/가져오기/내보내기/백업','qr');addModule('통합 조회','테마·프롬프트·확장을 한 창에서 확인하고 오류·충돌을 점검합니다','inventory');addModule('유저 인풋 대필','현재 RP 연결로 내 다음 메시지를 입력창에 써 줍니다','ghostwrite');addModule('프로필 사진','봇·내 페르소나에 사진을 여러 장 등록하고, 새 메시지의 기본 사진과 메시지별 사진을 고릅니다','avatars');addModule('인물 프로필','여러 인물이 나오는 봇에서 대사 옆에 말한 인물의 사진을 보여 줍니다 · 디자인 모듈 없이도 동작','faces');addModule('테마 이미지 교체','테마 CSS 속 이미지와 다락방 아이콘을 내 파일로 바꾸고 프리셋으로 저장합니다','themeImages');addModule('이미지 모아보기','이 채팅과 서버 폴더의 생성 이미지를 한 창에서 봅니다','gallery');addModule('날씨·분위기','비·눈·흐림·안개·뇌우와 꽃잎·낙엽·반딧불·불똥·별빛을 채팅 내용에 맞춰 띄웁니다. 켜고 끄기만 있고, 다른 모듈과 따로 동작합니다','weather');addModule('CSS 서랍','내 CSS를 여러 개 넣어 두고 전체 · SillyTavern 테마 · 다락방 테마 · 봇별로 켜고 끕니다','cssDrawer');addModule('이름 치환','채팅 화면에 보이는 이름만 바꿉니다 · 메시지 원문과 AI에 보내는 내용은 그대로입니다','names');addModule('조각 프롬프트','짧은 지시문을 여러 개 넣어 두고 켜고 끕니다 · RP 응답과 대필에 함께 보냅니다','snippets');addModule('모바일 최적화','독립 성능 모듈 · 긴 채팅과 무거운 효과의 부담을 줄입니다','optimization');
+ const modules=el('section','ttk-module-list');const rowOf={};const addModule=(...a)=>{rowOf[a[a.length-1]]=switchRow(modules,...a);};addModule('디자인','테마 10종 · 글꼴 · 색 · 화면 효과','design');addModule('한글화','추론 제목 · 프롬프트 토글 표시명 · 화면 전체 한국어','localization');addModule('번역','AI 응답 한국어 번역 · 입력 번역 · 다른 번역 확장과는 하나만 켜기','translation');addModule('QR 보관함','버튼 하나로 여는 서랍에서 QR 실행 · 세트 켜기/가져오기/내보내기/백업','qr');addModule('통합 조회','테마·프롬프트·확장을 한 창에서 확인하고 오류·충돌을 점검합니다','inventory');addModule('유저 인풋 대필','현재 RP 연결로 내 다음 메시지를 입력창에 써 줍니다','ghostwrite');addModule('프로필 사진','봇·내 페르소나에 사진을 여러 장 등록하고 메시지마다 고릅니다','avatars');addModule('인물 프로필','여러 인물이 나오는 봇에서 대사 옆에 말한 인물의 사진을 보여 줍니다','faces');addModule('테마 이미지 교체','테마 CSS 속 이미지와 다락방 아이콘을 내 파일로 바꾸고 프리셋으로 저장합니다','themeImages');addModule('이미지 모아보기','이 채팅과 서버 폴더의 생성 이미지를 한 창에서 봅니다','gallery');addModule('날씨·분위기','비·눈·안개와 꽃잎·반딧불 같은 효과를 채팅 내용에 맞춰 띄웁니다','weather');addModule('CSS 서랍','내 CSS를 여러 개 넣어 두고 전체 · SillyTavern 테마 · 다락방 테마 · 봇별로 켜고 끕니다','cssDrawer');addModule('이름 치환','채팅 화면에 보이는 이름만 바꿉니다 · 원문과 AI에 보내는 내용은 그대로','names');addModule('조각 프롬프트','짧은 지시문을 여러 개 넣어 두고 켜고 끕니다 · RP 응답과 대필에 함께 보냅니다','snippets');addModule('모바일 최적화','독립 성능 모듈 · 긴 채팅과 무거운 효과의 부담을 줄입니다','optimization');
  const locPanel=el('details','ttk-section');locPanel.id='ttk-localization-section';locPanel.append(el('summary','ttk-section-summary','한글화 · 추론 제목 / 토글 이름 / 화면 전체'));
  const locBody=el('div','ttk-controls');locPanel.append(locBody);
  locBody.append(el('p','ttk-note','추론(Thought) 제목만 화면에서 변경합니다. 접기·펼치기 상태, 추론 원문, 채팅 저장 데이터는 변경하지 않습니다.'));
@@ -544,9 +546,9 @@ function build(){
  narrStyle=makeStyleRow('지문','narrationStyle','font',false);
  const dialogueFont=makeFontRow('대사 폰트','dialogueFont');
  dlgStyle=makeStyleRow('대사','dialogueStyle','dialogueFont',true);
- {const row=el('label','ttk-field ttk-emph-row');const box=el('input');box.type='checkbox';box.addEventListener('change',()=>{settings.design.emphasis=box.checked;syncPreview();changed();});row.append(box,el('span','','강조 서식 (*강조*를 기울임 + 한 단계 굵게로 구분)'));
+ {const {row,box}=checkRow('강조 서식','*강조*를 기울임 + 한 단계 굵게로 구분','ttk-emph-row');box.addEventListener('change',()=>{settings.design.emphasis=box.checked;syncPreview();changed();});
   const note=el('small','ttk-note ttk-emph-note');controls.append(row,note);
-  emphPaint=()=>{box.checked=settings.design.emphasis===true;const m=emphasisOf(settings.design.font,settings.design.narrationStyle.weight);note.textContent=`지문 전체를 *별표*로 감싸 쓰는 봇이라면 켜지 않는 편이 좋습니다. 켜도 한 문단의 지문 80% 이상이 별표로 감싸져 있으면 강조가 아니라 지문 서식으로 보고 뺍니다. 지금 지문 글꼴·굵기에서는 ${m.mode==='weight'?'한 단계 굵게':'포인트 색(더 굵게 할 수 없어서)'}로 구분합니다.`;};}
+  emphPaint=()=>{box.checked=settings.design.emphasis===true;const m=emphasisOf(settings.design.font,settings.design.narrationStyle.weight);note.textContent=`지문 전체를 *별표*로 감싸 쓰는 봇이면 끄는 편이 좋습니다. 한 문단의 지문 80% 이상이 별표면 자동으로 뺍니다. 지금 글꼴·굵기에서는 ${m.mode==='weight'?'한 단계 굵게':'포인트 색(더 굵게 할 수 없어서)'}로 구분합니다.`;};}
  // ---- 내 글꼴 추가 (v0.24.0) ----
  const ufSection=el('details','ttk-subsection');ufSection.append(el('summary','','내 글꼴 추가'));
  ufSection.append(el('p','ttk-note',`웹폰트를 세 칸으로 추가합니다. 세 번째 칸에는 CSS 주소(Google Fonts 등), 글꼴 파일 주소(woff2·woff·ttf·otf), @font-face 코드 중 아무거나 붙여 넣으면 알아서 구분합니다. 최대 ${USER_FONT_MAX}개, https 주소만 쓸 수 있고 고른 글꼴만 불러옵니다.`));
@@ -596,24 +598,30 @@ function build(){
  const dialoguePaint=()=>{const d=settings.design,own=d.dialogueColors?.[d.theme]||null;dialogueFollow.checked=!own;dialogueColorInput.value=own||followDialogue(d.theme,d.custom.accent);dialogueFollowText.textContent=d.theme==='neon'?'강조색을 밝게 따라가기 (기본)':'강조색과 같게 (기본)';};
  dialogueColorRow.append(withHex(dialogueColorInput,'대사 글자색'));dialogueRow.append(dialogueColorRow,dialogueFollowRow);controls.append(dialogueRow);
  // v1.8.1: 대사 배경(Nocturne 자막 띠·Paper 옅은 배경)을 끌 수 있다. 밑줄 '형광펜'과는 별개. 전 테마 공통.
- const dlgBgRow=el('label','ttk-field ttk-dlgbg-row');const dlgBgBox=el('input');dlgBgBox.type='checkbox';dlgBgBox.addEventListener('change',()=>{settings.design.dialogueBg=dlgBgBox.checked;changed()});dlgBgRow.append(dlgBgBox,el('span','','대사 배경 칠하기 (Nocturne 자막 띠 · Paper 옅은 배경)'));controls.append(dlgBgRow);
+ const {row:dlgBgRow,box:dlgBgBox}=checkRow('대사 배경 칠하기','Nocturne은 자막 띠, Paper는 옅은 배경');dlgBgBox.addEventListener('change',()=>{settings.design.dialogueBg=dlgBgBox.checked;changed()});controls.append(dlgBgRow);
  // v1.17.0: 1비트(사진 흑백)·네온(사진 색수차) 사진 처리 토글. 그 테마일 때만 보인다.
- const pfxRow=el('label','ttk-field ttk-dlgbg-row ttk-photofx-row');const pfxBox=el('input');pfxBox.type='checkbox';const pfxText=el('span','');pfxBox.addEventListener('change',()=>{const t=settings.design.theme;const fx={...(settings.design.photoFx||{})};if(t==='onebit')fx.onebit=pfxBox.checked?'mono':'orig';else if(t==='neon')fx.neon=pfxBox.checked?'glitch':'orig';settings.design.photoFx=fx;changed();});pfxRow.append(pfxBox,pfxText);controls.append(pfxRow);
- const pfxPaint=()=>{const t=settings.design.theme,fx=settings.design.photoFx||{};pfxRow.hidden=!(t==='onebit'||t==='neon');pfxText.textContent=t==='onebit'?'사진 흑백 (끄면 원본 색)':'사진 색수차 (끄면 원본)';pfxBox.checked=t==='onebit'?fx.onebit!=='orig':fx.neon!=='orig';};
+ const {row:pfxRow,box:pfxBox,text:pfxText}=checkRow('','끄면 원본 색 그대로','ttk-photofx-row');pfxBox.addEventListener('change',()=>{const t=settings.design.theme;const fx={...(settings.design.photoFx||{})};if(t==='onebit')fx.onebit=pfxBox.checked?'mono':'orig';else if(t==='neon')fx.neon=pfxBox.checked?'glitch':'orig';settings.design.photoFx=fx;changed();});controls.append(pfxRow);
+ const pfxPaint=()=>{const t=settings.design.theme,fx=settings.design.photoFx||{};pfxRow.hidden=!(t==='onebit'||t==='neon');pfxText.querySelector('strong').textContent=t==='onebit'?'사진 흑백':'사진 색수차';pfxBox.checked=t==='onebit'?fx.onebit!=='orig':fx.neon!=='orig';};
  // v1.4.0: 형광펜 색. 강조색(테마 컬러의 '강조색')과 따로 고를 수 있고, '강조색과 같게'를 켜면 예전처럼 강조색을 따라간다. 테마별로 저장된다.
  const markerRow=el('div','ttk-marker-row');
  const markerField=el('label','ttk-color-field');markerField.append(el('strong','','형광펜 색'));
  const markerInput=el('input');markerInput.type='color';markerInput.setAttribute('aria-label','형광펜 색');
  markerField.append(withHex(markerInput,'형광펜'));
  const markerFollowRow=el('label','ttk-style-check');const markerFollow=el('input');markerFollow.type='checkbox';markerFollowRow.append(markerFollow,el('span','','강조색과 같게 (기본)'));
- const markerNote=el('small','ttk-note','밑줄을 \'형광펜\'으로 고른 지문·대사에 쓰이는 색입니다. 위 \'테마 컬러 변경\'의 강조색과 따로 정할 수 있고, 현재 테마에만 적용됩니다. 농도는 그대로(일반 16%, Nocturne 대사 8%)입니다.');
+ const markerNote=el('small','ttk-note','밑줄을 \'형광펜\'으로 고른 지문·대사에 쓰이는 색과 농도입니다. 강조색과 따로 정할 수 있고, 현재 테마에만 적용됩니다. Nocturne 대사는 자막 띠와 겹치지 않게 절반 농도로 칠합니다.');
+ // v1.18.0: 형광펜 농도. 테마별로 저장하고, 비우면(기본) 16%.
+ const markerPct=()=>settings.design.markerStrength?.[settings.design.theme]??MARKER_PCT_DEFAULT;
+ const markerPctRow=el('label','ttk-slider ttk-marker-pct');const markerPctLine=el('span','ttk-slider-label');const markerPctOut=el('output','');markerPctLine.append(el('strong','','형광펜 농도'),markerPctOut);const markerPctInput=el('input');markerPctInput.type='range';Object.assign(markerPctInput,{min:MARKER_PCT_MIN,max:MARKER_PCT_MAX,step:1});markerPctInput.setAttribute('aria-label','형광펜 농도');markerPctRow.append(markerPctLine,markerPctInput);
+ const markerPctReset=btn('기본 16%로',()=>{settings.design.markerStrength[settings.design.theme]=null;markerPctPaint();paintMarkerSample();syncPreview();changed();});markerPctReset.classList.add('ttk-marker-pct-reset');
  // v1.7.10: 실제 농도를 입힌 미리보기(채팅 테마의 AI 메시지 바탕 위). Nocturne은 대사 8%도 함께 보여 준다.
- const markerSample=el('div','ttk-marker-sample');const markerSampleMain=el('span','','형광펜 미리보기 · 16%');const markerSampleDlg=el('span','','Nocturne 대사 · 8%');markerSampleDlg.style.setProperty('--ms-pct','8%');markerSample.append(markerSampleMain,markerSampleDlg);
- const paintMarkerSample=()=>{const d=settings.design,c=d.custom;markerSample.style.setProperty('--ms-bg',c.ai);markerSample.style.setProperty('--ms-text',c.text);markerSample.style.setProperty('--ms-line',c.border);markerSample.style.setProperty('--ms-mark',d.markerColors?.[d.theme]||c.accent);markerSampleDlg.hidden=d.theme!=='nocturne';};
+ const markerSample=el('div','ttk-marker-sample');const markerSampleMain=el('span','');const markerSampleDlg=el('span','');markerSample.append(markerSampleMain,markerSampleDlg);
+ const markerPctPaint=()=>{const v=markerPct();markerPctInput.value=v;markerPctOut.textContent=`${v}%`;markerPctReset.disabled=v===MARKER_PCT_DEFAULT&&settings.design.markerStrength?.[settings.design.theme]==null;};
+ markerPctInput.addEventListener('input',()=>{const v=Number(markerPctInput.value);settings.design.markerStrength[settings.design.theme]=v===MARKER_PCT_DEFAULT?null:v;markerPctPaint();paintMarkerSample();syncPreview();changed();});
+ const paintMarkerSample=()=>{const d=settings.design,c=d.custom;markerSample.style.setProperty('--ms-bg',c.ai);markerSample.style.setProperty('--ms-text',c.text);markerSample.style.setProperty('--ms-line',c.border);markerSample.style.setProperty('--ms-mark',d.markerColors?.[d.theme]||c.accent);const v=markerPct(),h=Math.round(v/2);markerSample.style.setProperty('--ms-pct',`${v}%`);markerSampleDlg.style.setProperty('--ms-pct',`${h}%`);markerSampleMain.textContent=`형광펜 미리보기 · ${v}%`;markerSampleDlg.textContent=`Nocturne 대사 · ${h}%`;markerSampleDlg.hidden=d.theme!=='nocturne';};
  markerInput.addEventListener('input',()=>{settings.design.markerColors[settings.design.theme]=markerInput.value;markerFollow.checked=false;markerInput.dataset.follow='false';paintMarkerSample();syncPreview();changed();});
  markerFollow.addEventListener('change',()=>{const id=settings.design.theme;if(markerFollow.checked){settings.design.markerColors[id]=null;markerInput.value=settings.design.custom.accent;}else{settings.design.markerColors[id]=markerInput.value||settings.design.custom.accent;}markerInput.dataset.follow=String(markerFollow.checked);paintMarkerSample();syncPreview();changed();});
- const markerPaint=()=>{const d=settings.design,own=d.markerColors?.[d.theme]||null;markerFollow.checked=!own;markerInput.value=own||d.custom.accent;markerInput.dataset.follow=String(!own);paintMarkerSample();};
- markerRow.append(markerField,markerFollowRow,markerSample,markerNote);controls.append(markerRow);
+ const markerPaint=()=>{const d=settings.design,own=d.markerColors?.[d.theme]||null;markerFollow.checked=!own;markerInput.value=own||d.custom.accent;markerInput.dataset.follow=String(!own);markerPctPaint();paintMarkerSample();};
+ const markerPctWrap=el('div','ttk-marker-pct-wrap');markerPctWrap.append(markerPctRow,markerPctReset);markerRow.append(markerField,markerFollowRow,markerPctWrap,markerSample,markerNote);controls.append(markerRow);
 
  controls.append(el('p','ttk-note','“큰따옴표” 또는 「낫표」로 묶인 대사를 화면에서만 구분합니다. HTML 서식으로 끊긴 대사, 따옴표 없는 대사는 지문 폰트가 유지될 수 있습니다.'));
  const sliders=el('div','ttk-slider-grid');slider(sliders,'글자 크기','size',10,23,1,v=>`${v}px`,syncPreview);slider(sliders,'줄간격','lineHeight',1.4,2.4,.05,v=>Number(v).toFixed(2),syncPreview);slider(sliders,'자간','letterSpacing',-.6,1.8,.1,v=>`${Number(v).toFixed(1)}px`,syncPreview);slider(sliders,'문단 간격','paragraphSpacing',0,32,1,v=>`${v}px`,syncPreview);controls.append(sliders);
@@ -677,7 +685,7 @@ function build(){
   sec.append(el('p','ttk-note','테마 컬러 위에 그라데이션을 얹습니다. 현재 테마에만 적용되고, 꺼도 고른 색·각도는 남아 있어 다시 켜면 그대로 돌아옵니다. 본문 글자·보조 글자·테두리는 읽기 쉽게 단색으로 둡니다.'));
   const G=()=>settings.design.gradients[settings.design.theme],pal=()=>settings.design.custom;
   const touched=()=>{paint();syncPreview();renderMyPalettes();changed();};
-  const onRow=el('label','ttk-field ttk-dropcap-row');const onBox=el('input');onBox.type='checkbox';onRow.append(onBox,el('span','','그라데이션 켜기'));sec.append(onRow);
+  const {row:onRow,box:onBox}=checkRow('그라데이션 켜기');sec.append(onRow);
   onBox.addEventListener('change',()=>{G().on=onBox.checked;touched();});
   const body=el('div','ttk-grad-body');sec.append(body);
   const modeRow=el('div','ttk-field ttk-photo-row');modeRow.append(el('strong','','적용 범위'));const seg=el('div','ttk-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','그라데이션 적용 범위');const modeBtns={};
@@ -703,7 +711,7 @@ function build(){
   }
   const allEd=editor(()=>G().all,'all');body.append(allEd.node);
   const partsBox=el('div','ttk-grad-parts');body.append(partsBox);
-  const partEds=GRAD_PARTS.map(([k,label])=>{const wrap=el('div','ttk-grad-part'),row=el('label','ttk-field ttk-dropcap-row'),box=el('input');box.type='checkbox';box.addEventListener('change',()=>{G().parts[k].on=box.checked;touched();});row.append(box,el('span','',label));const ed=editor(()=>G().parts[k],k);wrap.append(row,ed.node);partsBox.append(wrap);return {k,box,ed};});
+  const partEds=GRAD_PARTS.map(([k,label])=>{const wrap=el('div','ttk-grad-part'),{row,box}=checkRow(label);box.addEventListener('change',()=>{G().parts[k].on=box.checked;touched();});const ed=editor(()=>G().parts[k],k);wrap.append(row,ed.node);partsBox.append(wrap);return {k,box,ed};});
   function paint(){const g=G();onBox.checked=g.on;body.hidden=!g.on;for(const [v,b] of Object.entries(modeBtns))b.setAttribute('aria-pressed',String(g.mode===v));
    modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지에 한꺼번에 깝니다. 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
    allEd.node.hidden=g.mode!=='all';partsBox.hidden=g.mode!=='part';if(g.mode==='all')allEd.paint();for(const p of partEds){p.box.checked=g.parts[p.k].on;p.ed.node.hidden=!g.parts[p.k].on;if(g.mode==='part'&&g.parts[p.k].on)p.ed.paint();}}
@@ -729,9 +737,8 @@ function build(){
  controls.append(mbSection);
  // v1.12.0: 입력창 버튼 — 아이콘 크기를 상단 메뉴에 맞추고, 보일 버튼과 확장 메뉴에서 꺼낼 항목을 고른다.
  const sfSection=el('details','ttk-subsection');sfSection.append(el('summary','','입력창 버튼'));
- const sfFitRow=el('label','ttk-field ttk-dropcap-row');const sfFit=el('input');sfFit.type='checkbox';sfFit.addEventListener('change',()=>{settings.composerButtons.fit=sfFit.checked;changed();});sfFitRow.append(sfFit,el('span','','아이콘 크기를 상단 메뉴 아이콘에 맞추기'));sfSection.append(sfFitRow);
- sfSection.append(el('p','ttk-note','상단 아이콘이 작아지면 입력창 아이콘도 같이 작아집니다. 버튼 칸의 너비와 정렬은 그대로입니다.'));
- sfSection.append(el('strong','','입력창 줄에 둘 버튼 (끄면 숨김)'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
+ const {row:sfFitRow,box:sfFit}=checkRow('아이콘 크기를 상단 메뉴에 맞추기','상단 아이콘이 작아지면 같이 작아집니다. 버튼 칸의 너비와 정렬은 그대로입니다.');sfFit.addEventListener('change',()=>{settings.composerButtons.fit=sfFit.checked;changed();});sfSection.append(sfFitRow);
+  sfSection.append(el('strong','','입력창 줄에 둘 버튼 (끄면 숨김)'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
  sfSection.append(el('strong','','확장 메뉴(요술봉)에서 꺼내 둘 항목'));const sfPinList=el('div','ttk-chips');sfSection.append(sfPinList);
  function renderSf(){const cfg=settings.composerButtons;sfFit.checked=cfg.fit;sfList.replaceChildren();sfPinList.replaceChildren();
   const keys=Object.keys(cfg.seen);if(!keys.length)sfList.append(el('small','ttk-note','아직 읽은 버튼이 없습니다. "버튼 다시 읽기"를 눌러 주세요.'));
@@ -742,13 +749,15 @@ function build(){
  const sfActions=el('div','ttk-actions');sfActions.append(btn('버튼 다시 읽기',()=>{scanComposerButtons(settings.composerButtons);renderSf();changed();}),btn('모두 줄에 꺼내기',()=>{settings.composerButtons.hidden=[];renderSf();changed();}));sfSection.append(sfActions);
  sfSection.addEventListener('toggle',()=>{if(sfSection.open){if(scanComposerButtons(settings.composerButtons))save();renderSf();}});
  controls.append(sfSection);
- const dropRow=el('label','ttk-field ttk-dropcap-row');const dropCap=el('input');dropCap.type='checkbox';dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});dropRow.append(dropCap,el('span','','Studio 첫 글자 장식(드롭캡)'));controls.append(dropRow);
+ // v1.18.0: 첫 글자 장식·화면 효과·입력 중 표시는 '입력창 버튼' 아래에 흩어져 있어 그 묶음처럼 보였다. '화면 효과' 묶음으로 따로 모은다.
+ const fxSection=el('details','ttk-subsection ttk-fx-section');fxSection.append(el('summary','','화면 효과'));
+ const {row:dropRow,box:dropCap}=checkRow('첫 글자 장식','Studio 테마에서 문단 첫 글자를 크게(드롭캡)');dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});fxSection.append(dropRow);
  const fxRow=el('div','ttk-field ttk-fx-row');
- const mkChk=(label,key)=>{const l=el('label','ttk-style-check'),c=el('input');c.type='checkbox';c.addEventListener('change',()=>{settings.design[key]=c.checked;changed()});l.append(c,el('span','',label));fxRow.append(l);return c;};
- const grainBox=mkChk('필름 그레인 (화면 위에 아주 옅은 알갱이)','grain'),vigBox=mkChk('비네트 (화면 가장자리를 살짝 어둡게)','vignette');
- const enterLine=el('label','ttk-field'),enterSel=el('select');enterSel.setAttribute('aria-label','새 응답 등장 효과');for(const [v,t] of [['off','새 응답 등장 효과: 없음'],['fade','새 응답 등장 효과: 서서히 나타나기'],['rise','새 응답 등장 효과: 아래에서 떠오르기']])enterSel.append(new Option(t,v));enterSel.addEventListener('change',()=>{settings.design.entrance=enterSel.value;changed()});enterLine.append(enterSel);fxRow.append(enterLine,fxDiagRow(el,btn));controls.append(fxRow);
-  const typeRow=el('label','ttk-field ttk-typing-row');const typeBox=el('input');typeBox.type='checkbox';typeBox.addEventListener('change',()=>{settings.design.typing=typeBox.checked;changed()});typeRow.append(typeBox,el('span','','입력 중 표시(AI가 응답을 쓰는 동안 표시)'));controls.append(typeRow);
- function syncPreview(){const d=settings.design,c=d.custom;preview.dataset.theme=d.theme;preview.dataset.porcelainVariant=d.theme==='porcelain'?(c.border.toLowerCase()==='#c5b18a'?'trim':c.accent.toLowerCase()==='#153e82'?'royal':'classic'):'';for(const [key,value] of Object.entries(c))preview.style.setProperty(`--pv-${key}`,value);preview.style.setProperty('--pv-font',FONTS[d.font].family);preview.style.setProperty('--pv-dialogue-font',FONTS[d.dialogueFont].family);preview.style.setProperty('--pv-dialogue-color',d.dialogueColors[d.theme]||followDialogue(d.theme,c.accent));preview.style.setProperty('--pv-marker',d.markerColors?.[d.theme]||c.accent);preview.style.setProperty('--pv-size',`${d.size}px`);preview.style.setProperty('--pv-line',d.lineHeight);preview.style.setProperty('--pv-tracking',`${d.letterSpacing}px`);preview.style.setProperty('--pv-para',`${d.paragraphSpacing}px`);
+ const mkChk=(label,desc,key)=>{const {row:l,box:c}=checkRow(label,desc);c.addEventListener('change',()=>{settings.design[key]=c.checked;changed()});fxRow.append(l);return c;};
+ const grainBox=mkChk('필름 그레인','화면 위에 아주 옅은 알갱이','grain'),vigBox=mkChk('비네트','화면 가장자리를 살짝 어둡게','vignette');
+ const enterLine=el('label','ttk-field'),enterSel=el('select');enterSel.setAttribute('aria-label','새 응답 등장 효과');for(const [v,t] of [['off','없음'],['fade','서서히 나타나기'],['rise','아래에서 떠오르기']])enterSel.append(new Option(t,v));enterSel.addEventListener('change',()=>{settings.design.entrance=enterSel.value;changed()});enterLine.append(el('strong','','새 응답 등장 효과'),enterSel);fxRow.append(enterLine,fxDiagRow(el,btn));fxSection.append(fxRow);
+  const {row:typeRow,box:typeBox}=checkRow('입력 중 표시','AI가 응답을 쓰는 동안 표시');typeBox.addEventListener('change',()=>{settings.design.typing=typeBox.checked;changed()});fxSection.append(typeRow);controls.append(fxSection);
+ function syncPreview(){const d=settings.design,c=d.custom;preview.dataset.theme=d.theme;preview.dataset.porcelainVariant=d.theme==='porcelain'?(c.border.toLowerCase()==='#c5b18a'?'trim':c.accent.toLowerCase()==='#153e82'?'royal':'classic'):'';for(const [key,value] of Object.entries(c))preview.style.setProperty(`--pv-${key}`,value);preview.style.setProperty('--pv-font',FONTS[d.font].family);preview.style.setProperty('--pv-dialogue-font',FONTS[d.dialogueFont].family);preview.style.setProperty('--pv-dialogue-color',d.dialogueColors[d.theme]||followDialogue(d.theme,c.accent));preview.style.setProperty('--pv-marker',d.markerColors?.[d.theme]||c.accent);{const mp=d.markerStrength?.[d.theme]??MARKER_PCT_DEFAULT;preview.style.setProperty('--pv-marker-pct',`${mp}%`);preview.style.setProperty('--pv-marker-dlg-pct',`${Math.round(mp/2)}%`);}preview.style.setProperty('--pv-size',`${d.size}px`);preview.style.setProperty('--pv-line',d.lineHeight);preview.style.setProperty('--pv-tracking',`${d.letterSpacing}px`);preview.style.setProperty('--pv-para',`${d.paragraphSpacing}px`);
   const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),em=emphasisOf(d.font,ns.weight);
   const setv=(k,v)=>v===null||v===undefined?preview.style.removeProperty(k):preview.style.setProperty(k,String(v));
   const gt=gradientTargets(d.gradients[d.theme],c);setv('--pv-g-bg',gt.bg);setv('--pv-g-ai',gt.ai);

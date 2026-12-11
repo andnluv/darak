@@ -1,0 +1,39 @@
+/* v1.18.0 UI 다듬기
+   1) 디자인 창의 켜고 끄는 줄(.ttk-check-row): 스위치와 글자 사이를 10px로 맞추고, 괄호 설명은 제목 아래 작은 글씨로 둡니다.
+   2) 형광펜 농도 슬라이더.
+   3) 시작 로딩 화면(SillyTavern 기본 로고·톱니바퀴)을 다락방 열쇠로 바꿉니다.
+      다락방 CSS는 로딩 화면이 뜬 뒤 몇 초 지나 불러와지므로, 그 전까지는 SillyTavern 기본 화면이 보입니다.
+      디자인 기능을 켠 경우(html[data-ttk-theme])에만 바꿉니다. 작업 중에 뜨는 다른 로딩(톱니바퀴만 있는 것)은 건드리지 않습니다. */
+
+/* 1) 켜고 끄는 줄 */
+#ttk-panel#ttk-panel .ttk-check-row{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;cursor:pointer}
+#ttk-panel#ttk-panel .ttk-check-row[hidden]{display:none!important}
+#ttk-panel#ttk-panel .ttk-check-row>input[type=checkbox]{flex:0 0 auto;margin:0}
+#ttk-panel .ttk-check-row>.ttk-option-label{flex:1 1 auto;min-width:0}
+#ttk-panel .ttk-check-row>.ttk-option-label>strong{font-size:13px;font-weight:600;line-height:20px}
+#ttk-panel .ttk-check-row>.ttk-option-label>small{line-height:1.45}
+/* 줄 안에 붙는 작은 체크(기울임체, 강조색과 같게 등)도 같은 간격 */
+#ttk-panel#ttk-panel .ttk-style-check{gap:10px}
+/* 화면 효과 묶음 */
+#ttk-panel .ttk-fx-section .ttk-fx-row{gap:12px}
+#ttk-panel .ttk-fx-section>.ttk-check-row+.ttk-fx-row,#ttk-panel .ttk-fx-section>.ttk-fx-row+.ttk-check-row{margin-top:12px}
+#ttk-panel .ttk-fx-section .ttk-fx-row>label.ttk-field>strong{font-size:13px;font-weight:600}
+
+/* 2) 형광펜 농도 */
+#ttk-panel .ttk-marker-pct-wrap{display:flex;align-items:flex-end;gap:10px}
+#ttk-panel .ttk-marker-pct-wrap>.ttk-marker-pct{flex:1 1 auto;min-width:0}
+#ttk-panel#ttk-panel .ttk-marker-pct-wrap>.ttk-marker-pct-reset{flex:0 0 auto;white-space:nowrap;padding:4px 10px;font-size:12px;min-height:0;margin-bottom:-2px}
+#ttk-panel .ttk-marker-pct-wrap>.ttk-marker-pct-reset:disabled{opacity:.45;cursor:default}
+
+/* 3) 시작 로딩 화면 */
+html[data-ttk-theme]{--ttk-splash-key:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48Y2lyY2xlIGN4PSIxMSIgY3k9IjEyIiByPSI3Ii8+PGNpcmNsZSBjeD0iMTEiIGN5PSIxMiIgcj0iMi40Ii8+PHBhdGggZD0iTTE4IDEyaDQwTTQ4IDEydjZNNTQgMTJ2NCIvPjwvc3ZnPg==")}
+html[data-ttk-theme] #loader.splash-screen{gap:2.2rem;color:var(--ttk-text)}
+html[data-ttk-theme] #loader.splash-screen .splash-logo{display:none!important}
+html[data-ttk-theme] #loader.splash-screen::before{content:"";display:block;width:min(176px,46vw);aspect-ratio:64/24;background:var(--ttk-accent);-webkit-mask:var(--ttk-splash-key) center/contain no-repeat;mask:var(--ttk-splash-key) center/contain no-repeat;animation:ttk-splash-key 2.4s ease-in-out infinite}
+/* 톱니바퀴 대신 가는 선 위를 오가는 빛 */
+html[data-ttk-theme] #loader.splash-screen #load-spinner{--spinner-size:auto;width:min(132px,36vw)!important;height:2px!important;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--ttk-accent) 22%,transparent);animation:none!important;font-size:0!important}
+html[data-ttk-theme] #loader.splash-screen #load-spinner::before{content:""!important;display:block;width:38%;height:100%;border-radius:inherit;background:var(--ttk-accent);animation:ttk-splash-bar 1.6s ease-in-out infinite}
+html[data-ttk-theme] #loader.splash-screen .splash-message{font-family:var(--ttk-font);font-size:13px;font-weight:500;letter-spacing:.18em;color:var(--ttk-muted);opacity:1}
+@keyframes ttk-splash-key{0%,100%{opacity:.55;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+@keyframes ttk-splash-bar{0%{transform:translateX(-100%)}100%{transform:translateX(265%)}}
+@media (prefers-reduced-motion:reduce){html[data-ttk-theme] #loader.splash-screen::before,html[data-ttk-theme] #loader.splash-screen #load-spinner::before{animation:none}}

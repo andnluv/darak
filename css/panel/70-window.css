@@ -253,7 +253,7 @@ html body #ttk-win#ttk-win #ttk-panel .ttk-preview-message :is(.ttk-preview-dial
    이름은 항상 창 팔레트 글자색으로 둡니다. */
 html .ttk-win #ttk-panel .ttk-palette-chip small{color:var(--w-muted)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:none!important}
 /* ---- v1.7.10: 형광펜 미리보기 ----
-   실제 채팅에 칠해지는 농도(일반 16%, Nocturne 대사 8%)를 채팅 테마의 AI 메시지 바탕 위에 그대로 보여 줍니다. */
+   실제 채팅에 칠해지는 농도(기본 16%, Nocturne 대사는 그 절반)를 채팅 테마의 AI 메시지 바탕 위에 그대로 보여 줍니다. */
 #ttk-panel .ttk-marker-sample{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:7px 10px;border:1px solid var(--ms-line,var(--ttk-border));border-radius:4px;background:var(--ms-bg);color:var(--ms-text);font-size:13px;line-height:1.6}
 #ttk-panel .ttk-marker-sample > span{background-image:linear-gradient(transparent 56%,color-mix(in srgb,var(--ms-mark) var(--ms-pct,16%),transparent) 56%);-webkit-box-decoration-break:clone;box-decoration-break:clone;-webkit-text-fill-color:currentColor}
 #ttk-panel .ttk-marker-sample > span[hidden]{display:none}
