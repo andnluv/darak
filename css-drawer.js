@@ -10,7 +10,7 @@ export const CSS_DRAWER_CSS_MAX = 50000;
 export const CSS_DRAWER_NAME_MAX = 40;
 export const CSS_DRAWER_SCOPES = [['all', '전체'], ['stTheme', 'SillyTavern 테마'], ['darakTheme', '다락방 테마'], ['char', '봇']];
 const STYLE_ID = 'ttk-css-drawer';
-const DARAK_THEMES = ['paper', 'nocturne', 'porcelain', 'studio', 'mukun', 'yuanchuang', 'najeon', 'onebit', 'neon'];
+const DARAK_THEMES = ['paper', 'nocturne', 'porcelain', 'studio', 'mukun', 'yuanchuang', 'najeon', 'onebit', 'neon', 'yeobaek'];
 
 const el = (tag, cls = '', text = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const uid = () => Math.random().toString(36).slice(2, 10);

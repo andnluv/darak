@@ -12,7 +12,8 @@ export const THEMES = Object.freeze({
   yuanchuang: {name:'Yuanchuang · 원창', description:'등롱금 창살 판에 둥근 창 — 붉은 단색 선 장식', bg:'#F1ECE3', surface:'#FBF8F2', raised:'#F6EAE3', text:'#2E2A26', muted:'#857C71', accent:'#B23A33', border:'#E2D9CB', user:'#F6F0E6', ai:'#FBF8F2', shadow:'rgba(60,40,30,.08)', font:'notoserif'},
   najeon: {name:'Najeon · 나전', description:'검은 옻칠 위 자개 꽃가지와 끊음질 사진 틀', bg:'#0C0A09', surface:'#1D1714', raised:'#2A2420', text:'#D8D2CA', muted:'#A8A097', accent:'#BFE0D5', border:'#3A322C', user:'#1B1613', ai:'#17120F', shadow:'rgba(0,0,0,.5)', font:'notoserif'},
   onebit: {name:'OneBit · 1비트', description:'흑백 1비트 옛 OS 창 — 목록 보기 머리와 픽셀 사진 틀', bg:'#BDBAB1', surface:'#EDEADF', raised:'#D6D3C8', text:'#1C1C1C', muted:'#55534D', accent:'#1C1C1C', border:'#1C1C1C', user:'#EDEADF', ai:'#EDEADF', shadow:'rgba(28,28,28,1)', font:'nanumgothiccoding'},
-  neon: {name:'Neon · 네온', description:'라임 네온 포스터 — 초점 선과 색수차', bg:'#121312', surface:'#1A1C1A', raised:'#202320', text:'#C9CCC5', muted:'#8A8F86', accent:'#C6F24E', border:'#2E312D', user:'#202320', ai:'#1A1C1A', shadow:'rgba(0,0,0,.45)', font:'ibmplex'}
+  neon: {name:'Neon · 네온', description:'라임 네온 포스터 — 초점 선과 색수차', bg:'#121312', surface:'#1A1C1A', raised:'#202320', text:'#C9CCC5', muted:'#8A8F86', accent:'#C6F24E', border:'#2E312D', user:'#202320', ai:'#1A1C1A', shadow:'rgba(0,0,0,.45)', font:'ibmplex'},
+  yeobaek: {name:'Yeobaek · 여백', description:'흰 한지 여백에 모란 선화 한 가지와 붉은 낙관', bg:'#F3EFE7', surface:'#FAF7F1', raised:'#EEEAE1', text:'#2E3232', muted:'#7E8280', accent:'#264A40', border:'#DDD7CB', user:'#F1EDE4', ai:'#F7F3EB', shadow:'rgba(40,60,50,.10)', font:'gowunbatang'}
 });
 // v0.12.0: previous default palettes (exact values only) are upgraded to the new concept palettes; personalised ones are kept.
 const LEGACY_DEFAULTS=Object.freeze([
@@ -170,7 +171,7 @@ export function setUserFonts(list){
 const clamp = (v,min,max,fallback) => v!==undefined && v!==null && v!=='' && Number.isFinite(Number(v))? Math.min(max,Math.max(min,Number(v))): fallback;
 const safeHex=(v, fallback)=>typeof v==='string' && /^#[0-9a-fA-F]{6}$/.test(v)?v:fallback;
 const PALETTE_KEYS=['bg','surface','raised','text','muted','accent','border','user','ai'];
-export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon']);
+export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon','yeobaek']);
 // v1.17.1: 대사 색 '따라가기'(null)일 때 실제로 쓰는 색. 네온은 어두운 바탕 위 대사가 본문보다 밝게 읽히도록 강조색을 흰색 쪽으로 70% 섞는다.
 export function followDialogue(theme,accent){if(theme!=='neon'||!/^#[0-9a-f]{6}$/i.test(accent||''))return accent;const m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*.3+255*.7).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}
 const DEFAULT={theme:'paper',dialogueColors:{},font:'nanummyeongjo',dialogueFont:'nanummyeongjo',size:17,lineHeight:1.85,letterSpacing:0,paragraphSpacing:14,palettes:{},iconStyle:'outline',iconTone:'neutral'};
@@ -229,8 +230,8 @@ export function normalizeDesign(raw={}){
  for(const set of LEGACY_DEFAULTS)for(const [id,old] of Object.entries(set))if(sameHex(palettes[id],old))palettes[id]=normalizePalette(null,id);
  const lowContrast={paper:{border:['#E5DED3','#E0DACB']},porcelain:{muted:['#697C91','#5A6683']},studio:{muted:['#66786D','#5F6776'],accent:['#547662','#46627F']}};
  for(const [id,keys] of Object.entries(lowContrast))for(const [k,[from,to]] of Object.entries(keys))if(palettes[id][k].toLowerCase()===from.toLowerCase())palettes[id][k]=to;
- const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8'};
- const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8'};
+ const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40'};
+ const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40'};
  const dialogueColors={};for(const id of Object.keys(THEMES))dialogueColors[id]=raw.dialogueColors?.[id]===null?null:safeHex(raw.dialogueColors?.[id],dialogueDefaults[id]);
  // v0.3.14: the old Nocturne dialogue default was indistinguishable from body text (1.19:1). Move only that exact default.
  if(dialogueColors.nocturne?.toUpperCase()==='#CAD6F1')dialogueColors.nocturne=dialogueDefaults.nocturne;
@@ -327,7 +328,7 @@ export function applyDesign(enabled,raw){
  flag('data-ttk-narr-u',ns.underline!=='none'&&ns.underline);flag('data-ttk-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-ttk-emph',d.emphasis&&emph.mode);flag('data-ttk-grain',d.grain);flag('data-ttk-vignette',d.vignette);flag('data-ttk-enter',d.entrance!=='off'&&d.entrance);flag('data-ttk-dlg-bg',!d.dialogueBg&&'off');syncEnter(d.entrance!=='off'&&d.entrance);syncFx('ttk-fx-grain',d.grain);syncFx('ttk-fx-vig',d.vignette);
  setOriginalThemeCss(true);setLayoutPin(true);
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
- syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['gowunbatang']:[])]);
+ syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['gowunbatang']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
  const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
  // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수(--ttk-bg 등)는 그대로 두어 color-mix·테두리 계산은 바뀌지 않는다.
