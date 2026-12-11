@@ -205,7 +205,8 @@ html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-foot-tok{display:none!
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-foot-nav{display:inline-flex!important;align-items:stretch;border:1px solid var(--ttk-text);border-radius:5px;overflow:hidden;min-height:34px}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-foot-nav > *{display:flex;align-items:center;justify-content:center;min-width:34px}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-foot-nav > .swipe_left{border-right:1px solid var(--ttk-text)}
-html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-foot-btn :is(.mes_button,.ttk-bm,.ttk-more){border:1px solid var(--ttk-text)!important;border-radius:7px!important;min-width:40px;min-height:34px;box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;background:var(--ttk-ai)}
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-foot-btn :is(.mes_button,.ttk-bm,.ttk-more){border:1px solid var(--ttk-text)!important;border-radius:7px!important;min-width:40px;min-height:34px;box-sizing:border-box;text-align:center;align-content:center;align-items:center;justify-content:center;background:var(--ttk-ai)}
+/* display는 건드리지 않음: ST가 상황에 따라 display:none으로 숨기는 버튼(번역·이미지·숨기기/포함·체크포인트·프롬프트 등)이 !important에 덮여 보이던 것 */
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-foot-btn{gap:8px!important}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mes_reasoning_details{margin-bottom:8px}
 
@@ -291,7 +292,7 @@ html[data-ttk-theme=neon] body #chat#chat .mes.mes .mes_block{margin-top:22px!im
 html[data-ttk-theme=neon] body #chat#chat .mes.mes .mes_text em{text-shadow:var(--ne-cat)}
 html[data-ttk-theme=neon] body #chat#chat .mes.mes .ttk-foot{border-top:0!important;padding-top:0!important;margin-top:10px!important}
 html[data-ttk-theme=neon] body #chat#chat .mes.mes .ttk-foot-tok{display:none!important}
-html[data-ttk-theme=neon] body #chat#chat .mes.mes .ttk-foot-btn :is(.mes_button,.ttk-bm,.ttk-more){border:1px solid color-mix(in srgb,var(--ttk-border) 70%,var(--ttk-text))!important;border-radius:0!important;min-width:40px;min-height:34px;box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center}
+html[data-ttk-theme=neon] body #chat#chat .mes.mes .ttk-foot-btn :is(.mes_button,.ttk-bm,.ttk-more){border:1px solid color-mix(in srgb,var(--ttk-border) 70%,var(--ttk-text))!important;border-radius:0!important;min-width:40px;min-height:34px;box-sizing:border-box;text-align:center;align-content:center;align-items:center;justify-content:center}
 html[data-ttk-theme=neon] body #chat#chat .mes.mes .ttk-foot-btn{gap:8px!important}
 html[data-ttk-theme=neon] body #chat#chat .mes.mes .ttk-foot-nav > :is(.swipe_left,.swipeRightBlock){border:1px solid color-mix(in srgb,var(--ttk-border) 70%,var(--ttk-text));min-width:40px;min-height:34px;display:flex;align-items:center;justify-content:center;gap:6px}
 
@@ -305,6 +306,8 @@ html[data-ttk-theme=onebit] .ttk-spine,html[data-ttk-theme=neon] .ttk-spine{bord
 
 /* ── 설정 패널 테마 칩: 9개가 되어 3칸씩 ── */
 #ttk-panel .ttk-theme-chips{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+/* 사진 처리 토글: .ttk-dlgbg-row의 display:flex!important가 hidden을 덮어써서 다른 테마에서도 보이던 것 */
+#ttk-panel .ttk-photofx-row[hidden]{display:none!important}
 
 /* ── 설정 미리보기 메시지(새 테마) ── */
 html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-theme=mukun] .ttk-preview-message{border:0!important;border-radius:0!important;box-shadow:0 1px 0 var(--pv-border)!important}
