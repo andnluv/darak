@@ -1,0 +1,16 @@
+/* 다락방 · 시작 로딩 화면 (서버 user.css용, 선택)
+   다락방 확장은 SillyTavern이 확장을 불러온 뒤에야 시작 화면을 바꿀 수 있어서, 처음 몇 초는 SillyTavern 기본 로고가 보입니다.
+   이 파일 내용을 서버의 user.css에 붙여 넣으면 첫 화면부터 열쇠가 보입니다.
+   - 위치: SillyTavern 데이터 폴더의 _css/user.css (Docker라면 data 폴더를 연결한 곳 아래 _css/user.css)
+   - 파일이 이미 있으면 맨 아래에 이어 붙이세요. 그 서버(인스턴스)의 모든 사용자에게 적용됩니다.
+   - 다락방이 불러와지면 열쇠 색이 지금 테마의 강조색으로 바뀝니다. 그 전에는 아래 기본색을 씁니다.
+   - 되돌리려면 이 부분만 지우고 새로고침하세요. */
+#loader.splash-screen{--ttk-splash-key:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCAyNCI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PGNpcmNsZSBjeD0iMTEiIGN5PSIxMiIgcj0iNyIvPjxjaXJjbGUgY3g9IjExIiBjeT0iMTIiIHI9IjIuNCIvPjxwYXRoIGQ9Ik0xOCAxMmg0ME00OCAxMnY2TTU0IDEydjQiLz48L2c+PHRleHQgeD0iNTgiIHk9IjguNCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1mYW1pbHk9IkhlbHZldGljYSBOZXVlLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMy4xIiBmb250LXdlaWdodD0iNjAwIiBsZXR0ZXItc3BhY2luZz0iLjMiPlNpbGx5VGF2ZXJuIMK3IERBUkFLPC90ZXh0Pjwvc3ZnPg==");gap:2.2rem}
+#loader.splash-screen .splash-logo{display:none!important}
+#loader.splash-screen::before{content:"";display:block;width:min(208px,56vw);aspect-ratio:64/24;background:var(--ttk-accent,#8C6A43);-webkit-mask:var(--ttk-splash-key) center/contain no-repeat;mask:var(--ttk-splash-key) center/contain no-repeat;animation:ttk-splash-key 2.4s ease-in-out infinite}
+#loader.splash-screen #load-spinner{--spinner-size:auto;width:min(132px,36vw)!important;height:2px!important;border-radius:2px;overflow:hidden;background:color-mix(in srgb,var(--ttk-accent,#8C6A43) 22%,transparent);animation:none!important;font-size:0!important}
+#loader.splash-screen #load-spinner::before{content:""!important;display:block;width:38%;height:100%;border-radius:inherit;background:var(--ttk-accent,#8C6A43);animation:ttk-splash-bar 1.6s ease-in-out infinite}
+#loader.splash-screen .splash-message{font-size:13px;font-weight:500;letter-spacing:.18em;opacity:.75}
+@keyframes ttk-splash-key{0%,100%{opacity:.55;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+@keyframes ttk-splash-bar{0%{transform:translateX(-100%)}100%{transform:translateX(265%)}}
+@media (prefers-reduced-motion:reduce){#loader.splash-screen::before,#loader.splash-screen #load-spinner::before{animation:none}}
