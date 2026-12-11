@@ -320,8 +320,9 @@ html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes[is_user=true]{--yb-fl:max(
 html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes{grid-template-columns:minmax(0,1fr) calc(var(--pw) + var(--yb-fl))}
 html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes[is_user=true]{grid-template-columns:calc(var(--pw) + var(--yb-fl)) minmax(0,1fr)}
 /* 한지 물들임 한 장: 머리 줄 뒤에 깔고 위 14px·아래 32px 더 늘림. 왼쪽 끝은 안쪽 여백보다 26px 바깥, 오른쪽은 메시지 끝에서 6px 안쪽 */
-html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes::before{content:'';grid-row:1;grid-column:1/-1;align-self:stretch;z-index:0;pointer-events:none;margin:-14px calc(6px - var(--yb-pr)) -32px calc(-1 * min(26px,var(--yb-pl) - 6px));background:color-mix(in srgb,var(--ttk-accent) 58%,#fff);background:oklch(from var(--ttk-accent) calc(l + .31) calc(c * 1.35) h);-webkit-mask:var(--ttk-img-yb-wash) 0 0/100% 100% no-repeat;mask:var(--ttk-img-yb-wash) 0 0/100% 100% no-repeat;opacity:.5;mix-blend-mode:multiply}
-html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes[is_user=true]::before{margin:-14px calc(-1 * min(26px,var(--yb-pr) - 6px)) -32px calc(6px - var(--yb-pl));transform:scaleX(-1)}
+/* v1.17.2: 위와 사진 반대쪽 여백 없이, 물들인 한지가 메시지 위·옆 끝에서 시작(그쪽 들쭉날쭉한 가장자리는 잘림) */
+html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes::before{content:'';grid-row:1;grid-column:1/-1;align-self:stretch;z-index:0;pointer-events:none;margin:-30px calc(6px - var(--yb-pr)) -32px calc(-8px - var(--yb-pl));background:color-mix(in srgb,var(--ttk-accent) 58%,#fff);background:oklch(from var(--ttk-accent) calc(l + .31) calc(c * 1.35) h);-webkit-mask:var(--ttk-img-yb-wash) 0 0/100% 100% no-repeat;mask:var(--ttk-img-yb-wash) 0 0/100% 100% no-repeat;opacity:.5;mix-blend-mode:multiply}
+html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes[is_user=true]::before{margin:-30px calc(-8px - var(--yb-pr)) -32px calc(6px - var(--yb-pl));transform:scaleX(-1)}
 /* 사진: 원래 비율 그대로(자르지 않음), 가장자리 10px만 바탕으로 스며듦 */
 html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes .mesAvatarWrapper{grid-column:2;justify-self:start;position:relative!important;z-index:1}
 html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes[is_user=true] .mesAvatarWrapper{grid-column:1;justify-self:end}
