@@ -1,6 +1,7 @@
 /** DARAK: original full theme layer. Does not mutate SillyTavern native theme settings,
  *  except that layout-pin.js keeps the chat width the user last chose while the design is on (v1.10.1). */
 import {setLayoutPin} from './layout-pin.js';
+import {syncHiresAvatars} from './hires-avatars.js';
 import {normalizeGradients,normalizeThemeGradient,defaultThemeGradient,gradientTargets} from './gradient.js';
 export const THEMES = Object.freeze({
   paper: {name:'Paper · 페이퍼', description:'이북 리더기처럼 읽는 종이 한 페이지', bg:'#F5F1E6', surface:'#FBF8EF', raised:'#EFEADB', text:'#2A2824', muted:'#6B675D', accent:'#7A5C44', border:'#E0DACB', user:'#F3EEDF', ai:'#FBF8EF', shadow:'rgba(59,40,26,.10)', font:'nanummyeongjo'},
@@ -169,7 +170,9 @@ export function setUserFonts(list){
 const clamp = (v,min,max,fallback) => v!==undefined && v!==null && v!=='' && Number.isFinite(Number(v))? Math.min(max,Math.max(min,Number(v))): fallback;
 const safeHex=(v, fallback)=>typeof v==='string' && /^#[0-9a-fA-F]{6}$/.test(v)?v:fallback;
 const PALETTE_KEYS=['bg','surface','raised','text','muted','accent','border','user','ai'];
-export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit']);
+export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon']);
+// v1.17.1: 대사 색 '따라가기'(null)일 때 실제로 쓰는 색. 네온은 어두운 바탕 위 대사가 본문보다 밝게 읽히도록 강조색을 흰색 쪽으로 70% 섞는다.
+export function followDialogue(theme,accent){if(theme!=='neon'||!/^#[0-9a-f]{6}$/i.test(accent||''))return accent;const m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*.3+255*.7).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}
 const DEFAULT={theme:'paper',dialogueColors:{},font:'nanummyeongjo',dialogueFont:'nanummyeongjo',size:17,lineHeight:1.85,letterSpacing:0,paragraphSpacing:14,palettes:{},iconStyle:'outline',iconTone:'neutral'};
 // v1.1.0: 지문·대사 각각의 굵기(기본=테마 기본 그대로)·기울임·밑줄. 강조 서식은 기본 꺼짐.
 export function normalizeTextStyle(raw){return {weight:WEIGHT_STEPS.some(([v])=>v===raw?.weight)?raw.weight:'auto',italic:raw?.italic===true,underline:UNDERLINES.some(([v])=>v===raw?.underline)?raw.underline:'none'};}
@@ -297,14 +300,26 @@ function syncEnter(mode){
  enterObs=new MutationObserver(list=>{const add=list.flatMap(m=>[...m.addedNodes]).filter(n=>n.nodeType===1&&n.classList?.contains('mes'));if(!add.length||add.length>2)return;for(const n of add){n.classList.add('ttk-enter');n.addEventListener('animationend',()=>n.classList.remove('ttk-enter'),{once:true});}});
  enterObs.observe(chat,{childList:true});
 }
-export function teardownDesign(){setLayoutPin(false);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
+// v1.17.1: 나전 자개에 컬러칩 강조색을 입힌다. 자개 무늬의 밝기(결)는 그대로 두고 색만 강조색 쪽으로 75% 옮기는 SVG 필터를 만들어
+// 가지·틀·사진 틀·메타 줄이 filter:url(#ttk-nj-tint)로 쓴다. 테두리 그림(border-image)에도 먹도록 필터로 처리한다.
+const NJ_TINT_ID='ttk-nj-tint';
+function syncPearlTint(accent){
+ let svg=document.getElementById(`${NJ_TINT_ID}-svg`);
+ if(!accent||!/^#[0-9a-f]{6}$/i.test(accent)){svg?.remove();return;}
+ const a=[1,3,5].map(i=>parseInt(accent.slice(i,i+2),16)/255),w=[.2126,.7152,.0722],L=Math.max(.05,a[0]*w[0]+a[1]*w[1]+a[2]*w[2]),s=.75;
+ const rows=a.map((c,r)=>[...w.map((wi,k)=>((r===k?1-s:0)+s*(c/L)*wi).toFixed(4)),'0','0'].join(' '));
+ const values=`${rows.join(' ')} 0 0 0 1 0`;
+ if(!svg){const NS='http://www.w3.org/2000/svg';svg=document.createElementNS(NS,'svg');svg.id=`${NJ_TINT_ID}-svg`;svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';const f=document.createElementNS(NS,'filter');f.id=NJ_TINT_ID;f.setAttribute('color-interpolation-filters','sRGB');const m=document.createElementNS(NS,'feColorMatrix');m.setAttribute('type','matrix');f.append(m);svg.append(f);document.body.append(svg);}
+ const m=svg.querySelector('feColorMatrix');if(m.getAttribute('values')!==values)m.setAttribute('values',values);
+}
+export function teardownDesign(){setLayoutPin(false);syncHiresAvatars(false);syncPearlTint(null);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
 export function applyDesign(enabled,raw){
  if(!enabled){teardownDesign();return;}
  const d=normalizeDesign(raw),p=d.custom;
  const root=document.documentElement;
  root.dataset.ttkTheme=d.theme;root.dataset.ttkIconStyle=d.iconStyle;root.dataset.ttkIconTone=d.iconTone;root.dataset.ttkScheme=schemeOf(p);root.dataset.ttkDropcap=d.dropCap?'on':'off';root.dataset.ttkPhoto=d.photoSize;
  // v1.17.0: 1비트(흑백/원본)·네온(색수차/원본) 사진 처리. 그 테마일 때만 속성을 둔다.
- {const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
+ syncHiresAvatars(d.theme==='onebit');syncPearlTint(d.theme==='najeon'?p.accent:null);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
  // v1.1.0: 지문·대사 서식. 값이 '기본'이면 속성을 두지 않아 기존 화면이 그대로 유지된다.
  const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),emph=emphasisOf(d.font,ns.weight);
  const flag=(name,on)=>{if(on)root.setAttribute(name,typeof on==='string'?on:'on');else root.removeAttribute(name);};
@@ -314,7 +329,7 @@ export function applyDesign(enabled,raw){
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
  syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['gowunbatang']:[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
- const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||p.accent,marker:d.markerColors[d.theme]||p.accent,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
+ const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
  // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수(--ttk-bg 등)는 그대로 두어 color-mix·테두리 계산은 바뀌지 않는다.
  const grad=gradientTargets(d.gradients[d.theme],p);for(const [k,v] of Object.entries(grad))vars[`g-${k}`]=v;flag('data-ttk-grad',Object.keys(grad).join(' ')||false);
  for(const k of Object.keys(vars))if(vars[k]===null||vars[k]===undefined)delete vars[k];
