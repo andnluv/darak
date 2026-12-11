@@ -43,7 +43,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.18.0';
+const VERSION = '1.18.1';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -537,8 +537,8 @@ function build(){
    for(const [v,b] of Object.entries(uBtns)){b.setAttribute('aria-pressed',String(st.underline===v));b.dataset.dim=String(overlap&&v==='marker');}
    const ws=fontWeights(fid);
    const lines=[ws?`이 글꼴이 가진 굵기는 ${ws.join('·')}입니다. 흐리게 보이는 단계는 이 글꼴에 없는 굵기라 가까운 굵기로 표시됩니다.`:'이 글꼴이 가진 굵기를 알 수 없어서 모든 단계를 고를 수 있습니다.'];
-   lines.push(isDialogue?'굵기 \'기본\'은 테마 기본 그대로입니다(Paper·Nocturne의 대사는 굵게).':'굵기 \'기본\'은 테마 기본 그대로입니다.');
-   if(overlap)lines.push('Nocturne 대사는 자막식 배경이 이미 깔려 있어서 형광펜이 흐리게 보이지만, 고르면 그 위에 연하게 겹쳐 적용됩니다.');
+   lines.push(isDialogue?'굵기 \'기본\'은 테마 기본 그대로입니다(페이퍼·녹턴의 대사는 굵게).':'굵기 \'기본\'은 테마 기본 그대로입니다.');
+   if(overlap)lines.push('녹턴 대사는 자막식 배경이 이미 깔려 있어서 형광펜이 흐리게 보이지만, 고르면 그 위에 연하게 겹쳐 적용됩니다.');
    note.textContent=lines.join(' ');
   }};
  }
@@ -598,7 +598,7 @@ function build(){
  const dialoguePaint=()=>{const d=settings.design,own=d.dialogueColors?.[d.theme]||null;dialogueFollow.checked=!own;dialogueColorInput.value=own||followDialogue(d.theme,d.custom.accent);dialogueFollowText.textContent=d.theme==='neon'?'강조색을 밝게 따라가기 (기본)':'강조색과 같게 (기본)';};
  dialogueColorRow.append(withHex(dialogueColorInput,'대사 글자색'));dialogueRow.append(dialogueColorRow,dialogueFollowRow);controls.append(dialogueRow);
  // v1.8.1: 대사 배경(Nocturne 자막 띠·Paper 옅은 배경)을 끌 수 있다. 밑줄 '형광펜'과는 별개. 전 테마 공통.
- const {row:dlgBgRow,box:dlgBgBox}=checkRow('대사 배경 칠하기','Nocturne은 자막 띠, Paper는 옅은 배경');dlgBgBox.addEventListener('change',()=>{settings.design.dialogueBg=dlgBgBox.checked;changed()});controls.append(dlgBgRow);
+ const {row:dlgBgRow,box:dlgBgBox}=checkRow('대사 배경 칠하기','녹턴은 자막 띠, 페이퍼는 옅은 배경');dlgBgBox.addEventListener('change',()=>{settings.design.dialogueBg=dlgBgBox.checked;changed()});controls.append(dlgBgRow);
  // v1.17.0: 1비트(사진 흑백)·네온(사진 색수차) 사진 처리 토글. 그 테마일 때만 보인다.
  const {row:pfxRow,box:pfxBox,text:pfxText}=checkRow('','끄면 원본 색 그대로','ttk-photofx-row');pfxBox.addEventListener('change',()=>{const t=settings.design.theme;const fx={...(settings.design.photoFx||{})};if(t==='onebit')fx.onebit=pfxBox.checked?'mono':'orig';else if(t==='neon')fx.neon=pfxBox.checked?'glitch':'orig';settings.design.photoFx=fx;changed();});controls.append(pfxRow);
  const pfxPaint=()=>{const t=settings.design.theme,fx=settings.design.photoFx||{};pfxRow.hidden=!(t==='onebit'||t==='neon');pfxText.querySelector('strong').textContent=t==='onebit'?'사진 흑백':'사진 색수차';pfxBox.checked=t==='onebit'?fx.onebit!=='orig':fx.neon!=='orig';};
@@ -608,7 +608,7 @@ function build(){
  const markerInput=el('input');markerInput.type='color';markerInput.setAttribute('aria-label','형광펜 색');
  markerField.append(withHex(markerInput,'형광펜'));
  const markerFollowRow=el('label','ttk-style-check');const markerFollow=el('input');markerFollow.type='checkbox';markerFollowRow.append(markerFollow,el('span','','강조색과 같게 (기본)'));
- const markerNote=el('small','ttk-note','밑줄을 \'형광펜\'으로 고른 지문·대사에 쓰이는 색과 농도입니다. 강조색과 따로 정할 수 있고, 현재 테마에만 적용됩니다. Nocturne 대사는 자막 띠와 겹치지 않게 절반 농도로 칠합니다.');
+ const markerNote=el('small','ttk-note','밑줄을 \'형광펜\'으로 고른 지문·대사에 쓰이는 색과 농도입니다. 강조색과 따로 정할 수 있고, 현재 테마에만 적용됩니다. 녹턴 대사는 자막 띠와 겹치지 않게 절반 농도로 칠합니다.');
  // v1.18.0: 형광펜 농도. 테마별로 저장하고, 비우면(기본) 16%.
  const markerPct=()=>settings.design.markerStrength?.[settings.design.theme]??MARKER_PCT_DEFAULT;
  const markerPctRow=el('label','ttk-slider ttk-marker-pct');const markerPctLine=el('span','ttk-slider-label');const markerPctOut=el('output','');markerPctLine.append(el('strong','','형광펜 농도'),markerPctOut);const markerPctInput=el('input');markerPctInput.type='range';Object.assign(markerPctInput,{min:MARKER_PCT_MIN,max:MARKER_PCT_MAX,step:1});markerPctInput.setAttribute('aria-label','형광펜 농도');markerPctRow.append(markerPctLine,markerPctInput);
@@ -617,7 +617,7 @@ function build(){
  const markerSample=el('div','ttk-marker-sample');const markerSampleMain=el('span','');const markerSampleDlg=el('span','');markerSample.append(markerSampleMain,markerSampleDlg);
  const markerPctPaint=()=>{const v=markerPct();markerPctInput.value=v;markerPctOut.textContent=`${v}%`;markerPctReset.disabled=v===MARKER_PCT_DEFAULT&&settings.design.markerStrength?.[settings.design.theme]==null;};
  markerPctInput.addEventListener('input',()=>{const v=Number(markerPctInput.value);settings.design.markerStrength[settings.design.theme]=v===MARKER_PCT_DEFAULT?null:v;markerPctPaint();paintMarkerSample();syncPreview();changed();});
- const paintMarkerSample=()=>{const d=settings.design,c=d.custom;markerSample.style.setProperty('--ms-bg',c.ai);markerSample.style.setProperty('--ms-text',c.text);markerSample.style.setProperty('--ms-line',c.border);markerSample.style.setProperty('--ms-mark',d.markerColors?.[d.theme]||c.accent);const v=markerPct(),h=Math.round(v/2);markerSample.style.setProperty('--ms-pct',`${v}%`);markerSampleDlg.style.setProperty('--ms-pct',`${h}%`);markerSampleMain.textContent=`형광펜 미리보기 · ${v}%`;markerSampleDlg.textContent=`Nocturne 대사 · ${h}%`;markerSampleDlg.hidden=d.theme!=='nocturne';};
+ const paintMarkerSample=()=>{const d=settings.design,c=d.custom;markerSample.style.setProperty('--ms-bg',c.ai);markerSample.style.setProperty('--ms-text',c.text);markerSample.style.setProperty('--ms-line',c.border);markerSample.style.setProperty('--ms-mark',d.markerColors?.[d.theme]||c.accent);const v=markerPct(),h=Math.round(v/2);markerSample.style.setProperty('--ms-pct',`${v}%`);markerSampleDlg.style.setProperty('--ms-pct',`${h}%`);markerSampleMain.textContent=`형광펜 미리보기 · ${v}%`;markerSampleDlg.textContent=`녹턴 대사 · ${h}%`;markerSampleDlg.hidden=d.theme!=='nocturne';};
  markerInput.addEventListener('input',()=>{settings.design.markerColors[settings.design.theme]=markerInput.value;markerFollow.checked=false;markerInput.dataset.follow='false';paintMarkerSample();syncPreview();changed();});
  markerFollow.addEventListener('change',()=>{const id=settings.design.theme;if(markerFollow.checked){settings.design.markerColors[id]=null;markerInput.value=settings.design.custom.accent;}else{settings.design.markerColors[id]=markerInput.value||settings.design.custom.accent;}markerInput.dataset.follow=String(markerFollow.checked);paintMarkerSample();syncPreview();changed();});
  const markerPaint=()=>{const d=settings.design,own=d.markerColors?.[d.theme]||null;markerFollow.checked=!own;markerInput.value=own||d.custom.accent;markerInput.dataset.follow=String(!own);markerPctPaint();paintMarkerSample();};
@@ -751,7 +751,7 @@ function build(){
  controls.append(sfSection);
  // v1.18.0: 첫 글자 장식·화면 효과·입력 중 표시는 '입력창 버튼' 아래에 흩어져 있어 그 묶음처럼 보였다. '화면 효과' 묶음으로 따로 모은다.
  const fxSection=el('details','ttk-subsection ttk-fx-section');fxSection.append(el('summary','','화면 효과'));
- const {row:dropRow,box:dropCap}=checkRow('첫 글자 장식','Studio 테마에서 문단 첫 글자를 크게(드롭캡)');dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});fxSection.append(dropRow);
+ const {row:dropRow,box:dropCap}=checkRow('첫 글자 장식','스튜디오 테마에서 문단 첫 글자를 크게(드롭캡)');dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});fxSection.append(dropRow);
  const fxRow=el('div','ttk-field ttk-fx-row');
  const mkChk=(label,desc,key)=>{const {row:l,box:c}=checkRow(label,desc);c.addEventListener('change',()=>{settings.design[key]=c.checked;changed()});fxRow.append(l);return c;};
  const grainBox=mkChk('필름 그레인','화면 위에 아주 옅은 알갱이','grain'),vigBox=mkChk('비네트','화면 가장자리를 살짝 어둡게','vignette');
