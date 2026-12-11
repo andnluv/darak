@@ -183,11 +183,14 @@ export const MY_PALETTE_MAX=40;
 const PRESET_NAME_MAX=24;
 const SHARE_PREFIX='DARAK-COLOR-1:';
 function presetId(){return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}`;}
+export const MARKER_PCT_DEFAULT=16,MARKER_PCT_MIN=4,MARKER_PCT_MAX=40;
+// 형광펜 농도: 숫자면 4~40 사이 정수, 아니면 null(기본값 사용).
+export function markerPctOf(v){const n=Number(v);return v===null||v===undefined||v===''||!Number.isFinite(n)?null:Math.round(Math.min(MARKER_PCT_MAX,Math.max(MARKER_PCT_MIN,n)));}
 export function normalizePreset(raw){
  if(!raw||typeof raw!=='object'||!Object.hasOwn(THEMES,raw.theme))return null;
  const name=String(raw.name??'').replace(/\s+/g,' ').trim().slice(0,PRESET_NAME_MAX)||'이름 없음';
  // v1.16.0: 그라데이션도 프리셋에 담는다. 예전 프리셋(gradient 없음)은 null이라 적용해도 지금 그라데이션을 건드리지 않는다.
- return {id:typeof raw.id==='string'&&/^[\w-]{1,40}$/.test(raw.id)?raw.id:presetId(),name,theme:raw.theme,palette:normalizePalette(raw.palette,raw.theme),dialogue:safeHex(raw.dialogue,null),marker:safeHex(raw.marker,null),gradient:raw.gradient&&typeof raw.gradient==='object'?normalizeThemeGradient(raw.gradient):null};
+ return {id:typeof raw.id==='string'&&/^[\w-]{1,40}$/.test(raw.id)?raw.id:presetId(),name,theme:raw.theme,palette:normalizePalette(raw.palette,raw.theme),dialogue:safeHex(raw.dialogue,null),marker:safeHex(raw.marker,null),markerStrength:markerPctOf(raw.markerStrength),gradient:raw.gradient&&typeof raw.gradient==='object'?normalizeThemeGradient(raw.gradient):null};
 }
 export function normalizeSavedPalettes(list){
  const out=[],seen=new Set();
@@ -195,24 +198,24 @@ export function normalizeSavedPalettes(list){
  return out;
 }
 // 지금 보고 있는 테마의 색을 프리셋 하나로 만든다(아직 목록에 넣지 않음).
-export function presetFromDesign(raw,name){const d=normalizeDesign(raw);return normalizePreset({name,theme:d.theme,palette:d.palettes[d.theme],dialogue:d.dialogueColors[d.theme]||null,marker:d.markerColors[d.theme]||null,gradient:d.gradients[d.theme]});}
+export function presetFromDesign(raw,name){const d=normalizeDesign(raw);return normalizePreset({name,theme:d.theme,palette:d.palettes[d.theme],dialogue:d.dialogueColors[d.theme]||null,marker:d.markerColors[d.theme]||null,markerStrength:d.markerStrength[d.theme],gradient:d.gradients[d.theme]});}
 // 프리셋을 그 테마에 입힌다. 현재 테마와 다르면 그 테마로 바꾼다.
 export function applyPreset(raw,preset){
  const p=normalizePreset(preset);const current=normalizeDesign(raw);if(!p)return current;
- return normalizeDesign({...current,theme:p.theme,palettes:{...current.palettes,[p.theme]:{...p.palette}},dialogueColors:{...current.dialogueColors,[p.theme]:p.dialogue},markerColors:{...current.markerColors,[p.theme]:p.marker},gradients:p.gradient?{...current.gradients,[p.theme]:p.gradient}:current.gradients});
+ return normalizeDesign({...current,theme:p.theme,palettes:{...current.palettes,[p.theme]:{...p.palette}},dialogueColors:{...current.dialogueColors,[p.theme]:p.dialogue},markerColors:{...current.markerColors,[p.theme]:p.marker},markerStrength:{...current.markerStrength,[p.theme]:p.markerStrength},gradients:p.gradient?{...current.gradients,[p.theme]:p.gradient}:current.gradients});
 }
 // 같은 테마에서 9색·대사·형광펜이 모두 같으면 같은 프리셋으로 본다.
-export function samePreset(a,b){if(!a||!b||a.theme!==b.theme)return false;return PALETTE_KEYS.every(k=>a.palette[k].toLowerCase()===b.palette[k].toLowerCase())&&(a.dialogue||'').toLowerCase()===(b.dialogue||'').toLowerCase()&&(a.marker||'').toLowerCase()===(b.marker||'').toLowerCase()&&(!a.gradient||!b.gradient||JSON.stringify(a.gradient)===JSON.stringify(b.gradient));}
+export function samePreset(a,b){if(!a||!b||a.theme!==b.theme)return false;return PALETTE_KEYS.every(k=>a.palette[k].toLowerCase()===b.palette[k].toLowerCase())&&(a.dialogue||'').toLowerCase()===(b.dialogue||'').toLowerCase()&&(a.marker||'').toLowerCase()===(b.marker||'').toLowerCase()&&(a.markerStrength??null)===(b.markerStrength??null)&&(!a.gradient||!b.gradient||JSON.stringify(a.gradient)===JSON.stringify(b.gradient));}
 const b64urlEncode=str=>{const bytes=new TextEncoder().encode(str);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const b64urlDecode=str=>{const bin=atob(str.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((str.length+3)%4));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));};
 // 공유 코드: 한 줄짜리 글자. 게시판·메신저에 그대로 붙여 넣을 수 있다.
-export function encodePreset(preset){const p=normalizePreset(preset);if(!p)return '';return SHARE_PREFIX+b64urlEncode(JSON.stringify({n:p.name,t:p.theme,p:PALETTE_KEYS.map(k=>p.palette[k].slice(1)),d:p.dialogue?.slice(1)||null,m:p.marker?.slice(1)||null,...(p.gradient?{g:p.gradient}:{})}));}
+export function encodePreset(preset){const p=normalizePreset(preset);if(!p)return '';return SHARE_PREFIX+b64urlEncode(JSON.stringify({n:p.name,t:p.theme,p:PALETTE_KEYS.map(k=>p.palette[k].slice(1)),d:p.dialogue?.slice(1)||null,m:p.marker?.slice(1)||null,...(p.markerStrength!=null?{ms:p.markerStrength}:{}),...(p.gradient?{g:p.gradient}:{})}));}
 // 붙여 넣은 글 안의 공유 코드를 모두 찾아 읽는다(앞뒤에 다른 글이 있어도 된다). 읽지 못한 코드 수도 돌려준다.
 export function decodePresets(text){
  const found=[];let bad=0;
  for(const m of String(text??'').matchAll(/DARAK-COLOR-1:([A-Za-z0-9_-]{8,2000})/g)){
   try{const v=JSON.parse(b64urlDecode(m[1]));if(!Array.isArray(v.p)||v.p.length!==PALETTE_KEYS.length)throw Error();const hex=x=>typeof x==='string'&&/^[0-9a-fA-F]{6}$/.test(x)?`#${x.toUpperCase()}`:null;if(v.p.some(x=>!hex(x)))throw Error();
-   const p=normalizePreset({name:v.n,theme:v.t,palette:Object.fromEntries(PALETTE_KEYS.map((k,i)=>[k,hex(v.p[i])])),dialogue:hex(v.d),marker:hex(v.m),gradient:v.g&&typeof v.g==='object'?v.g:null});if(!p)throw Error();found.push(p);}
+   const p=normalizePreset({name:v.n,theme:v.t,palette:Object.fromEntries(PALETTE_KEYS.map((k,i)=>[k,hex(v.p[i])])),dialogue:hex(v.d),marker:hex(v.m),markerStrength:v.ms,gradient:v.g&&typeof v.g==='object'?v.g:null});if(!p)throw Error();found.push(p);}
   catch{bad++;}
  }
  return {presets:found,bad};
@@ -241,7 +244,9 @@ export function normalizeDesign(raw={}){
  for(const id of DIALOGUE_FOLLOW)if(dialogueColors[id]&&dialogueColors[id].toUpperCase()===dialogueDefaults[id].toUpperCase())dialogueColors[id]=null;
  // v1.4.0: 형광펜 색은 테마별로 따로 고른다. 비어 있으면(null) 예전처럼 그 테마의 강조색을 따라간다.
  const markerColors={};for(const id of Object.keys(THEMES))markerColors[id]=safeHex(raw.markerColors?.[id],null);
- return {photoFx:{onebit:raw.photoFx?.onebit==='orig'?'orig':'mono',neon:raw.photoFx?.neon==='orig'?'orig':'glitch'},grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false,savedPalettes:normalizeSavedPalettes(raw.savedPalettes),gradients:normalizeGradients(raw.gradients,Object.keys(THEMES))};
+ // v1.18.0: 형광펜 농도(%)도 테마별. 비어 있으면(null) 기본 16%. Nocturne 대사는 이 값의 절반을 쓴다.
+ const markerStrength={};for(const id of Object.keys(THEMES))markerStrength[id]=markerPctOf(raw.markerStrength?.[id]);
+ return {photoFx:{onebit:raw.photoFx?.onebit==='orig'?'orig':'mono',neon:raw.photoFx?.neon==='orig'?'orig':'glitch'},grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,markerStrength,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false,savedPalettes:normalizeSavedPalettes(raw.savedPalettes),gradients:normalizeGradients(raw.gradients,Object.keys(THEMES))};
 }
 // A theme switch changes only the palette + layout. Typography and all theme palettes survive.
 export function selectTheme(raw,id){if(!THEMES[id])return normalizeDesign(raw);return normalizeDesign({...normalizeDesign(raw),theme:id});}
@@ -330,7 +335,7 @@ export function applyDesign(enabled,raw){
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
  syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['sanhayeop']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
- const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
+ const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,markerPct:`${d.markerStrength[d.theme]??MARKER_PCT_DEFAULT}%`,markerDlgPct:`${Math.round((d.markerStrength[d.theme]??MARKER_PCT_DEFAULT)/2)}%`,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
  // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수(--ttk-bg 등)는 그대로 두어 color-mix·테두리 계산은 바뀌지 않는다.
  const grad=gradientTargets(d.gradients[d.theme],p);for(const [k,v] of Object.entries(grad))vars[`g-${k}`]=v;flag('data-ttk-grad',Object.keys(grad).join(' ')||false);
  for(const k of Object.keys(vars))if(vars[k]===null||vars[k]===undefined)delete vars[k];
