@@ -13,7 +13,7 @@ const OWN='.ttk-cap,.ttk-stub,.ttk-poster,.ttk-now,.ttk-shelf,.ttk-bm,.ttk-more'
 const BM_KEY='darak_bookmarks';
 const SHELF_KEY='darak-shelf';
 let hooks={};
-let observer=null,timer=null;
+let observer=null,themeObserver=null,timer=null;
 const dirty=new Set();
 const txt=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
 // v1.17.0 새 테마 5종: 머리 정보를 테마마다 다르게 채운다.
@@ -123,7 +123,7 @@ function head(mes){
   if(th==='mukun'||th==='yuanchuang')v.meta=join(no===''?'':`No.${no}`,clock);
   else if(th==='najeon')v.meta=join(no===''?'':`제${no}장`,clock);
   else if(th==='yeobaek')v.meta=[no===''?'':`제${no}장`,clock].filter(Boolean).join('\u2003');
-  else if(th==='onebit'){v.eyebrow=no===''?'':`#${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
+  else if(th==='onebit'){v.eyebrow=no===''?'':`No.${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
   else if(th==='neon'){v.eyebrow=isUser&&no!==''?`ENTRY ${no}`:'ENTRY';v.by=isUser?'':no;v.meta=clock;v.tok=tok;v.tag=no===''?'':`MSG-${no}`;}
   nowBlock(mes,v);return;
  }
@@ -205,7 +205,7 @@ function flush(){
 export function syncMessageFooters(enabled,h){hooks=h||hooks;
  if(!enabled){
   delete document.documentElement.dataset.ttkShelf; // 디자인을 끄면 책장 표시 속성도 남기지 않습니다.
-  observer?.disconnect();observer=null;if(timer){clearTimeout(timer);timer=null;}dirty.clear();
+  observer?.disconnect();observer=null;themeObserver?.disconnect();themeObserver=null;if(timer){clearTimeout(timer);timer=null;}dirty.clear();
   document.querySelectorAll('#chat .ttk-foot:not(.ttk-topbar)').forEach(restore);document.querySelectorAll('#chat .ttk-topbar').forEach(n=>n.remove());
   document.querySelectorAll('#chat .ttk-cap,#chat .ttk-stub,#chat .ttk-poster,#chat .ttk-now,#chat .ttk-shelf,#chat .ttk-bm,#chat .ttk-more').forEach(n=>n.remove());
   document.querySelectorAll('#chat .mesAvatarWrapper').forEach(w=>w.style.removeProperty('--ttk-av-url'));
@@ -227,4 +227,8 @@ export function syncMessageFooters(enabled,h){hooks=h||hooks;
   if(dirty.size&&!timer)timer=setTimeout(flush,150);
  });
  observer.observe(chat,{childList:true,subtree:true,characterData:true});
+ // 테마가 바뀌면 머리·바닥 글자(번호·시간 자리)를 새 테마 형식으로 다시 채운다.
+ themeObserver?.disconnect();
+ themeObserver=new MutationObserver(()=>{if(observer)scan();});
+ themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-ttk-theme']});
 }
