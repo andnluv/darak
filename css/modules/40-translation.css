@@ -43,6 +43,8 @@
 #chat .mes.ttk-tr-below .mes_text,
 #chat .mes.ttk-tr-below .mes_text :is(p,li,blockquote) {font-size:.9em!important;color:var(--ttk-tr-muted)!important}
 html[data-ttk-theme] #chat .mes.ttk-tr-below .mes_text :is(p,li,blockquote) {font-size:calc(var(--ttk-size) * .88)!important}
+/* v1.17.2: 새 테마 6종은 원문 글자가 작고 흐려 보여서 조금 키우고 본문색 쪽으로 30% 당긴다 */
+html:is([data-ttk-theme=mukun],[data-ttk-theme=yuanchuang],[data-ttk-theme=najeon],[data-ttk-theme=onebit],[data-ttk-theme=neon],[data-ttk-theme=yeobaek]) #chat .mes.ttk-tr-below .mes_text :is(p,li,blockquote) {font-size:max(11px,calc(var(--ttk-size) * .92))!important;color:color-mix(in srgb,var(--ttk-tr-muted) 70%,var(--ttk-text))!important}
 #chat .mes.ttk-tr-below .mes_text .ttk-dialogue {color:color-mix(in srgb,var(--ttk-dialogue,var(--SmartThemeQuoteColor)) 70%,var(--ttk-tr-muted))!important;-webkit-text-fill-color:currentColor!important}
 #chat .mes.ttk-tr-below .ttk-tr {margin-top:12px}
 #chat .mes.ttk-tr-below.ttk-tr-folded .ttk-tr-text {display:none}

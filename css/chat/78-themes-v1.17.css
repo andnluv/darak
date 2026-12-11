@@ -173,8 +173,8 @@ html[data-ttk-theme=najeon] body #chat#chat .mes.mes .ttk-shelf{margin-top:0!imp
 html[data-ttk-theme=najeon] body #chat#chat .mes.mes .mes_block{margin-top:24px!important}
 
 /* ================= 1비트 — 옛 OS 창, 목록 보기 ================= */
-html[data-ttk-theme=onebit]{--ob-ph:232px}
-@media(max-width:600px){html[data-ttk-theme=onebit]{--ob-ph:176px}}
+html[data-ttk-theme=onebit]{--ob-pw:200px}
+@media(max-width:600px){html[data-ttk-theme=onebit]{--ob-pw:150px}}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes{grid-template-columns:16px minmax(0,1.3fr) repeat(3,minmax(0,1fr)) 16px!important;column-gap:0!important;padding:0 0 14px!important;border:2px solid var(--ttk-text)!important;border-radius:0!important;background:var(--ttk-ai)!important;box-shadow:4px 4px 0 var(--ttk-text)!important}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes[is_user=true]{background:var(--ttk-user)!important}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now{display:contents!important}
@@ -184,10 +184,10 @@ html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-eyebrow
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-eyebrow:empty{display:flex!important}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-eyebrow::before,html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-eyebrow::after{content:'';flex:1;height:13px;margin:0 12px 0 22px;background:repeating-linear-gradient(var(--ttk-text) 0 1px,transparent 1px 3px)}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-eyebrow::after{margin:0 22px 0 12px}
-/* 사진: 가로 전폭, 픽셀 계단 모서리 + 딱 떨어지는 그림자 */
-html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper{grid-column:2/6!important;grid-row:2;width:auto!important;margin:16px 0 0!important}
-html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{aspect-ratio:auto!important;height:calc(var(--ob-ph) * var(--pw-k,1))!important;border:8px solid transparent!important;border-image:var(--ttk-img-ob-pxframe) 4 / 8px / 0 stretch!important;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 var(--ttk-text));background:var(--ttk-raised)!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important}
-html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper .avatar img{border-radius:0!important;object-position:center 25%!important;image-rendering:auto}
+/* 사진: 전폭 바탕 무늬 위에 사진 비율 그대로(자르지 않음), 픽셀 계단 모서리 + 딱 떨어지는 그림자 */
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper{grid-column:2/6!important;grid-row:2;width:auto!important;margin:16px 0 0!important;display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:flex-start!important;padding:14px 0 17px!important;border:1px solid var(--ttk-text)!important;background:repeating-conic-gradient(var(--ttk-raised) 0 25%,var(--ttk-ai) 0 50%) 0 0/4px 4px!important}
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{aspect-ratio:auto!important;width:calc(var(--ob-pw) * var(--pw-k,1))!important;max-width:calc(100% - 28px)!important;height:auto!important;margin:0!important;border:8px solid transparent!important;border-image:var(--ttk-img-ob-pxframe) 4 / 8px / 0 stretch!important;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 var(--ttk-text));background:var(--ttk-raised)!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important}
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper .avatar img{display:block!important;width:100%!important;height:auto!important;max-width:none!important;margin:0!important;object-fit:contain!important;border-radius:0!important;image-rendering:auto}
 html[data-ttk-theme=onebit][data-ttk-photo-fx=mono] body #chat#chat .mes.mes .mesAvatarWrapper .avatar img{filter:grayscale(1) contrast(1.25)!important}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::before,html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::after{content:none!important}
 /* Finder 목록 머리: Name · Kind · Time · Size */
@@ -202,6 +202,7 @@ html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-kind::b
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-meta::before{content:'Time'}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-tok::before{content:'Size'}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-kind,.ttk-now-meta,.ttk-now-tok):empty{display:block!important}
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-kind,.ttk-now-meta,.ttk-now-tok):empty::after{content:'—';display:block}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-by,.ttk-now-tag,.ttk-now-orn){display:none!important}
 @media(max-width:600px){html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-name,.ttk-now-kind,.ttk-now-meta,.ttk-now-tok){font-size:11px;padding:0 5px 5px}html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-name,.ttk-now-kind,.ttk-now-meta,.ttk-now-tok)::before{margin:0 -5px 5px;padding:5px}html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-name{padding-left:24px;background-position:5px calc(100% - 6px)}html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-now > .ttk-now-name::before{margin-left:-24px}}
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes .ttk-shelf{grid-row:4;margin-top:14px!important}
