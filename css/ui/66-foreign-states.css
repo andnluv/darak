@@ -1,10 +1,11 @@
 /* DARAK v1.7.11 — 다른 확장의 '선택된' 버튼.
    글자색만 바꾸면 확장의 흰 바탕과 겹쳐 흰 바탕에 흰 글자가 되므로, 흔히 쓰는 선택 표시가 붙은 버튼은
    바탕·글자·테두리를 한 쌍으로 다락방 색으로 칠합니다. 확장이 더 높은 우선순위로 칠하면 바탕·글자 모두 확장 쪽이 이깁니다.
-   다락방 설정 창(.ttk-win)과 채팅 메시지(#chat)는 제외합니다. */
-html[data-ttk-theme] :is(.menu_button,button,[role=button],[role=tab]):is(.active,.selected,.is-active,.is-selected,[aria-pressed=true],[aria-selected=true]):not(.ttk-win *):not(#chat *):not(#ttk-panel *){
-  background:var(--ttk-accent)!important;color:var(--ttk-bg)!important;-webkit-text-fill-color:currentColor!important;border-color:var(--ttk-accent)!important;text-shadow:none!important;opacity:1!important;
+   v1.17.2: 강조색으로 꽉 채우면 강한 강조색(네온 칩 등)에서 덩어리처럼 튀어서, 강조색을 옅게 섞은 바탕과 강조색 테두리로 바꿨습니다.
+   다락방 설정 창(.ttk-win)과 채팅 메시지(#chat), 다락방 자체 창은 제외합니다. */
+html[data-ttk-theme] :is(.menu_button,button,[role=button],[role=tab]):is(.active,.selected,.is-active,.is-selected,[aria-pressed=true],[aria-selected=true]):not(.ttk-win *):not(#chat *):not(#ttk-panel *):not(:is(#ttk-inventory,#ttk-themeimg,#ttk-gallery,#ttk-qr-drawer,#ttk-avatar-drawer) *){
+  background:color-mix(in srgb,var(--ttk-accent) 22%,var(--ttk-surface))!important;background-image:none!important;color:var(--ttk-text)!important;-webkit-text-fill-color:currentColor!important;border-color:var(--ttk-accent)!important;text-shadow:none!important;opacity:1!important;
 }
-html[data-ttk-theme] :is(.menu_button,button,[role=button],[role=tab]):is(.active,.selected,.is-active,.is-selected,[aria-pressed=true],[aria-selected=true]):not(.ttk-win *):not(#chat *):not(#ttk-panel *) :is(i,span,small,b,strong,svg){
+html[data-ttk-theme] :is(.menu_button,button,[role=button],[role=tab]):is(.active,.selected,.is-active,.is-selected,[aria-pressed=true],[aria-selected=true]):not(.ttk-win *):not(#chat *):not(#ttk-panel *):not(:is(#ttk-inventory,#ttk-themeimg,#ttk-gallery,#ttk-qr-drawer,#ttk-avatar-drawer) *) :is(i,span,small,b,strong,svg){
   color:inherit!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
 }
