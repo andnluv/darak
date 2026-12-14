@@ -204,8 +204,8 @@ export function applyPreset(raw,preset){
  const p=normalizePreset(preset);const current=normalizeDesign(raw);if(!p)return current;
  return normalizeDesign({...current,theme:p.theme,palettes:{...current.palettes,[p.theme]:{...p.palette}},dialogueColors:{...current.dialogueColors,[p.theme]:p.dialogue},markerColors:{...current.markerColors,[p.theme]:p.marker},markerStrength:{...current.markerStrength,[p.theme]:p.markerStrength},gradients:p.gradient?{...current.gradients,[p.theme]:p.gradient}:current.gradients});
 }
-// 같은 테마에서 9색·대사·형광펜이 모두 같으면 같은 프리셋으로 본다.
-export function samePreset(a,b){if(!a||!b||a.theme!==b.theme)return false;return PALETTE_KEYS.every(k=>a.palette[k].toLowerCase()===b.palette[k].toLowerCase())&&(a.dialogue||'').toLowerCase()===(b.dialogue||'').toLowerCase()&&(a.marker||'').toLowerCase()===(b.marker||'').toLowerCase()&&(a.markerStrength??null)===(b.markerStrength??null)&&(!a.gradient||!b.gradient||JSON.stringify(a.gradient)===JSON.stringify(b.gradient));}
+// 그라데이션이 없는 구형 프리셋은 적용 시 현재 값을 유지하므로 명시적인 끄기와 구분한다.
+export function samePreset(a,b){if(!a||!b||a.theme!==b.theme)return false;return PALETTE_KEYS.every(k=>a.palette[k].toLowerCase()===b.palette[k].toLowerCase())&&(a.dialogue||'').toLowerCase()===(b.dialogue||'').toLowerCase()&&(a.marker||'').toLowerCase()===(b.marker||'').toLowerCase()&&(a.markerStrength??null)===(b.markerStrength??null)&&JSON.stringify(a.gradient??null)===JSON.stringify(b.gradient??null);}
 const b64urlEncode=str=>{const bytes=new TextEncoder().encode(str);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const b64urlDecode=str=>{const bin=atob(str.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((str.length+3)%4));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));};
 // 공유 코드: 한 줄짜리 글자. 게시판·메신저에 그대로 붙여 넣을 수 있다.
