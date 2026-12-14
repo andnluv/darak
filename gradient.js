@@ -1,15 +1,15 @@
 // v1.16.0: 테마 컬러 그라데이션.
 // 테마마다 따로 저장한다. 끄면 그라데이션만 빠지고 고른 색·각도는 남는다.
 // 전체 적용: 그라데이션 한 벌을 전체 배경·패널·사용자 메시지·AI 메시지·테두리·이미지 프레임에 함께 깐다.
-// 부분 적용: 전체 배경 / 패널 · 보조 패널 / 사용자 메시지 / AI 메시지 / 테두리 / 이미지 프레임 / 강조색 면을 칸마다 켜고 색을 따로 고른다.
+// 부분 적용: 전체 배경 / 패널 · 보조 패널 / 사용자 메시지 / AI 메시지 / 테두리 / 이미지 프레임 / 테마 장식 / 강조색 면을 칸마다 켜고 색을 따로 고른다.
 // 색이 비어 있으면(null) 그 칸의 테마 색에서 만든 기본값을 쓰므로, 컬러칩을 바꾸면 기본 그라데이션도 따라 바뀐다.
 
-export const GRAD_PARTS=[['bg','전체 배경'],['panel','패널 · 보조 패널'],['user','사용자 메시지'],['ai','AI 메시지'],['border','테두리'],['frame','이미지 프레임 테두리'],['accent','강조색 면']];
+export const GRAD_PARTS=[['bg','전체 배경'],['panel','패널 · 보조 패널'],['user','사용자 메시지'],['ai','AI 메시지'],['border','테두리'],['frame','이미지 프레임 테두리'],['decor','테마 장식'],['accent','강조색 면']];
 export const GRAD_ALL_PARTS=['bg','panel','user','ai','border','frame'];
 const PART_KEYS=GRAD_PARTS.map(([k])=>k);
 // 칸마다 기본 시작색으로 쓰는 팔레트 색과, 끝색을 강조색(강조색 면은 배경색) 쪽으로 섞는 비율.
-const BASE={all:['bg',.28],bg:['bg',.28],panel:['surface',.22],user:['user',.22],ai:['ai',.18],border:['border',.5],frame:['accent',.55],accent:['accent',.35]};
-const DEFAULT_ANGLE={all:160,bg:160,panel:160,user:135,ai:135,border:135,frame:135,accent:135};
+const BASE={all:['bg',.28],bg:['bg',.28],panel:['surface',.22],user:['user',.22],ai:['ai',.18],border:['border',.5],frame:['accent',.55],decor:['accent',.65],accent:['accent',.35]};
+const DEFAULT_ANGLE={all:160,bg:160,panel:160,user:135,ai:135,border:135,frame:135,decor:135,accent:135};
 
 const hexOk=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
 const safeHex=v=>hexOk(v)?v.toLowerCase():null;
@@ -36,7 +36,7 @@ export function contrast(a,b){const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);retur
 // 저장값 + 팔레트 → 실제로 쓸 색 3개(가운데는 없을 수 있음)와 각도.
 export function resolveStop(stop,key,palette){
  const [baseKey,ratio]=BASE[key];const base=palette[baseKey];
- const toward=key==='frame'?palette.border:key==='accent'?palette.bg:palette.accent;
+ const toward=key==='decor'?palette.text:key==='frame'?palette.border:key==='accent'?palette.bg:palette.accent;
  return {from:stop.from||base.toLowerCase(),mid:stop.mid,to:stop.to||mixHex(base,toward,ratio),angle:stop.angle};
 }
 export function gradientCss(r){return `linear-gradient(${r.angle}deg, ${[r.from,r.mid,r.to].filter(Boolean).join(', ')})`;}

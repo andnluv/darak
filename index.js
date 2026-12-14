@@ -43,7 +43,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.18.3';
+const VERSION = '1.18.4';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -708,14 +708,21 @@ function build(){
     if(key==='frame'){strip.classList.add('ttk-frame-sample');strip.style.setProperty('--ttk-frame-sample',gradientCss(r));}
     else strip.style.background=`linear-gradient(90deg, ${[r.from,r.mid,r.to].filter(Boolean).join(', ')})`;
     if(key==='border'||key==='frame'){warn.hidden=true;return;}
+    if(key==='decor'){
+     strip.style.background=gradientCss(r);
+     const low=[r.from,r.mid,r.to].filter(Boolean).some(c=>Math.min(contrast(c,p.ai),contrast(c,p.user))<3);
+     warn.hidden=!low;
+     if(low)warn.textContent='선택한 색이 메시지 배경색과 비슷해 이름이 잘 보이지 않을 수 있습니다.';
+     return;
+    }
     const w=weakestContrast(r,key==='all'?'bg':key,p),solid=contrast(p[base],p[ink]);const low=w<4.5&&w<solid-.2;warn.hidden=!low;
     if(low)warn.textContent=`${key==='accent'?'강조색 면 위 글자':'본문 글자'}와의 대비가 ${w.toFixed(1)}:1까지 낮아져 읽기 어려울 수 있습니다. (단색일 때 ${solid.toFixed(1)}:1)`;}};
   }
   const allEd=editor(()=>G().all,'all');body.append(allEd.node);
   const partsBox=el('div','ttk-grad-parts');body.append(partsBox);
-  const partEds=GRAD_PARTS.map(([k,label])=>{const wrap=el('div','ttk-grad-part'),{row,box}=checkRow(label);box.addEventListener('change',()=>{G().parts[k].on=box.checked;touched();});const ed=editor(()=>G().parts[k],k);wrap.append(row,ed.node);partsBox.append(wrap);return {k,box,ed};});
+  const partEds=GRAD_PARTS.map(([k,label])=>{const wrap=el('div','ttk-grad-part'),{row,box}=checkRow(label);box.addEventListener('change',()=>{G().parts[k].on=box.checked;touched();});const ed=editor(()=>G().parts[k],k);wrap.append(row);if(k==='decor')wrap.append(el('small','ttk-note','사용자와 AI의 이름, 테마별 무늬와 장식선에 적용됩니다. 사진 바깥 선은 「이미지 프레임 테두리」에서 조절합니다.'));wrap.append(ed.node);partsBox.append(wrap);return {k,box,ed};});
   function paint(){const g=G();onBox.checked=g.on;body.hidden=!g.on;for(const [v,b] of Object.entries(modeBtns))b.setAttribute('aria-pressed',String(g.mode===v));
-   modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지 · 테두리 · 이미지 프레임에 한꺼번에 깝니다. 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 테두리는 메시지와 패널, 입력창의 기존 외곽선과 메시지 하단 구분선에 적용됩니다. 이미지 프레임 테두리는 채팅의 프로필 사진에만 적용됩니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
+   modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지 · 테두리 · 이미지 프레임에 한꺼번에 깝니다. 테마 장식과 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 테두리는 메시지와 패널, 입력창의 기존 외곽선과 메시지 하단 구분선에 적용됩니다. 이미지 프레임 테두리는 채팅의 프로필 사진에만 적용됩니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
    allEd.node.hidden=g.mode!=='all';partsBox.hidden=g.mode!=='part';if(g.mode==='all')allEd.paint();for(const p of partEds){p.box.checked=g.parts[p.k].on;p.ed.node.hidden=!g.parts[p.k].on;if(g.mode==='part'&&g.parts[p.k].on)p.ed.paint();}}
   gradPaint=paint;controls.append(sec);}
 

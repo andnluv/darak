@@ -68,7 +68,13 @@ function nowBlock(mes,vals){
   now.append(t);mes.append(now);
  }
  const set=(e,v)=>{if(e&&e.textContent!==v)e.textContent=v;};
- set(now.children[0],vals.eyebrow);set(now.children[1],vals.name);set(now.children[2],vals.by);set(now.children[3],vals.meta);
+ set(now.children[0],vals.eyebrow);
+ // 이름표의 바탕과 아이콘을 유지한 채 글자에만 그라데이션을 입힌다.
+ const label=now.children[1];
+ let ink=label.querySelector('.ttk-name-ink');
+ if(!ink){ink=document.createElement('span');ink.className='ttk-name-ink';label.replaceChildren(ink);}
+ set(ink,vals.name);
+ set(now.children[2],vals.by);set(now.children[3],vals.meta);
  // v1.17.0: 새 테마(1비트 목록·네온 태그)용 칸. 기존 테마에서는 CSS로 숨긴다.
  const ex=now.querySelector(':scope > .ttk-now-kind');
  if(ex){set(ex,vals.kind||'');set(ex.nextElementSibling,vals.tok||'');set(ex.nextElementSibling.nextElementSibling,vals.tag||'');}
