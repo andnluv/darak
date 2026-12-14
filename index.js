@@ -43,7 +43,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.18.1';
+const VERSION = '1.18.2';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -682,7 +682,7 @@ function build(){
  mine.append(myRow,myEmpty,myActs,mySelActs,myOther);colors.append(mine);controls.append(colors);
  // v1.16.0: 그라데이션 (현재 테마). 켜고 끌 수 있고, 전체 적용(한 벌로 일괄)과 부분 적용(칸별)으로 나뉜다. 끄면 고른 색·각도는 남는다.
  {const sec=el('details','ttk-subsection ttk-grad-section');sec.append(el('summary','','그라데이션'));
-  sec.append(el('p','ttk-note','테마 컬러 위에 그라데이션을 얹습니다. 현재 테마에만 적용되고, 꺼도 고른 색·각도는 남아 있어 다시 켜면 그대로 돌아옵니다. 본문 글자·보조 글자·테두리는 읽기 쉽게 단색으로 둡니다.'));
+  sec.append(el('p','ttk-note','테마 컬러 위에 그라데이션을 얹습니다. 현재 테마에만 적용되고, 꺼도 고른 색·각도는 남아 있어 다시 켜면 그대로 돌아옵니다. 본문 글자와 보조 글자는 읽기 쉽게 단색으로 둡니다.'));
   const G=()=>settings.design.gradients[settings.design.theme],pal=()=>settings.design.custom;
   const touched=()=>{paint();syncPreview();renderMyPalettes();changed();};
   const {row:onRow,box:onBox}=checkRow('그라데이션 켜기');sec.append(onRow);
@@ -706,6 +706,7 @@ function build(){
    const ink=key==='accent'?'bg':'text',base={all:'bg',bg:'bg',panel:'surface',user:'user',ai:'ai',accent:'accent'}[key];
    return {node,paint(){const p=pal(),r=resolveStop(getStop(),key,p);from.input.value=r.from;to.input.value=r.to;midBox.checked=!!r.mid;mid.cell.hidden=!r.mid;if(r.mid)mid.input.value=r.mid;ang.value=String(r.angle);out.textContent=`${r.angle}°`;
     strip.style.background=`linear-gradient(90deg, ${[r.from,r.mid,r.to].filter(Boolean).join(', ')})`;
+    if(key==='border'){warn.hidden=true;return;}
     const w=weakestContrast(r,key==='all'?'bg':key,p),solid=contrast(p[base],p[ink]);const low=w<4.5&&w<solid-.2;warn.hidden=!low;
     if(low)warn.textContent=`${key==='accent'?'강조색 면 위 글자':'본문 글자'}와의 대비가 ${w.toFixed(1)}:1까지 낮아져 읽기 어려울 수 있습니다. (단색일 때 ${solid.toFixed(1)}:1)`;}};
   }
@@ -713,7 +714,7 @@ function build(){
   const partsBox=el('div','ttk-grad-parts');body.append(partsBox);
   const partEds=GRAD_PARTS.map(([k,label])=>{const wrap=el('div','ttk-grad-part'),{row,box}=checkRow(label);box.addEventListener('change',()=>{G().parts[k].on=box.checked;touched();});const ed=editor(()=>G().parts[k],k);wrap.append(row,ed.node);partsBox.append(wrap);return {k,box,ed};});
   function paint(){const g=G();onBox.checked=g.on;body.hidden=!g.on;for(const [v,b] of Object.entries(modeBtns))b.setAttribute('aria-pressed',String(g.mode===v));
-   modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지에 한꺼번에 깝니다. 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
+   modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지 · 테두리에 한꺼번에 깝니다. 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 테두리는 메시지와 패널, 입력창의 기존 외곽선과 메시지 하단 구분선에 적용됩니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
    allEd.node.hidden=g.mode!=='all';partsBox.hidden=g.mode!=='part';if(g.mode==='all')allEd.paint();for(const p of partEds){p.box.checked=g.parts[p.k].on;p.ed.node.hidden=!g.parts[p.k].on;if(g.mode==='part'&&g.parts[p.k].on)p.ed.paint();}}
   gradPaint=paint;controls.append(sec);}
 
@@ -760,7 +761,7 @@ function build(){
  function syncPreview(){const d=settings.design,c=d.custom;preview.dataset.theme=d.theme;preview.dataset.porcelainVariant=d.theme==='porcelain'?(c.border.toLowerCase()==='#c5b18a'?'trim':c.accent.toLowerCase()==='#153e82'?'royal':'classic'):'';for(const [key,value] of Object.entries(c))preview.style.setProperty(`--pv-${key}`,value);preview.style.setProperty('--pv-font',FONTS[d.font].family);preview.style.setProperty('--pv-dialogue-font',FONTS[d.dialogueFont].family);preview.style.setProperty('--pv-dialogue-color',d.dialogueColors[d.theme]||followDialogue(d.theme,c.accent));preview.style.setProperty('--pv-marker',d.markerColors?.[d.theme]||c.accent);{const mp=d.markerStrength?.[d.theme]??MARKER_PCT_DEFAULT;preview.style.setProperty('--pv-marker-pct',`${mp}%`);preview.style.setProperty('--pv-marker-dlg-pct',`${Math.round(mp/2)}%`);}preview.style.setProperty('--pv-size',`${d.size}px`);preview.style.setProperty('--pv-line',d.lineHeight);preview.style.setProperty('--pv-tracking',`${d.letterSpacing}px`);preview.style.setProperty('--pv-para',`${d.paragraphSpacing}px`);
   const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),em=emphasisOf(d.font,ns.weight);
   const setv=(k,v)=>v===null||v===undefined?preview.style.removeProperty(k):preview.style.setProperty(k,String(v));
-  const gt=gradientTargets(d.gradients[d.theme],c);setv('--pv-g-bg',gt.bg);setv('--pv-g-ai',gt.ai);
+  const gt=gradientTargets(d.gradients[d.theme],c);setv('--pv-g-bg',gt.bg);setv('--pv-g-ai',gt.ai);setv('--pv-g-border',gt.border);preview.toggleAttribute('data-grad-border',!!gt.border);
   setv('--pv-narr-w',nw.value);setv('--pv-dlg-w',dw.value);setv('--pv-emph-w',em.value);
   const flag=(k,on)=>{if(on)preview.setAttribute(k,typeof on==='string'?on:'on');else preview.removeAttribute(k);};
   flag('data-narr-w',nw.value!==null);flag('data-dlg-w',dw.value!==null);flag('data-narr-i',ns.italic);flag('data-dlg-i',ds.italic);flag('data-narr-u',ns.underline!=='none'&&ns.underline);flag('data-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-emph',d.emphasis&&em.mode);
