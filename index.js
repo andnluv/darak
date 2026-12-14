@@ -21,7 +21,7 @@ import {Names,normalizeNames} from './names.js';
 import {syncMessageFooters} from './message-footer.js';
 import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,resetFront,syncEditRow} from './message-buttons.js';
 import {syncTyping} from './typing.js';
-import {GRAD_PARTS,gradientTargets,resolveStop,weakestContrast,contrast,mixHex} from './gradient.js';
+import {GRAD_PARTS,gradientTargets,gradientCss,resolveStop,weakestContrast,contrast,mixHex} from './gradient.js';
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
 import {syncComposerIcons} from './composer-icons.js';
 import {markDropcap} from './dropcap.js';
@@ -43,7 +43,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.18.2';
+const VERSION = '1.18.3';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -667,7 +667,7 @@ function build(){
   const code=encodePreset(p);let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{}
   if(copied)toast('success',`「${p.name}」 공유 코드를 복사했습니다. 게시판이나 메신저에 붙여 넣으면 됩니다.`);
   else await ask(`이 브라우저에서는 자동 복사가 막혀 있습니다. 아래 칸을 길게 눌러(또는 Ctrl+C) 직접 복사해 주세요.\n「${p.name}」 · ${tName(p.theme)}`,{input:code,ok:'닫기',cancel:'닫기'});
- }),selBtn('지금 색으로 덮어쓰기',async p=>{if(!await confirmAsk(`「${p.name}」을(를) 지금 색으로 바꿀까요?`,{ok:'덮어쓰기'}))return;const next=presetFromDesign(settings.design,p.name);Object.assign(p,{palette:next.palette,dialogue:next.dialogue,marker:next.marker});renderMyPalettes();changed();}),
+ }),selBtn('지금 색으로 덮어쓰기',async p=>{if(!await confirmAsk(`「${p.name}」을(를) 지금 색으로 바꿀까요?`,{ok:'덮어쓰기'}))return;const next=presetFromDesign(settings.design,p.name);Object.assign(p,{palette:next.palette,dialogue:next.dialogue,marker:next.marker,gradient:next.gradient});renderMyPalettes();changed();}),
  selBtn('이름 바꾸기',async p=>{const name=await inputAsk('새 이름 (24자까지)',p.name,{ok:'바꾸기'});if(name===null)return;p.name=normalizeSavedPalettes([{...p,name}])[0].name;renderMyPalettes();changed();}),
  selBtn('삭제',async p=>{if(!await confirmAsk(`「${p.name}」 프리셋을 지울까요? 지금 화면 색은 그대로 둡니다.`,{ok:'삭제',danger:true}))return;settings.design.savedPalettes=myList().filter(q=>q.id!==p.id);mySel=null;renderMyPalettes();changed();},'ttk-danger'));
  function renderMyPalettes(){
@@ -705,8 +705,9 @@ function build(){
    node.append(row,midRow,angRow,strip,warn,acts);
    const ink=key==='accent'?'bg':'text',base={all:'bg',bg:'bg',panel:'surface',user:'user',ai:'ai',accent:'accent'}[key];
    return {node,paint(){const p=pal(),r=resolveStop(getStop(),key,p);from.input.value=r.from;to.input.value=r.to;midBox.checked=!!r.mid;mid.cell.hidden=!r.mid;if(r.mid)mid.input.value=r.mid;ang.value=String(r.angle);out.textContent=`${r.angle}°`;
-    strip.style.background=`linear-gradient(90deg, ${[r.from,r.mid,r.to].filter(Boolean).join(', ')})`;
-    if(key==='border'){warn.hidden=true;return;}
+    if(key==='frame'){strip.classList.add('ttk-frame-sample');strip.style.setProperty('--ttk-frame-sample',gradientCss(r));}
+    else strip.style.background=`linear-gradient(90deg, ${[r.from,r.mid,r.to].filter(Boolean).join(', ')})`;
+    if(key==='border'||key==='frame'){warn.hidden=true;return;}
     const w=weakestContrast(r,key==='all'?'bg':key,p),solid=contrast(p[base],p[ink]);const low=w<4.5&&w<solid-.2;warn.hidden=!low;
     if(low)warn.textContent=`${key==='accent'?'강조색 면 위 글자':'본문 글자'}와의 대비가 ${w.toFixed(1)}:1까지 낮아져 읽기 어려울 수 있습니다. (단색일 때 ${solid.toFixed(1)}:1)`;}};
   }
@@ -714,7 +715,7 @@ function build(){
   const partsBox=el('div','ttk-grad-parts');body.append(partsBox);
   const partEds=GRAD_PARTS.map(([k,label])=>{const wrap=el('div','ttk-grad-part'),{row,box}=checkRow(label);box.addEventListener('change',()=>{G().parts[k].on=box.checked;touched();});const ed=editor(()=>G().parts[k],k);wrap.append(row,ed.node);partsBox.append(wrap);return {k,box,ed};});
   function paint(){const g=G();onBox.checked=g.on;body.hidden=!g.on;for(const [v,b] of Object.entries(modeBtns))b.setAttribute('aria-pressed',String(g.mode===v));
-   modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지 · 테두리에 한꺼번에 깝니다. 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 테두리는 메시지와 패널, 입력창의 기존 외곽선과 메시지 하단 구분선에 적용됩니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
+   modeNote.textContent=g.mode==='all'?'그라데이션 한 벌을 전체 배경 · 패널 · 사용자 메시지 · AI 메시지 · 테두리 · 이미지 프레임에 한꺼번에 깝니다. 강조색 면은 부분 적용에서 따로 켭니다.':'칸마다 켜고 색을 따로 고릅니다. 테두리는 메시지와 패널, 입력창의 기존 외곽선과 메시지 하단 구분선에 적용됩니다. 이미지 프레임 테두리는 채팅의 프로필 사진에만 적용됩니다. 패널을 켜면 보조 패널(머리줄)은 패널 그라데이션 위에 반쯤 비치게 얹힙니다. 강조색 면은 선택된 버튼 · 체크 상자 · 북마크 표시입니다.';
    allEd.node.hidden=g.mode!=='all';partsBox.hidden=g.mode!=='part';if(g.mode==='all')allEd.paint();for(const p of partEds){p.box.checked=g.parts[p.k].on;p.ed.node.hidden=!g.parts[p.k].on;if(g.mode==='part'&&g.parts[p.k].on)p.ed.paint();}}
   gradPaint=paint;controls.append(sec);}
 
