@@ -173,11 +173,27 @@ html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes .ttk-
 
 /* 기존 테두리 그림과 같은 분할·반복 방식을 사용한다. 미지원 브라우저는 원본 장식을 유지한다. */
 @supports (-webkit-mask-box-image:linear-gradient(red,blue) 24 / 12px round) or (mask-border:linear-gradient(red,blue) 24 / 12px round){
+  /* 꽃술과 꽃잎 선도 불투명하므로 알파 마스크만으로는 구별되지 않는다.
+     같은 칸의 네 모서리에 원본 명암만 곱한다. 밝은 꽃잎은 아래 그라데이션을 그대로 보여 준다. */
+  html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes{
+    --ttk-nj-corner:24px}
   html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes::before{
-    --ttk-orn-edge:var(--ttk-img-nj-frame) 48 / 24px stretch}
+    --ttk-orn-edge:var(--ttk-img-nj-frame) 48 / var(--ttk-nj-corner) stretch}
+  html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes::after{
+    content:'';grid-row:1;grid-column:1/-1;align-self:stretch;justify-self:stretch;
+    z-index:0;pointer-events:none;box-sizing:border-box;
+    border:var(--ttk-nj-corner) solid transparent;
+    border-image:var(--ttk-img-nj-frame) 48 / var(--ttk-nj-corner) stretch;
+    --ttk-corner-mask:linear-gradient(#000 0 0);
+    --ttk-corners:var(--ttk-corner-mask) left top,var(--ttk-corner-mask) right top,
+                  var(--ttk-corner-mask) left bottom,var(--ttk-corner-mask) right bottom;
+    -webkit-mask:var(--ttk-corners);mask:var(--ttk-corners);
+    -webkit-mask-size:var(--ttk-nj-corner) var(--ttk-nj-corner);mask-size:var(--ttk-nj-corner) var(--ttk-nj-corner);
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+    filter:grayscale(1) brightness(1.25);mix-blend-mode:multiply}
   @media(max-width:600px){
-    html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes::before{
-      --ttk-orn-edge:var(--ttk-img-nj-frame) 48 / 18px stretch}}
+    html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes{
+      --ttk-nj-corner:18px}}
   html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::after{
     --ttk-orn-edge:var(--ttk-img-nj-photo) 24 / 12px round}
   html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes::before,
