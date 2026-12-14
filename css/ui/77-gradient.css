@@ -54,3 +54,29 @@ html[data-ttk-theme] #ttk-panel .ttk-preview-message.ttk-preview-message{backgro
 #ttk-panel .ttk-grad-angle input[type=range]{flex:1 1 auto;min-width:0}
 #ttk-panel .ttk-grad-angle output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 #ttk-panel .ttk-grad-warn{color:var(--ttk-accent,#a33)}
+
+/* 둥근 외곽선은 안쪽 바탕과 테두리를 분리한다. 테두리 없는 장식 테마의 원본 이미지는 유지한다. */
+html:is([data-ttk-theme=onebit],[data-ttk-theme=neon])[data-ttk-grad~=border] body #chat#chat .mes.mes:not(#ttk-z0),
+html[data-ttk-theme][data-ttk-grad~=border] body #chat#chat .mes.mes .ttk-foot{
+  border-image:var(--ttk-g-border) 1!important}
+html[data-ttk-theme][data-ttk-grad~=border] body #chat#chat .mes.mes{
+  --ttk-card-fill:var(--ttk-g-ai,linear-gradient(var(--ttk-ai),var(--ttk-ai)))}
+html[data-ttk-theme][data-ttk-grad~=border] body #chat#chat .mes.mes[is_user=true]{
+  --ttk-card-fill:var(--ttk-g-user,linear-gradient(var(--ttk-user),var(--ttk-user)))}
+html[data-ttk-theme][data-ttk-grad~=border] :is(#top-bar,.drawer-content,.popup,.dialogue_popup,.ui-dialog,.floating_panel,.floating-panel,#send_form):not(:where(:is(#top-bar,.drawer-content,.popup,.dialogue_popup,.ui-dialog,.floating_panel,.floating-panel,#send_form) .drawer-content)):not(#ttk-z0):not(#ttk-z1){
+  --ttk-card-fill:var(--ttk-g-panel,linear-gradient(var(--ttk-surface),var(--ttk-surface)))}
+html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-grad-border]{
+  --ttk-card-fill:var(--pv-g-bg,linear-gradient(var(--pv-bg),var(--pv-bg)));
+  --ttk-g-border:var(--pv-g-border)}
+html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-grad-border] .ttk-preview-message{
+  --ttk-card-fill:var(--pv-g-ai,linear-gradient(var(--pv-ai),var(--pv-ai)))}
+html:is([data-ttk-theme=paper],[data-ttk-theme=nocturne],[data-ttk-theme=porcelain],[data-ttk-theme=studio])[data-ttk-grad~=border] body #chat#chat .mes.mes:not(#ttk-z0):not(#ttk-z1),
+html[data-ttk-theme][data-ttk-grad~=border] :is(#top-bar,.drawer-content,.popup,.dialogue_popup,.ui-dialog,.floating_panel,.floating-panel,#send_form):not(:where(:is(#top-bar,.drawer-content,.popup,.dialogue_popup,.ui-dialog,.floating_panel,.floating-panel,#send_form) .drawer-content)):not(#ttk-z0):not(#ttk-z1):not(#ttk-z2),
+html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-grad-border]:not(#ttk-z0),
+html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-grad-border]:is([data-theme=paper],[data-theme=nocturne],[data-theme=porcelain],[data-theme=studio],[data-theme=onebit],[data-theme=neon]) .ttk-preview-message:not(#ttk-z0){
+  border-color:transparent!important;
+  background-image:var(--ttk-card-fill),var(--ttk-g-border)!important;
+  background-origin:padding-box,border-box!important;
+  background-clip:padding-box,border-box!important;
+  background-size:100% 100%!important;
+  background-repeat:no-repeat!important}

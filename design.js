@@ -338,7 +338,7 @@ export function applyDesign(enabled,raw){
  syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['sanhayeop']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
  const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,markerPct:`${d.markerStrength[d.theme]??MARKER_PCT_DEFAULT}%`,markerDlgPct:`${Math.round((d.markerStrength[d.theme]??MARKER_PCT_DEFAULT)/2)}%`,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
- // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수(--ttk-bg 등)는 그대로 두어 color-mix·테두리 계산은 바뀌지 않는다.
+ // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수는 그대로 두고 테두리 그라데이션도 별도 변수로 전달한다.
  const grad=gradientTargets(d.gradients[d.theme],p);for(const [k,v] of Object.entries(grad))vars[`g-${k}`]=v;flag('data-ttk-grad',Object.keys(grad).join(' ')||false);
  for(const k of Object.keys(vars))if(vars[k]===null||vars[k]===undefined)delete vars[k];
  let node=document.getElementById(STYLE_ID);
