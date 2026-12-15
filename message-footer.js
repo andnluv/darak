@@ -160,14 +160,13 @@ function replyDetails(mes,wrap,id){
  if(!photo||!wrap.querySelector(':scope > .avatar img')){frame?.remove();return;}
  if(frame?.dataset.source===photo.url&&frame.dataset.original===photo.original)return;
  frame?.remove();
- frame=document.createElement('span');frame.className='avatar ttk-persona-frame';
+ frame=document.createElement('span');frame.className='ttk-persona-frame';
  frame.dataset.source=photo.url;frame.dataset.original=photo.original;
  const img=new Image();img.alt='페르소나';
  img.onerror=()=>{
   if(img.getAttribute('src')!==photo.original)img.src=photo.original;
   else frame.hidden=true;
  };
- img.onload=()=>{frame.style.setProperty('--ttk-av-url',`url(${JSON.stringify(img.currentSrc||img.src)})`);};
  img.src=photo.url;frame.append(img);wrap.append(frame);
 }
 
