@@ -90,7 +90,7 @@ html:is([data-ttk-theme=nocturne],[data-ttk-theme=neon],[data-ttk-theme=yeobaek]
   border-image:var(--ttk-g-frame) 1 / 2px / 2px stretch!important}
 html[data-ttk-theme=najeon][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
   border-image-outset:12px!important}
-html[data-ttk-theme=studio][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
+html[data-ttk-theme=studio][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame){
   box-shadow:none!important;
   border-image:var(--ttk-g-frame) 1 / 0 12px 12px 0 / 0 12px 12px 0 stretch!important}
 
@@ -100,9 +100,9 @@ html[data-ttk-theme=onebit][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesA
   border:2px solid transparent;border-image:var(--ttk-g-frame) 1!important}
 
 /* 원형 프레임은 사진 바깥에 고리만 표시한다. */
-html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
+html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame){
   overflow:visible!important}
-html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::before{
+html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame)::before{
   content:''!important;display:block!important;position:absolute;inset:-5px;pointer-events:none;
   padding:2px;border-radius:50%;background:var(--ttk-g-frame)!important;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
