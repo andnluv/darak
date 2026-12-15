@@ -51,94 +51,220 @@ html[data-ttk-theme] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-per
   }
 }
 
-/* 사진 위아래에 제목과 본문을 놓는다. 책장은 별도 행을 유지한다. */
-html:is([data-ttk-theme=paper],[data-ttk-theme=mukun],[data-ttk-theme=yuanchuang],[data-ttk-theme=najeon],[data-ttk-theme=neon],[data-ttk-theme=yeobaek])
-body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  grid-template-columns:minmax(0,1fr)!important;
-  grid-template-rows:auto auto auto auto!important;
-  & > .mesAvatarWrapper {grid-area:1 / 1!important;margin:0!important}
-  & > .ttk-now {grid-area:2 / 1!important;min-width:0;max-width:100%;box-sizing:border-box}
-  & > .ttk-shelf {grid-row:3!important}
-  & > .mes_block {grid-row:4!important}
+/* 지면 폭이 좁아져도 이름 영역을 남기고, 작은 사진 설정에서는 여백을 살린다. */
+html:is([data-ttk-theme=mukun],[data-ttk-theme=neon]) body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --hg:clamp(10px,2vw,24px);
+  grid-template-columns:minmax(0,1fr) min(calc(2 * var(--pair-size) + var(--pair-gap)),var(--pair-share,64%))!important;
+  & > .mesAvatarWrapper {width:100%!important;align-self:center!important}
+  & > .ttk-now {min-width:0;box-sizing:border-box}
+  & .ttk-now-name {overflow-wrap:anywhere;-webkit-line-clamp:unset}
+  & .ttk-now-meta {white-space:normal;overflow-wrap:anywhere}
 }
 
-/* 페이퍼 — 한 쌍의 인화 사진과 중앙 책 제목 */
+/* 페이퍼 — 스크랩 두 장. 안쪽 모서리를 비워 테이프가 만나지 않게 한다. */
 html[data-ttk-theme=paper] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-gap:clamp(16px,3vw,28px);
-  & > .ttk-now {margin-top:18px;align-items:center;text-align:center;padding:0}
-  & .ttk-persona-frame {padding:5%;background-color:#fffdf8;box-shadow:0 0 0 1px #0001,0 8px 18px var(--ttk-shadow)}
-  & .ttk-persona-frame::before, & .ttk-persona-frame::after {
-    content:'';position:absolute;width:36%;aspect-ratio:4.2;pointer-events:none;
-    transform:rotate(45deg);background:color-mix(in srgb,var(--ttk-accent) 18%,#eDE3cb);opacity:.88
+  --pair-gap:clamp(12px,2vw,22px);
+  grid-template-columns:min(calc(70% * var(--pair-scale,.93)),calc(2 * var(--pw) + var(--pair-gap))) minmax(0,1fr)!important;
+  column-gap:clamp(18px,3vw,34px);
+  & > .mesAvatarWrapper {width:100%!important;padding:6px 6px 22px}
+  & > .ttk-now {align-items:flex-start;text-align:left;padding:0;min-width:0}
+  & .ttk-now-name, & .ttk-now-by {overflow-wrap:anywhere}
+  & .avatar {rotate:-2deg}
+  & .ttk-persona-frame {rotate:2deg;top:16px;padding:5%;background-color:#fffdf8;box-shadow:0 0 0 1px #0001,0 8px 18px var(--ttk-shadow)}
+  & .avatar::after {content:none!important}
+  & .ttk-persona-frame::before {
+    content:'';position:absolute;width:38%;aspect-ratio:4.2;pointer-events:none;
+    transform:rotate(36deg);background:color-mix(in srgb,var(--ttk-accent) 18%,#ede3cb);opacity:.88;
+    right:-9%;top:3%
   }
-  & .ttk-persona-frame::before {right:-10%;top:4%}
-  & .ttk-persona-frame::after {left:-10%;bottom:4%}
+  @media(max-width:600px){
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto auto!important;
+    & > .ttk-now {grid-area:1/1;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-bottom:14px}
+    & .ttk-now-eyebrow {grid-column:1/-1}
+    & .ttk-now-name {grid-area:2/1/3/3}
+    & .ttk-now-by {grid-area:3/1}
+    & .ttk-now-meta {grid-area:3/2;text-align:right;letter-spacing:0}
+    & > .ttk-now:not(:has(.ttk-now-by:not(:empty))) {
+      & .ttk-now-name {grid-column:1}
+      & .ttk-now-meta {grid-row:2}
+    }
+    & > .mesAvatarWrapper {grid-area:2/1;width:min(100%,calc(2 * var(--pw) + var(--pair-gap)),calc(100% * var(--pair-scale, .94)))!important;justify-self:start!important}
+    & > .ttk-shelf {grid-row:3!important}
+    & > .mes_block {grid-row:4!important}
+  }
 }
 
 /* 녹턴 — 한 장의 영화 포스터 안에서 두 컷과 하단 타이틀 폭을 맞춘다. */
 html[data-ttk-theme=nocturne] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-ratio:2 / 3;--pair-inset:0px;--pair-gap:16px;
+  --pair-ratio:4 / 5;--pair-inset:0px;--pair-gap:3px;
+  & > .mesAvatarWrapper {background:linear-gradient(var(--ttk-accent),var(--ttk-accent)) center bottom / 1px calc(100% - 14px) no-repeat,#0b0a08!important}
+  & .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) {box-shadow:0 0 0 1px color-mix(in srgb,var(--ttk-accent) 55%,transparent)!important}
   & > .ttk-now {width:var(--pair-width)!important}
-  & .ttk-persona-frame {background:#0a0907;box-shadow:0 0 0 1px color-mix(in srgb,var(--ttk-accent) 60%,transparent),0 0 0 5px #0b0a08,0 0 0 6px color-mix(in srgb,var(--ttk-accent) 30%,transparent)}
+  & .ttk-now-name {max-width:100%;overflow-wrap:anywhere}
+  & .ttk-now-meta {display:flex!important;align-items:center;gap:12px;border-top:0;padding-top:0}
+  & .ttk-now-meta::before, & .ttk-now-meta::after {content:'';flex:1;height:3px;border-block:1px solid var(--ttk-accent);border-image:inherit;opacity:.5}
 }
 
-/* 포슬린 — 두 개의 메달리온. 스튜디오 — 그림자가 겹치지 않는 화보. */
+/* 포슬린 — 두 원형 액자만 나란히 둔다. */
 html[data-ttk-theme=porcelain] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-ratio:1;--pair-radius:50%;--pair-gap:22px;
+  --pair-ratio:1;--pair-radius:50%;--pair-gap:clamp(20px,3vw,32px);
   & .ttk-persona-frame {box-shadow:0 0 0 3px var(--ttk-ai),0 0 0 4.5px var(--ttk-accent)}
 }
+/* 스튜디오 — 화보 아래 왼쪽에 호수, 오른쪽에 제호와 날짜. */
 html[data-ttk-theme=studio] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-gap:24px;
+  --pair-gap:14px;
+  & > .ttk-now {
+    display:grid!important;order:2;width:var(--pair-width);max-width:100%;container-type:inline-size;
+    grid-template-columns:max-content minmax(0,1fr);align-items:first baseline;
+    margin-top:26px;column-gap:clamp(8px,2vw,18px)
+  }
+  & .ttk-now > .ttk-now-eyebrow {
+    grid-area:1/1;margin:0;text-align:left;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums;
+    font-size:clamp(16px,9cqi,48px)!important;line-height:1.15!important
+  }
+  & .ttk-now > .ttk-now-name {
+    grid-area:1/2;margin:0;text-align:right;padding:0 8px 0 0;border:0;border-right:3px solid var(--ttk-accent);
+    font-size:clamp(15px,7.6cqi,34px);overflow-wrap:anywhere;text-wrap:balance
+  }
+  & .ttk-now[data-long="1"] > .ttk-now-name {font-size:clamp(14px,6cqi,25px)}
+  & .ttk-now > .ttk-now-meta {grid-area:2/1/3/3;text-align:right;margin-top:6px;letter-spacing:.06em;padding-right:11px}
   & .ttk-persona-frame {box-shadow:12px 12px 0 var(--ttk-accent)}
 }
 
-/* 묵운 — 먹 번짐 위에 종이 매트 두 장, 그 아래 왼쪽에 이름표 */
+/* 묵운 — 먹 번짐 위에 오른쪽 두 폭과 왼쪽 제첨 */
 html[data-ttk-theme=mukun] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-gap:14px;
-  & > .ttk-now {width:var(--pair-width);justify-self:center;gap:8px;padding-top:16px}
+  --pair-gap:clamp(8px,1.6vw,16px);
+  --pair-share:calc(68% * var(--pair-scale,.94));
+  & > .ttk-now {gap:12px;padding:12px 0;align-self:start}
+  & .ttk-now-meta {gap:5px;letter-spacing:.04em;flex-wrap:wrap}
+  &::before {max-height:68vw}
+  @media(max-width:600px){
+    & .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame){padding:4px}
+    & .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame)::after {inset:4px}
+    & .ttk-now-name {padding:6px 8px;font-size:16px}
+    & .mes_block::before {margin:10px 0 12px}
+  }
   & .ttk-persona-frame {padding:8px;background-color:color-mix(in srgb,var(--ttk-surface) 70%,#fff);box-shadow:0 0 0 1px color-mix(in srgb,var(--ttk-text) 42%,var(--ttk-surface)),0 1px 6px var(--ttk-shadow)}
   & .ttk-persona-frame img {box-shadow:0 0 0 1px rgba(43,41,36,.55);filter:sepia(.18) saturate(.78) contrast(.94) brightness(1.03)}
   & .ttk-persona-frame::after {content:'';position:absolute;inset:8px;pointer-events:none;background:var(--ttk-img-mk-photo-paper) 0 0/256px 256px;mix-blend-mode:multiply;opacity:.9;box-shadow:inset 0 0 18px rgba(247,246,242,.55)}
 }
 
-/* 원창·나전 — 바깥 장식이 사진과 명패를 함께 감싼다. */
-html:is([data-ttk-theme=yuanchuang],[data-ttk-theme=najeon]) body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  &::before, &::after {grid-row:1 / 3!important}
-  & > .ttk-now {justify-self:center;width:var(--pair-width);min-width:0}
-}
+/* 원창 — 둥근 두 창 사이에 격자를 드러내고 등롱이 달린 가로 명패를 둔다. */
 html[data-ttk-theme=yuanchuang] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-gap:26px;--pair-inset:calc(2 * var(--yc-in));--pair-ratio:1;--pair-radius:50%;
-  & > .mesAvatarWrapper {margin-top:var(--yc-m)!important}
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto!important;
+  &::before, &::after {grid-row:1 / 3!important}
+  @media(min-width:601px){
+    /* 창살은 창 좌우의 좁은 두 띠에만 남긴다. */
+    &::after {clip-path:polygon(0 0,10% 0,10% 100%,90% 100%,90% 0,100% 0,100% 100%,0 100%);opacity:.38}
+  }
+  & > .mesAvatarWrapper {grid-area:1/1!important;margin:var(--yc-m) 0 0!important}
+  & > .ttk-now {grid-area:2/1;justify-self:center;width:var(--pair-width);min-width:0;box-sizing:border-box}
+  & > .ttk-shelf {grid-row:3!important}
+  & > .mes_block {grid-row:4!important}
+  --pair-gap:clamp(36px,7vw,72px);--pair-inset:calc(2 * var(--yc-in));--pair-ratio:1;--pair-radius:50%;
   & .ttk-persona-frame {background:var(--ttk-raised);box-shadow:0 0 0 1.5px var(--ttk-accent),0 0 0 5px var(--yc-bg),0 0 0 6px var(--ttk-accent),0 0 0 9px var(--yc-bg)}
-  & > .ttk-now {margin:20px 0 var(--yc-m);padding:12px 12px 12px 58px;min-height:76px;justify-content:center;gap:5px}
-  & > .ttk-now::before {width:38px;height:54px;top:8px;left:12px}
+  & > .ttk-now {margin:16px 0 var(--yc-m);padding:7px 10px 7px 44px;min-height:54px;justify-content:center;gap:3px;flex-flow:row wrap;align-items:center;column-gap:12px}
+  & > .ttk-now::before {width:28px;height:40px;top:50%;transform:translateY(-50%);left:9px}
+  & .ttk-now-name {overflow-wrap:anywhere;-webkit-line-clamp:unset}
   & .ttk-now-meta {white-space:normal;flex-wrap:wrap}
 }
+/* 나전 — 사진 위로 매화 가지가 내려오고 이름과 장 번호는 아래에 놓인다. */
 html[data-ttk-theme=najeon] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-gap:30px;--pair-inset:calc(2 * var(--nj-in));
-  & > .mesAvatarWrapper {margin-top:calc(var(--nj-m) + 8px)!important}
+  --pair-gap:clamp(32px,4vw,48px);
+  --pair-inset:calc(2 * var(--nj-in));
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto!important;
+  &::before {grid-row:1/3!important}
+  & > .mesAvatarWrapper {
+    grid-area:1/1!important;margin:calc(var(--nj-m) + clamp(18px,5vw,42px)) 0 0!important
+  }
+  & > .ttk-now {
+    grid-area:2/1;justify-self:center;width:calc(100% - var(--pair-inset));min-width:0;
+    margin:clamp(22px,3vw,32px) 0 var(--nj-m);align-items:center;text-align:center;gap:8px;z-index:3
+  }
+  & .ttk-now > .ttk-now-orn {
+    top:calc(var(--nj-top,34px) + 12px);right:calc(var(--nj-x,34px) + 18px);
+    width:min(56%,348px);pointer-events:none
+  }
+  & .ttk-now > .ttk-now-name {font-size:clamp(22px,4vw,36px);overflow-wrap:anywhere;-webkit-line-clamp:unset}
+  & .ttk-now-meta {flex-wrap:wrap;white-space:normal;justify-content:center;letter-spacing:.05em}
+  & .ttk-now-meta::before, & .ttk-now-meta::after {
+    content:'';display:block;flex:1;min-width:0;margin:0;height:12px;background:var(--ttk-img-nj-band) center / 17px 12px repeat-x
+  }
+  & > .ttk-shelf {grid-row:3!important}
+  & > .mes_block {grid-row:4!important}
   & .ttk-persona-frame {background:#2a2420}
   & .ttk-persona-frame::after {content:'';display:block;position:absolute;inset:-10px;z-index:2;pointer-events:none;border:12px solid transparent;border-image:var(--ttk-img-nj-photo) 24 / 12px / 0 round;filter:url(#ttk-nj-tint)}
-  & > .ttk-now {position:relative;margin:24px 0 var(--nj-m);gap:6px}
-  & > .ttk-now > .ttk-now-orn {top:0;right:0;width:42%;opacity:.65}
-  & .ttk-now-meta {flex-wrap:wrap;white-space:normal}
+}
+
+html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) .ttk-now-meta::before {
+  mask:var(--ttk-img-nj-band) 0 50%/17px 12px repeat-x
 }
 
 /* 1비트 — 야경을 창 전체에 펼치고 파일 정보는 사진 아래의 별도 행으로 이동 */
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --stagger:clamp(12px,2vw,24px);
   --pair-size:calc(var(--ob-pw) * var(--pw-k,1));
   --pair-gap:14px;
   --ob-il:0px;--ob-bw:(100% - 0px);
   & > .mesAvatarWrapper {
     grid-column:2 / 6!important;grid-row:2!important;
-    width:100%!important;padding:16px 12px 20px!important;
+    width:100%!important;padding:16px 5% calc(16px + var(--stagger))!important;
     grid-template-columns:repeat(2,minmax(0,min(var(--pair-size),calc((100% - var(--pair-gap)) * var(--pair-scale,.91) / 2))))!important;
-    justify-content:center!important;
+    justify-content:start!important;
   }
   & > .mesAvatarWrapper::before, & > .mesAvatarWrapper::after {inset:0!important}
-  & .ttk-persona-frame {
-    border:8px solid transparent!important;border-image:var(--ttk-img-ob-pxframe) 4 / 8px / 0 stretch!important;
-    filter:drop-shadow(3px 3px 0 var(--ttk-text));background:var(--ttk-raised)
+  @media(width > 600px){
+    & .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) {padding-top:15px}
+    & .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame)::after {
+      content:''!important;display:block!important;position:absolute;top:0;left:0;right:0;height:12px;pointer-events:none;
+      border-bottom:1px solid var(--ttk-text);
+      background:linear-gradient(var(--ttk-text),var(--ttk-text)) right 2px center / 8px 8px no-repeat,
+        repeating-linear-gradient(var(--ttk-text) 0 1px,transparent 1px 3px) 2px 2px / calc(100% - 16px) 9px no-repeat
+    }
+    & .ttk-persona-frame {
+      top:var(--stagger);
+      border:8px solid transparent!important;border-image:var(--ttk-img-ob-pxframe) 4 / 8px / 0 stretch!important;
+      filter:drop-shadow(3px 3px 0 var(--ttk-text));background:var(--ttk-raised)
+    }
+  }
+  /* 작은 화면은 야경 아래에 두 컷을 둔다. 1px 점의 간격만 단계적으로 줄인다. */
+  @media(max-width:600px){
+    --ob-sky:clamp(76px,24vw,114px);
+    --pair-gap:8px;
+    --pair-ratio:1.12;
+    & > .mesAvatarWrapper {
+      padding:calc(var(--ob-sky) + 12px) 0 12px!important;
+      grid-template-columns:repeat(2,minmax(0,min(var(--pair-size),calc(47% * var(--pair-scale,.94)))))!important;
+      justify-content:center!important;
+      background:var(--ttk-text)!important;
+      border:1px solid var(--ttk-text)!important
+    }
+    & > .mesAvatarWrapper::before {
+      --dot:conic-gradient(at 1px 1px,transparent 270deg,var(--ttk-ai) 0);
+      top:var(--ob-sky)!important;
+      background:
+        var(--dot) 0 0 / 8px 8px,
+        linear-gradient(var(--ttk-text) 25%,transparent 25%),
+        var(--dot) 0 0 / 4px 4px,
+        linear-gradient(var(--ttk-text) 70%,transparent 70%),
+        var(--dot) 2px 2px / 4px 4px;
+      opacity:.52
+    }
+    & > .mesAvatarWrapper::after {
+      bottom:auto!important;height:var(--ob-sky);
+      mask:var(--ttk-img-ob-cute) -241px -22px / 576px 465px repeat-x,
+        linear-gradient(#000 calc(100% - 16px),transparent);
+      mask-composite:intersect
+    }
+    & > .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) {
+      padding:4px;filter:none;
+      border:1px solid var(--ttk-ai)!important;border-image:none!important;
+      box-shadow:inset 0 0 0 2px var(--ttk-text),inset 0 0 0 3px var(--ttk-ai)!important;
+      background:var(--ttk-text)!important
+    }
   }
   & > .ttk-now > :is(.ttk-now-name,.ttk-now-kind,.ttk-now-meta,.ttk-now-tok) {
     grid-row:3!important;margin-top:8px!important;margin-bottom:4px!important
@@ -146,32 +272,52 @@ html[data-ttk-theme=onebit] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .
 }
 html[data-ttk-theme=onebit][data-ttk-photo-fx=mono] #chat .ttk-persona-frame img {filter:grayscale(1) contrast(1.25)!important}
 
-/* 네온 — 2분할 화면의 중앙에 초점선, 아래에 번호와 바코드 */
+/* 네온 — 초점선과 주사선의 기준을 사진 영역으로 제한한다. */
 html[data-ttk-theme=neon] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-ratio:15 / 17;--pair-gap:12px;--pair-inset:0px;
-  &::before {grid-area:1 / 1;top:0;right:50%;height:100%}
-  &::after {grid-area:1 / 1;left:0;right:0;top:82%}
-  & > .mesAvatarWrapper {position:relative!important}
+  --pair-ratio:15 / 17;--pair-gap:8px;--pair-share:calc(68% * var(--pair-scale,.96));
+  --focus:linear-gradient(var(--ttk-accent),var(--ttk-accent));
+  &::before, &::after {content:none!important}
+  & > .mesAvatarWrapper {position:relative!important;isolation:isolate}
   & > .mesAvatarWrapper::before {top:calc(82% - 13px);right:calc(50% - 13px)}
-  & > .mesAvatarWrapper::after {top:12px;right:12px}
+  & > .mesAvatarWrapper::after {
+    inset:0;width:auto;height:auto;filter:none;
+    background:var(--ttk-img-ne-spark) right 8px top 8px / 18px 18px no-repeat,
+      var(--focus) 50% 0 / 1px 100% no-repeat,var(--focus) 0 82% / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg,rgba(18,19,18,.22) 0 1px,transparent 1px 3px)
+  }
   & .ttk-persona-frame {overflow:hidden;background:#2a2d2a}
   & .ttk-persona-frame img {filter:contrast(1.05)}
   & > .ttk-now {
-    height:auto;grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-rows:auto auto auto;gap:8px 12px;margin-top:12px;
+    height:auto;align-self:center;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto auto auto auto auto;gap:8px;position:static
   }
-  & > .ttk-now > .ttk-now-orn {grid-area:1 / 1;inset:0;width:100%;height:100%}
-  & > .ttk-now::before, & > .ttk-now::after {grid-area:1 / 1}
-  & > .ttk-now::before {left:-6px;top:-6px}
-  & > .ttk-now::after {right:-6px;top:auto;bottom:-6px}
-  & > .ttk-now > .ttk-now-eyebrow {grid-area:1 / 1;display:flex!important;align-items:center;gap:8px}
-  & > .ttk-now > .ttk-now-eyebrow::before {width:24px;height:24px;margin:0}
-  & > .ttk-now > .ttk-now-by {grid-area:2 / 1;margin:0;font-size:clamp(32px,6vw,60px);line-height:1}
+  & > .ttk-now > .ttk-now-orn, & > .ttk-now::before, & > .ttk-now::after {display:none!important}
+  & > .ttk-now > .ttk-now-eyebrow {display:flex!important;align-items:center;gap:8px}
+  & > .ttk-now > .ttk-now-eyebrow::before {width:20px;height:20px;margin:0;background-size:8px 8px,100% 100%;background-position:center;background-repeat:no-repeat}
+  & > .ttk-now > .ttk-now-by {margin:0;font-size:clamp(30px,5vw,56px);line-height:1;overflow-wrap:anywhere;white-space:normal}
   & > .ttk-now > .ttk-now-by::after {display:none}
-  & > .ttk-now > .ttk-now-name {grid-area:2 / 2;align-self:center;margin:0;font-size:clamp(18px,4vw,32px)}
-  & > .ttk-now > .ttk-now-tag {position:static;grid-area:1 / 2;justify-self:end;max-width:100%;box-sizing:border-box;overflow:hidden}
-  & > .ttk-now > :is(.ttk-now-meta,.ttk-now-tok) {grid-row:3}
+  & > .ttk-now > .ttk-now-name {margin:0;font-size:clamp(18px,3vw,30px)}
+  & > .ttk-now > .ttk-now-tag {position:static;grid-row:4;justify-self:start;max-width:100%;box-sizing:border-box;overflow:hidden}
+  @media(max-width:600px){
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto auto!important;
+    & > .mesAvatarWrapper {grid-area:2/1!important;width:calc(100% * var(--pair-scale,.95))!important;justify-self:end!important}
+    & > .ttk-now {grid-area:1/1;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:6px 12px;margin-bottom:12px}
+    & > .ttk-now > .ttk-now-eyebrow {grid-area:1/1}
+    & > .ttk-now > .ttk-now-by {grid-area:2/1;font-size:24px;max-width:4em}
+    & > .ttk-now > .ttk-now-name {grid-area:2/2/3/4;align-self:center;text-align:right;justify-self:end}
+    & > .ttk-now > .ttk-now-tag {grid-area:1/3;justify-self:end;gap:5px}
+    & > .ttk-now > .ttk-now-tag::before {width:clamp(28px,11vw,62px)}
+    & > .ttk-now > :is(.ttk-now-meta,.ttk-now-tok) {grid-area:1/2;font-size:11px;line-height:14px;letter-spacing:0}
+    & > .ttk-now > .ttk-now-meta {align-self:start}
+    & > .ttk-now > .ttk-now-tok {align-self:end;margin-top:14px;white-space:normal;overflow-wrap:anywhere}
+    & > .ttk-now > :is(.ttk-now-meta,.ttk-now-tok)::before {display:none}
+    & > .ttk-now > .ttk-now-tok::after {content:' tok'}
+    & > .ttk-shelf {grid-row:3!important}
+    & > .mes_block {grid-row:4!important}
+  }
 }
+html[data-ttk-theme=neon][data-ttk-grad~=decor] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {--focus:var(--ttk-g-decor)}
 html[data-ttk-theme=neon][data-ttk-photo-fx=glitch] #chat .ttk-persona-frame {
   &::before, &::after {
     content:'';position:absolute;inset:0;pointer-events:none;
@@ -182,11 +328,31 @@ html[data-ttk-theme=neon][data-ttk-photo-fx=glitch] #chat .ttk-persona-frame {
   &::after {--channel:#ff3d7f;transform:translateX(-2px)}
 }
 
-/* 여백 — 한지 위 두 폭과 오른쪽 낙관, 바깥쪽 모란 여백 확보 */
+/* 여백 — 두 폭을 같은 높이에 맞추고 그 아래에 이름과 낙관을 놓는다. */
 html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --pair-gap:clamp(12px,3vw,26px);--pair-inset:14%;
-  & > .mesAvatarWrapper::after {width:30%;left:85%;top:auto;bottom:-5%}
+  --pair-gap:clamp(12px,2vw,24px);--pair-inset:10%;
+  --yb-pr:var(--yb-pl);
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto!important;
+  & > .mesAvatarWrapper {grid-area:1/1!important;margin:0!important}
+  & > .mesAvatarWrapper::before, & > .mesAvatarWrapper::after {
+    content:''!important;display:block!important;position:absolute;pointer-events:none;z-index:0;
+    width:32%;aspect-ratio:366/254;top:auto;bottom:-13%;left:82%;opacity:.5;
+    background:var(--ttk-accent);mask:var(--ttk-img-yb-peony) 0 0/100% 100% no-repeat
+  }
+  & > .mesAvatarWrapper::before {left:auto;right:82%;transform:scaleX(-1)}
+  & > .ttk-now {
+    grid-area:2/1;justify-self:center;display:grid!important;width:95%;justify-content:center;grid-template-columns:minmax(0,max-content) auto;
+    margin-top:clamp(18px,4vw,42px);padding:0;gap:6px 10px;align-items:center;text-align:center;max-width:95%
+  }
+  & > .ttk-now .ttk-now-name {grid-area:1/1;justify-self:center;display:block;width:max-content;margin:0;overflow-wrap:anywhere;-webkit-line-clamp:unset;font-size:clamp(20px,3vw,30px)}
+  & > .ttk-now::after {grid-area:1/2;margin:0}
+  & > .ttk-now .ttk-now-meta {grid-area:2/1/3/3;background-position:center bottom;white-space:normal}
+  & > .ttk-shelf {grid-row:3!important;margin-top:18px!important}
+  & > .mes_block {grid-row:4!important;margin-top:24px!important}
   & .ttk-persona-frame img {filter:saturate(.9) sepia(.06) brightness(.97)}
   & .ttk-persona-frame::after {content:'';position:absolute;inset:0;pointer-events:none;background:var(--ttk-img-yb-paper) 0 0/256px 256px}
-  & > .ttk-now {width:var(--pair-width);justify-self:center;padding-top:18px;gap:6px}
+}
+html[data-ttk-theme=yeobaek][data-ttk-grad~=decor] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) .mesAvatarWrapper::before {
+  background-image:var(--ttk-g-decor)!important
 }
