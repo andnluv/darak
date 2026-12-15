@@ -103,16 +103,89 @@ function shelfBlock(mes,list){
  const deco=document.createElement('span');deco.className='ttk-shelf-deco';for(let i=0;i<3;i++)deco.append(document.createElement('i'));row.append(deco);
  shelf.append(row);
 }
+let detachEvents, generating=false;
+function watchReplies(){
+ const c=ctx(), events=c?.eventTypes||{}, bus=c?.eventSource;
+ const subscriptions=[];
+ const update=()=>{if(observer)scan();};
+ const listen=(type,fn)=>{
+  if(type&&bus?.on){bus.on(type,fn);subscriptions.push([type,fn]);}
+ };
+ const last=()=>{const mes=document.querySelector('#chat .mes.last_mes');if(observer&&mes)head(mes);};
+ listen(events.GENERATION_STARTED,(type,options,dryRun)=>{
+  if(dryRun||type==='quiet'||type==='impersonate'||!hooks.duration?.())return;
+  generating=true;
+  if(type==='continue'||type==='swipe')last();
+ });
+ const finish=()=>{generating=false;last();};
+ listen(events.GENERATION_ENDED,finish);
+ listen(events.GENERATION_STOPPED,finish);
+ listen(events.CHAT_CHANGED,()=>{generating=false;update();});
+ listen(events.PERSONA_CHANGED,update);
+ for(const type of [events.MESSAGE_SWIPED,events.CHARACTER_MESSAGE_RENDERED]){
+  listen(type,id=>{
+   const mes=Number.isInteger(Number(id))&&document.querySelector('#chat .mes[mesid="'+Number(id)+'"]');
+   if(observer&&mes)head(mes);
+  });
+ }
+ document.addEventListener('ttk-persona-ready',update);
+ detachEvents=()=>{
+  generating=false;
+  for(const [type,fn] of subscriptions)bus.removeListener?.(type,fn);
+  document.removeEventListener('ttk-persona-ready',update);
+ };
+}
+function elapsed(msg){
+ if(!msg?.gen_started||!msg.gen_finished)return '';
+ const ms=new Date(msg.gen_finished)-new Date(msg.gen_started);
+ if(!Number.isFinite(ms)||ms<0)return '';
+ const seconds=Math.round(ms/1000);
+ if(ms<1000)return '1초 미만';
+ if(seconds<60)return seconds+'초';
+ return Math.floor(seconds/60)+'분'+(seconds%60?' '+seconds%60+'초':'');
+}
+function replyDetails(mes,wrap,id){
+ const c=ctx(), msg=id!==''&&c?.chat?.[id];
+ const reply=msg&&!msg.is_user&&!msg.is_system&&mes.getAttribute('is_user')!=='true'&&mes.getAttribute('is_system')!=='true';
+ const foot=mes.querySelector(':scope > .mes_block > .ttk-foot:not(.ttk-topbar)');
+ let time=mes.querySelector(':scope > .mes_block > .ttk-reply-time');
+ const duration=reply&&hooks.duration?.()&&!(generating&&mes.classList.contains('last_mes'))&&elapsed(msg);
+ if(duration&&foot){
+  if(!time){time=document.createElement('div');time.className='ttk-reply-time';foot.before(time);}
+  const label='응답 '+duration;
+  if(time.textContent!==label)time.textContent=label;
+ }else time?.remove();
+ const photo=reply&&hooks.persona?.(Number(id));
+ let frame=wrap.querySelector(':scope > .ttk-persona-frame');
+ if(!photo||!wrap.querySelector(':scope > .avatar img')){frame?.remove();return;}
+ if(frame?.dataset.source===photo.url&&frame.dataset.original===photo.original)return;
+ frame?.remove();
+ frame=document.createElement('span');frame.className='ttk-persona-frame';
+ frame.dataset.source=photo.url;frame.dataset.original=photo.original;
+ const img=new Image();img.alt='페르소나';
+ // 네온의 색수차 레이어는 각 사진의 실제 주소를 사용한다.
+ img.onload=()=>setPhotoUrl(frame,img.currentSrc||img.src);
+ img.onerror=()=>{
+  if(img.getAttribute('src')!==photo.original)img.src=photo.original;
+  else frame.hidden=true;
+ };
+ img.src=photo.url;frame.append(img);wrap.append(frame);
+}
+
+function setPhotoUrl(node,src){
+ const url=src?`url("${src.replace(/["\\]/g,'\\$&')}")`:'none';
+ if(node.style.getPropertyValue('--ttk-av-url')!==url)node.style.setProperty('--ttk-av-url',url);
+}
 function head(mes){
  const wrap=mes.querySelector(':scope > .mesAvatarWrapper');if(!wrap)return;
  // Poster overlay (Nocturne): lives inside the photo box so it always matches the photo's size.
  const box=wrap.querySelector(':scope > .avatar');
  let poster=box?.querySelector(':scope > .ttk-poster');
  if(box&&!poster){poster=document.createElement('div');poster.className='ttk-poster';poster.setAttribute('aria-hidden','true');for(const k of ['top','title','bill']){const s=document.createElement('span');s.className=`ttk-poster-${k}`;poster.append(s);}box.append(poster);}
- const img=wrap.querySelector('.avatar img');const src=img?.currentSrc||img?.getAttribute('src')||'';
- const url=src?`url("${src.replace(/["\\]/g,'\\$&')}")`:'none';
- if(wrap.style.getPropertyValue('--ttk-av-url')!==url)wrap.style.setProperty('--ttk-av-url',url);
+ const img=box?.querySelector('img');
+ setPhotoUrl(wrap,img?.getAttribute('src')||img?.currentSrc||'');
  const no=mes.getAttribute('mesid')??'';
+ replyDetails(mes,wrap,no);
  const name=txt(mes.querySelector('.ch_name .name_text'))||mes.getAttribute('ch_name')||'';
  const time=txt(mes.querySelector('.ch_name .timestamp'));
  const m=time.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*?\s+(.+)$/);
@@ -210,10 +283,11 @@ function flush(){
 }
 export function syncMessageFooters(enabled,h){hooks=h||hooks;
  if(!enabled){
+  detachEvents?.();detachEvents=null;
   delete document.documentElement.dataset.ttkShelf; // 디자인을 끄면 책장 표시 속성도 남기지 않습니다.
   observer?.disconnect();observer=null;themeObserver?.disconnect();themeObserver=null;if(timer){clearTimeout(timer);timer=null;}dirty.clear();
   document.querySelectorAll('#chat .ttk-foot:not(.ttk-topbar)').forEach(restore);document.querySelectorAll('#chat .ttk-topbar').forEach(n=>n.remove());
-  document.querySelectorAll('#chat .ttk-cap,#chat .ttk-stub,#chat .ttk-poster,#chat .ttk-now,#chat .ttk-shelf,#chat .ttk-bm,#chat .ttk-more').forEach(n=>n.remove());
+  document.querySelectorAll('#chat .ttk-persona-frame,#chat .ttk-reply-time,#chat .ttk-cap,#chat .ttk-stub,#chat .ttk-poster,#chat .ttk-now,#chat .ttk-shelf,#chat .ttk-bm,#chat .ttk-more').forEach(n=>n.remove());
   document.querySelectorAll('#chat .mesAvatarWrapper').forEach(w=>w.style.removeProperty('--ttk-av-url'));
   document.querySelectorAll('#chat .mes[data-ttk-books]').forEach(m=>delete m.dataset.ttkBooks);
   return;
@@ -222,17 +296,22 @@ export function syncMessageFooters(enabled,h){hooks=h||hooks;
  const chat=document.querySelector('#chat');if(!chat)return;
  scan();
  if(observer)return;
+ watchReplies();
  // New messages, streamed text, swipes and edits: only the touched messages are refreshed (debounced).
  observer=new MutationObserver(records=>{
   for(const r of records){
    const el=r.target.nodeType===1?r.target:r.target.parentElement;
    if(!el||el.closest?.(OWN))continue;
+   if(r.type==='attributes'){
+    if(el.matches('.mesAvatarWrapper > .avatar img'))setPhotoUrl(el.closest('.mesAvatarWrapper'),el.getAttribute('src')||'');
+    continue;
+   }
    if(r.target===chat){for(const n of r.addedNodes)if(n.nodeType===1&&n.matches?.('.mes'))dirty.add(n);if(r.removedNodes.length)dirty.add(chat);continue;}
    const mes=el.closest?.('.mes');if(mes)dirty.add(mes);
   }
   if(dirty.size&&!timer)timer=setTimeout(flush,150);
  });
- observer.observe(chat,{childList:true,subtree:true,characterData:true});
+ observer.observe(chat,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['src']});
  // 테마가 바뀌면 머리·바닥 글자(번호·시간 자리)를 새 테마 형식으로 다시 채운다.
  themeObserver?.disconnect();
  themeObserver=new MutationObserver(()=>{if(observer)scan();});

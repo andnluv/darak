@@ -7,7 +7,7 @@
  * they set that is not a thumbnail gets no srcset. If the full-size file fails to load, the srcset is
  * dropped and the thumbnail shows again.
  */
-const IMG = '.mesAvatarWrapper .avatar img';
+const IMG = '.mesAvatarWrapper :is(.avatar,.ttk-persona-frame) img';
 let mo = null;
 
 function fullUrl(src) {
