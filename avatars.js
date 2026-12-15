@@ -44,7 +44,7 @@ export async function shrink(file) {
 export const toBase64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
 export class Avatars {
-    constructor({ getSettings, save } = {}) { this.getSettings = getSettings; this.save = save; this.enabled = false; this.drawer = null; }
+    constructor({ getSettings, save, pairEnabled = () => false } = {}) { this.pairEnabled = pairEnabled; this.getSettings = getSettings; this.save = save; this.enabled = false; this.drawer = null; }
     ctx() { return window.SillyTavern?.getContext?.(); }
     S() { return this.getSettings(); }
 
@@ -59,6 +59,23 @@ export class Avatars {
             try { id = img && new URL(img.dataset.ttkSrc ?? img.getAttribute('src'), location.href).searchParams.get('file'); } catch { id = ''; }
         }
         return id ? `persona:${id}` : '';
+    }
+    replyPhoto(id, useProfiles) {
+        const c = this.ctx(), msg = c?.chat?.[id];
+        if (!msg || msg.is_user || msg.is_system) return null;
+        if (!this.mod && !this.personaModule) {
+            this.personaModule = import('/scripts/personas.js').then(mod => {
+                this.mod = mod;
+                document.dispatchEvent(new Event('ttk-persona-ready'));
+            }).catch(() => {});
+        }
+        const saved = useProfiles && msg.extra?.ttk_reply_persona;
+        const key = saved?.key || this.personaKey();
+        if (!key?.startsWith('persona:')) return null;
+        const file = key.slice(8);
+        const original = c.getThumbnailUrl?.('persona', file) || '/thumbnail?type=persona&file=' + encodeURIComponent(file);
+        const custom = saved ? this.list(key).find(p => p.url === saved.url) : useProfiles && this.activeOf(key);
+        return { key, original, url: custom?.url || original };
     }
     charKey(msg) {
         const c = this.ctx();
@@ -100,10 +117,24 @@ export class Avatars {
     }
     /** Give a freshly rendered message the owner's default picture. */
     stamp(mesId) {
-        const msg = this.ctx()?.chat?.[mesId]; if (!msg || msg.is_system || msg.extra?.ttk_avatar) return;
-        const key = this.ownerOf(msg), pic = key && this.activeOf(key); if (!pic) return;
-        msg.extra = { ...(msg.extra || {}), ttk_avatar: { key, url: pic.url } };
-        this.paint(this.mesEl(mesId), msg); this.ctx().saveChat?.();
+        const msg = this.ctx()?.chat?.[mesId]; if (!msg || msg.is_system) return;
+        let changed = false;
+        if (!msg.is_user && this.pairEnabled() && !msg.extra?.ttk_reply_persona) {
+            const photo = this.replyPhoto(mesId, true);
+            if (photo) {
+                (msg.extra ||= {}).ttk_reply_persona = { key: photo.key, url: photo.url === photo.original ? null : photo.url };
+                changed = true;
+            }
+        }
+        if (!msg.extra?.ttk_avatar) {
+            const key = this.ownerOf(msg), pic = key && this.activeOf(key);
+            if (pic) {
+                (msg.extra ||= {}).ttk_avatar = { key, url: pic.url };
+                this.paint(this.mesEl(mesId), msg);
+                changed = true;
+            }
+        }
+        if (changed) this.ctx().saveChat?.();
     }
     paintAll() { const chat = this.ctx()?.chat || []; document.querySelectorAll('#chat .mes').forEach(e => this.paint(e, chat[Number(e.getAttribute('mesid'))])); }
     addMesButtons(root = document) {
@@ -118,6 +149,9 @@ export class Avatars {
     forget(url) {
         const c = this.ctx(); let n = 0;
         (c?.chat || []).forEach((m, i) => { if (m?.extra?.ttk_avatar?.url === url) { delete m.extra.ttk_avatar; this.paint(this.mesEl(i), m); n++; } });
+        for (const msg of c?.chat || []) {
+            if (msg.extra?.ttk_reply_persona?.url === url) { msg.extra.ttk_reply_persona.url = null; n++; }
+        }
         if (n) c.saveChat?.();
     }
 
@@ -181,6 +215,7 @@ export class Avatars {
     /** v1.7.1: 설정 창 안에 같은 목록을 그립니다(입력창 위 서랍과 별개, 메시지 단위 모드 없음). */
     mountInline(host) { this.inline = host; this.paintInto(host, null, false); }
     render() {
+        if (this.pairEnabled()) document.dispatchEvent(new Event('ttk-persona-ready'));
         if (this.drawer) this.paintInto(this.drawer, this.mode, true);
         if (this.inline) { if (this.inline.isConnected) this.paintInto(this.inline, null, false); else this.inline = null; }
     }
@@ -194,7 +229,10 @@ export class Avatars {
         if (mode != null) {
             const msg = c?.chat?.[mode], key = msg && this.ownerOf(msg);
             if (!key) { d.append(el('p', 'ttk-av-empty', '이 메시지의 주인을 알 수 없습니다.')); return; }
-            d.append(this.group(key, { messageId: mode, msg })); return;
+            d.append(this.group(key, { messageId: mode, msg }));
+            const photo = this.pairEnabled() && this.replyPhoto(mode, true);
+            if (photo) d.append(this.group(photo.key, { messageId: mode, msg, paired: true }));
+            return;
         }
         const ch = c?.characters?.[c?.characterId]?.avatar, pk = this.personaKey();
         if (ch) d.append(this.group(`char:${ch}`, {})); else d.append(el('p', 'ttk-av-empty', c?.groupId ? '그룹 채팅에서는 메시지 단위로 바꿔 주세요. (메시지 메뉴의 ID 아이콘)' : '봇이 선택되어 있지 않습니다.'));
@@ -208,21 +246,32 @@ export class Avatars {
         const c = this.ctx(); let n = 0;
         (c?.chat || []).forEach((m, i) => {
             if (m.is_system) return;
+            if (!m.is_user && this.pairEnabled()) {
+                const photo = this.replyPhoto(i, true);
+                if (photo) (m.extra ||= {}).ttk_reply_persona = { key: photo.key, url: this.activeOf(photo.key)?.url || null };
+            }
             const key = m.extra?.ttk_avatar?.key || (m.is_user ? this.personaKey() : this.charKey(m)), pic = key && this.activeOf(key);
             if (!pic) return;
             m.extra = { ...(m.extra || {}), ttk_avatar: { key, url: pic.url } }; this.paint(this.mesEl(i), m); n++;
         });
         c?.saveChat?.(); window.toastr?.success?.(`메시지 ${n}개에 적용했습니다.`); this.render();
     }
-    group(key, { messageId = null, msg = null }) {
+    group(key, { messageId = null, msg = null, paired = false }) {
+        const field = paired ? 'ttk_reply_persona' : 'ttk_avatar';
+        const pick = url => {
+            if (url || paired) (msg.extra ||= {})[field] = { key, url };
+            else if (msg.extra) delete msg.extra[field];
+            if (!paired) this.paint(this.mesEl(messageId), msg);
+            this.ctx().saveChat?.();
+        };
         const g = el('section', 'ttk-av-group'), pics = this.list(key), act = this.S().owners[key]?.active;
         g.append(el('h4', '', `${key.startsWith('char:') ? '봇' : '페르소나'} · ${this.ownerLabel(key)}`));
-        const grid = el('div', 'ttk-av-grid'), cur = msg?.extra?.ttk_avatar?.url;
+        const grid = el('div', 'ttk-av-grid'), cur = paired ? this.replyPhoto(messageId, true)?.url : msg?.extra?.ttk_avatar?.url;
         for (const p of pics) {
             const cell = el('div', 'ttk-av-cell'), b = el('button', 'ttk-av-pic'), img = el('img'); b.type = 'button'; img.src = p.url; img.alt = p.name || '프로필 사진'; img.loading = 'lazy'; b.append(img);
             const on = messageId != null ? cur === p.url : act === p.id; if (on) cell.classList.add('ttk-av-on'); b.setAttribute('aria-label', p.name || '사진');
             b.addEventListener('click', () => {
-                if (messageId != null) { msg.extra = { ...(msg.extra || {}), ttk_avatar: { key, url: p.url } }; this.paint(this.mesEl(messageId), msg); this.ctx().saveChat?.(); }
+                if (messageId != null) pick(p.url);
                 else { this.S().owners[key].active = p.id; this.save(); }
                 this.render();
             });
@@ -231,7 +280,7 @@ export class Avatars {
             grid.append(cell);
         }
         if (messageId != null) {
-            const reset = el('button', 'ttk-av-add', '원래대로'); reset.type = 'button'; reset.addEventListener('click', () => { if (msg.extra) delete msg.extra.ttk_avatar; this.paint(this.mesEl(messageId), msg); this.ctx().saveChat?.(); this.render(); }); grid.append(reset);
+            const reset = el('button', 'ttk-av-add', '원래대로'); reset.type = 'button'; reset.addEventListener('click', () => { pick(null); this.render(); }); grid.append(reset);
         }
         const add = el('label', 'ttk-av-add', '+ 사진 추가'), input = el('input'); input.type = 'file'; input.accept = 'image/*'; input.multiple = true; input.hidden = true;
         input.addEventListener('change', async () => { add.classList.add('ttk-av-busy'); await this.upload(key, [...input.files]); this.render(); });

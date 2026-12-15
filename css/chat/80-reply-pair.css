@@ -1,0 +1,192 @@
+/* 두 사진이 실제로 있을 때만 별도 지면을 사용한다.
+   ST가 관리하는 .avatar와 보조 사진의 선택자는 분리한다. */
+html[data-ttk-photo=sm] {--pair-scale:.76}
+html[data-ttk-photo=lg] {--pair-scale:1}
+html[data-ttk-theme] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-gap:18px;
+  --pair-size:var(--pw);
+  --pair-width:min(calc(2 * var(--pair-size) + var(--pair-gap)), calc((100% - var(--pair-inset, 24px)) * var(--pair-scale, .91)));
+  --pair-ratio:4 / 5.2;
+  & > .mesAvatarWrapper {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-rows:auto!important;
+    gap:var(--pair-gap)!important;
+    align-items:start!important;
+    justify-self:center!important;
+    width:var(--pair-width)!important;
+    height:auto!important;
+    box-sizing:border-box!important;
+    min-height:0!important;
+    direction:ltr;
+  }
+  & > .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) {
+    grid-row:1!important;
+    grid-column:1!important;
+    position:relative!important;
+    display:block!important;
+    align-self:start!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    width:100%!important;
+    height:auto!important;
+    min-width:0!important;
+    min-height:0!important;
+    max-width:none!important;
+    max-height:none!important;
+    aspect-ratio:var(--pair-ratio)!important;
+    border-radius:var(--pair-radius,0)!important;
+    z-index:1;
+  }
+  & > .mesAvatarWrapper > .ttk-persona-frame {grid-column:2!important}
+  & > .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) img {
+    display:block!important;position:static!important;
+    box-sizing:border-box!important;
+    width:100%!important;height:100%!important;
+    min-width:0!important;min-height:0!important;
+    max-height:none!important;max-width:none!important;
+    margin:0!important;padding:0!important;border:0!important;
+    aspect-ratio:auto!important;object-fit:cover!important;
+    object-position:center 20%!important;border-radius:inherit!important;
+  }
+}
+
+/* 사진 위아래에 제목과 본문을 놓는다. 책장은 별도 행을 유지한다. */
+html:is([data-ttk-theme=paper],[data-ttk-theme=mukun],[data-ttk-theme=yuanchuang],[data-ttk-theme=najeon],[data-ttk-theme=neon],[data-ttk-theme=yeobaek])
+body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto!important;
+  & > .mesAvatarWrapper {grid-area:1 / 1!important;margin:0!important}
+  & > .ttk-now {grid-area:2 / 1!important;min-width:0;max-width:100%;box-sizing:border-box}
+  & > .ttk-shelf {grid-row:3!important}
+  & > .mes_block {grid-row:4!important}
+}
+
+/* 페이퍼 — 한 쌍의 인화 사진과 중앙 책 제목 */
+html[data-ttk-theme=paper] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-gap:clamp(16px,3vw,28px);
+  & > .ttk-now {margin-top:18px;align-items:center;text-align:center;padding:0}
+  & .ttk-persona-frame {padding:5%;background-color:#fffdf8;box-shadow:0 0 0 1px #0001,0 8px 18px var(--ttk-shadow)}
+  & .ttk-persona-frame::before, & .ttk-persona-frame::after {
+    content:'';position:absolute;width:36%;aspect-ratio:4.2;pointer-events:none;
+    transform:rotate(45deg);background:color-mix(in srgb,var(--ttk-accent) 18%,#eDE3cb);opacity:.88
+  }
+  & .ttk-persona-frame::before {right:-10%;top:4%}
+  & .ttk-persona-frame::after {left:-10%;bottom:4%}
+}
+
+/* 녹턴 — 한 장의 영화 포스터 안에서 두 컷과 하단 타이틀 폭을 맞춘다. */
+html[data-ttk-theme=nocturne] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-ratio:2 / 3;--pair-inset:0px;--pair-gap:16px;
+  & > .ttk-now {width:var(--pair-width)!important}
+  & .ttk-persona-frame {background:#0a0907;box-shadow:0 0 0 1px color-mix(in srgb,var(--ttk-accent) 60%,transparent),0 0 0 5px #0b0a08,0 0 0 6px color-mix(in srgb,var(--ttk-accent) 30%,transparent)}
+}
+
+/* 포슬린 — 두 개의 메달리온. 스튜디오 — 그림자가 겹치지 않는 화보. */
+html[data-ttk-theme=porcelain] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-ratio:1;--pair-radius:50%;--pair-gap:22px;
+  & .ttk-persona-frame {box-shadow:0 0 0 3px var(--ttk-ai),0 0 0 4.5px var(--ttk-accent)}
+}
+html[data-ttk-theme=studio] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-gap:24px;
+  & .ttk-persona-frame {box-shadow:12px 12px 0 var(--ttk-accent)}
+}
+
+/* 묵운 — 먹 번짐 위에 종이 매트 두 장, 그 아래 왼쪽에 이름표 */
+html[data-ttk-theme=mukun] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-gap:14px;
+  & > .ttk-now {width:var(--pair-width);justify-self:center;gap:8px;padding-top:16px}
+  & .ttk-persona-frame {padding:8px;background-color:color-mix(in srgb,var(--ttk-surface) 70%,#fff);box-shadow:0 0 0 1px color-mix(in srgb,var(--ttk-text) 42%,var(--ttk-surface)),0 1px 6px var(--ttk-shadow)}
+  & .ttk-persona-frame img {box-shadow:0 0 0 1px rgba(43,41,36,.55);filter:sepia(.18) saturate(.78) contrast(.94) brightness(1.03)}
+  & .ttk-persona-frame::after {content:'';position:absolute;inset:8px;pointer-events:none;background:var(--ttk-img-mk-photo-paper) 0 0/256px 256px;mix-blend-mode:multiply;opacity:.9;box-shadow:inset 0 0 18px rgba(247,246,242,.55)}
+}
+
+/* 원창·나전 — 바깥 장식이 사진과 명패를 함께 감싼다. */
+html:is([data-ttk-theme=yuanchuang],[data-ttk-theme=najeon]) body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  &::before, &::after {grid-row:1 / 3!important}
+  & > .ttk-now {justify-self:center;width:var(--pair-width);min-width:0}
+}
+html[data-ttk-theme=yuanchuang] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-gap:26px;--pair-inset:calc(2 * var(--yc-in));--pair-ratio:1;--pair-radius:50%;
+  & > .mesAvatarWrapper {margin-top:var(--yc-m)!important}
+  & .ttk-persona-frame {background:var(--ttk-raised);box-shadow:0 0 0 1.5px var(--ttk-accent),0 0 0 5px var(--yc-bg),0 0 0 6px var(--ttk-accent),0 0 0 9px var(--yc-bg)}
+  & > .ttk-now {margin:20px 0 var(--yc-m);padding:12px 12px 12px 58px;min-height:76px;justify-content:center;gap:5px}
+  & > .ttk-now::before {width:38px;height:54px;top:8px;left:12px}
+  & .ttk-now-meta {white-space:normal;flex-wrap:wrap}
+}
+html[data-ttk-theme=najeon] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-gap:30px;--pair-inset:calc(2 * var(--nj-in));
+  & > .mesAvatarWrapper {margin-top:calc(var(--nj-m) + 8px)!important}
+  & .ttk-persona-frame {background:#2a2420}
+  & .ttk-persona-frame::after {content:'';display:block;position:absolute;inset:-10px;z-index:2;pointer-events:none;border:12px solid transparent;border-image:var(--ttk-img-nj-photo) 24 / 12px / 0 round;filter:url(#ttk-nj-tint)}
+  & > .ttk-now {position:relative;margin:24px 0 var(--nj-m);gap:6px}
+  & > .ttk-now > .ttk-now-orn {top:0;right:0;width:42%;opacity:.65}
+  & .ttk-now-meta {flex-wrap:wrap;white-space:normal}
+}
+
+/* 1비트 — 야경을 창 전체에 펼치고 파일 정보는 사진 아래의 별도 행으로 이동 */
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-size:calc(var(--ob-pw) * var(--pw-k,1));
+  --pair-gap:14px;
+  --ob-il:0px;--ob-bw:(100% - 0px);
+  & > .mesAvatarWrapper {
+    grid-column:2 / 6!important;grid-row:2!important;
+    width:100%!important;padding:16px 12px 20px!important;
+    grid-template-columns:repeat(2,minmax(0,min(var(--pair-size),calc((100% - var(--pair-gap)) * var(--pair-scale,.91) / 2))))!important;
+    justify-content:center!important;
+  }
+  & > .mesAvatarWrapper::before, & > .mesAvatarWrapper::after {inset:0!important}
+  & .ttk-persona-frame {
+    border:8px solid transparent!important;border-image:var(--ttk-img-ob-pxframe) 4 / 8px / 0 stretch!important;
+    filter:drop-shadow(3px 3px 0 var(--ttk-text));background:var(--ttk-raised)
+  }
+  & > .ttk-now > :is(.ttk-now-name,.ttk-now-kind,.ttk-now-meta,.ttk-now-tok) {
+    grid-row:3!important;margin-top:8px!important;margin-bottom:4px!important
+  }
+}
+html[data-ttk-theme=onebit][data-ttk-photo-fx=mono] #chat .ttk-persona-frame img {filter:grayscale(1) contrast(1.25)!important}
+
+/* 네온 — 2분할 화면의 중앙에 초점선, 아래에 번호와 바코드 */
+html[data-ttk-theme=neon] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-ratio:15 / 17;--pair-gap:12px;--pair-inset:0px;
+  &::before {grid-area:1 / 1;top:0;right:50%;height:100%}
+  &::after {grid-area:1 / 1;left:0;right:0;top:82%}
+  & > .mesAvatarWrapper {position:relative!important}
+  & > .mesAvatarWrapper::before {top:calc(82% - 13px);right:calc(50% - 13px)}
+  & > .mesAvatarWrapper::after {top:12px;right:12px}
+  & .ttk-persona-frame {overflow:hidden;background:#2a2d2a}
+  & .ttk-persona-frame img {filter:contrast(1.05)}
+  & > .ttk-now {
+    height:auto;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto auto auto;gap:8px 12px;margin-top:12px;
+  }
+  & > .ttk-now > .ttk-now-orn {grid-area:1 / 1;inset:0;width:100%;height:100%}
+  & > .ttk-now::before, & > .ttk-now::after {grid-area:1 / 1}
+  & > .ttk-now::before {left:-6px;top:-6px}
+  & > .ttk-now::after {right:-6px;top:auto;bottom:-6px}
+  & > .ttk-now > .ttk-now-eyebrow {grid-area:1 / 1;display:flex!important;align-items:center;gap:8px}
+  & > .ttk-now > .ttk-now-eyebrow::before {width:24px;height:24px;margin:0}
+  & > .ttk-now > .ttk-now-by {grid-area:2 / 1;margin:0;font-size:clamp(32px,6vw,60px);line-height:1}
+  & > .ttk-now > .ttk-now-by::after {display:none}
+  & > .ttk-now > .ttk-now-name {grid-area:2 / 2;align-self:center;margin:0;font-size:clamp(18px,4vw,32px)}
+  & > .ttk-now > .ttk-now-tag {position:static;grid-area:1 / 2;justify-self:end;max-width:100%;box-sizing:border-box;overflow:hidden}
+  & > .ttk-now > :is(.ttk-now-meta,.ttk-now-tok) {grid-row:3}
+}
+html[data-ttk-theme=neon][data-ttk-photo-fx=glitch] #chat .ttk-persona-frame {
+  &::before, &::after {
+    content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(var(--channel),var(--channel)),linear-gradient(#808080,#808080),var(--ttk-av-url) center 20%/cover no-repeat;
+    background-blend-mode:multiply,saturation,normal;mix-blend-mode:lighten;opacity:.9;
+  }
+  &::before {--channel:var(--ttk-accent);transform:translateX(2px)}
+  &::after {--channel:#ff3d7f;transform:translateX(-2px)}
+}
+
+/* 여백 — 한지 위 두 폭과 오른쪽 낙관, 바깥쪽 모란 여백 확보 */
+html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
+  --pair-gap:clamp(12px,3vw,26px);--pair-inset:14%;
+  & > .mesAvatarWrapper::after {width:30%;left:85%;top:auto;bottom:-5%}
+  & .ttk-persona-frame img {filter:saturate(.9) sepia(.06) brightness(.97)}
+  & .ttk-persona-frame::after {content:'';position:absolute;inset:0;pointer-events:none;background:var(--ttk-img-yb-paper) 0 0/256px 256px}
+  & > .ttk-now {width:var(--pair-width);justify-self:center;padding-top:18px;gap:6px}
+}

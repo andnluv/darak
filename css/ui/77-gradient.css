@@ -82,32 +82,32 @@ html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-grad-border]:is([data-the
   background-repeat:no-repeat!important}
 
 /* 프로필 사진의 기존 여백과 외곽선만 칠한다. */
-html:is([data-ttk-theme=paper],[data-ttk-theme=mukun])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
+html:is([data-ttk-theme=paper],[data-ttk-theme=mukun])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame){
   background-image:var(--ttk-g-frame)!important}
 
 /* 바깥쪽 선은 사진 크기와 글리치 효과에 영향을 주지 않는다. 나전은 자개 장식 바깥에 그린다. */
-html:is([data-ttk-theme=nocturne],[data-ttk-theme=neon],[data-ttk-theme=yeobaek],[data-ttk-theme=najeon])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
+html:is([data-ttk-theme=nocturne],[data-ttk-theme=neon],[data-ttk-theme=yeobaek],[data-ttk-theme=najeon])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame){
   border-image:var(--ttk-g-frame) 1 / 2px / 2px stretch!important}
-html[data-ttk-theme=najeon][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
+html[data-ttk-theme=najeon][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame){
   border-image-outset:12px!important}
-html[data-ttk-theme=studio][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
+html[data-ttk-theme=studio][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame){
   box-shadow:none!important;
   border-image:var(--ttk-g-frame) 1 / 0 12px 12px 0 / 0 12px 12px 0 stretch!important}
 
 /* 픽셀 액자 안쪽에 선을 더한다. */
-html[data-ttk-theme=onebit][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::before{
+html[data-ttk-theme=onebit][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame)::before{
   content:''!important;display:block!important;position:absolute;inset:0;pointer-events:none;z-index:2;
   border:2px solid transparent;border-image:var(--ttk-g-frame) 1!important}
 
 /* 원형 프레임은 사진 바깥에 고리만 표시한다. */
-html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar{
+html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame){
   overflow:visible!important}
-html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::before{
+html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang])[data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame)::before{
   content:''!important;display:block!important;position:absolute;inset:-5px;pointer-events:none;
   padding:2px;border-radius:50%;background:var(--ttk-g-frame)!important;
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
-html[data-ttk-theme=yuanchuang][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::before{
+html[data-ttk-theme=yuanchuang][data-ttk-grad~=frame] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame)::before{
   inset:-6px}
 
 #ttk-panel .ttk-grad-strip.ttk-frame-sample{
@@ -194,10 +194,10 @@ html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes .ttk-
   @media(max-width:600px){
     html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes{
       --ttk-nj-corner:18px}}
-  html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::after{
+  html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame)::after{
     --ttk-orn-edge:var(--ttk-img-nj-photo) 24 / 12px round}
   html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes::before,
-  html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes .mesAvatarWrapper .avatar::after{
+  html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes .mesAvatarWrapper :is(.avatar,.ttk-persona-frame)::after{
     border-image:none!important;filter:none!important;
     background:var(--ttk-pearl-fill)!important;background-origin:border-box!important;background-blend-mode:multiply;
     -webkit-mask-box-image:var(--ttk-orn-edge);mask-border:var(--ttk-orn-edge)}
