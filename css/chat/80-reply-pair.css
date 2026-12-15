@@ -1,0 +1,33 @@
+/* Dual reply portraits: reuse each theme's own avatar frame and decorations.
+   Only messages with a visible persona portrait participate. */
+html[data-ttk-theme] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])){
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,18px);
+ align-items:start!important;box-sizing:border-box;
+}
+html[data-ttk-theme] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])) > .avatar{
+ width:100%!important;max-width:none!important;min-width:0!important;align-self:start;
+}
+html[data-ttk-theme] body #chat#chat .mes.mes .mesAvatarWrapper > .ttk-persona-frame[hidden]{display:none!important}
+html[data-ttk-theme] body #chat#chat .mes.mes .mesAvatarWrapper > .ttk-persona-frame:not([hidden]){display:block!important}
+html[data-ttk-theme] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])) > .avatar img{
+ display:block!important;width:100%!important;height:auto!important;aspect-ratio:4/5.2!important;object-fit:cover!important;object-position:center 20%!important;
+}
+html:is([data-ttk-theme=porcelain],[data-ttk-theme=yuanchuang]) body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])) > .avatar img{
+ aspect-ratio:1!important;border-radius:50%!important;
+}
+html:is([data-ttk-theme=porcelain],[data-ttk-theme=studio],[data-ttk-theme=nocturne]) body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])){
+ --ttk-pair-width:min(calc(2 * var(--pw) + 18px),100%);
+}
+html:is([data-ttk-theme=porcelain],[data-ttk-theme=studio],[data-ttk-theme=nocturne]) body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])){
+ width:var(--ttk-pair-width)!important;
+}
+html[data-ttk-theme=nocturne] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) > .ttk-now{width:var(--ttk-pair-width)}
+/* Side-column themes: keep the existing reading header alongside a compact pair. */
+html:is([data-ttk-theme=paper],[data-ttk-theme=mukun],[data-ttk-theme=yuanchuang],[data-ttk-theme=najeon],[data-ttk-theme=yeobaek]) body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])){gap:clamp(12px,2.5vw,22px)}
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])){
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;
+}
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden]))::before,
+html[data-ttk-theme=onebit] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden]))::after{display:none!important}
+html[data-ttk-theme=neon] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])) > .avatar{height:var(--ne-h)!important}
+html[data-ttk-theme=neon] body #chat#chat .mes.mes .mesAvatarWrapper:has(> .ttk-persona-frame:not([hidden])) > .avatar img{height:100%!important;aspect-ratio:auto!important}
