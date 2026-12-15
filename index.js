@@ -56,7 +56,7 @@ function merge(raw){const userFonts=normalizeUserFonts(raw?.userFonts);setUserFo
 const failed=new Map();
 function guard(name,fn,cleanup){try{return fn();}catch(e){console.error(`[DARAK] ${name} 오류`,e);try{cleanup?.();}catch{}if(!failed.has(name)){failed.set(name,String(e?.message||e).slice(0,160));globalThis.toastr?.error?.(`${name}에서 오류가 나 이 모듈만 멈췄습니다. 다른 모듈은 계속 동작합니다. 자세한 내용은 다락방 설정 맨 위에 있습니다.`,'다락방',{timeOut:9000});}showFailures();}}
 function showFailures(){const lf=document.getElementById('ttk-launcher-fail');if(lf){lf.hidden=!failed.size;lf.textContent=failed.size?`멈춘 모듈 ${failed.size}개. 설정 창을 열면 맨 위에 자세한 내용이 있습니다.`:'';}const box=document.getElementById('ttk-failures');if(!box)return;box.hidden=!failed.size;if(!failed.size)return;box.replaceChildren(el('strong','','멈춘 모듈이 있습니다'),...[...failed].map(([n,m])=>el('p','',`${n}: ${m}`)),el('p','','나머지 모듈은 그대로 동작합니다. 브라우저 콘솔(F12)의 [DARAK] 줄에 자세한 오류가 있습니다. 페이지를 새로고침하면 다시 시도합니다.'));}
-const pairEnabled=()=>settings.modules.design&&settings.design.replyPair&&settings.design.photoSize!=='off'&&Object.hasOwn(THEMES,settings.design.theme);
+const pairEnabled=()=>settings.modules.design&&settings.design.replyPair&&settings.design.photoSize!=='off'&&['porcelain','studio'].includes(settings.design.theme);
 const footerHooks={
  duration:()=>settings.design.replyDuration,
  persona:id=>pairEnabled()&&avatars?.replyPhoto(id,settings.modules.avatars),
@@ -631,14 +631,14 @@ function build(){
  const sliders=el('div','ttk-slider-grid');slider(sliders,'글자 크기','size',10,23,1,v=>`${v}px`,syncPreview);slider(sliders,'줄간격','lineHeight',1.4,2.4,.05,v=>Number(v).toFixed(2),syncPreview);slider(sliders,'자간','letterSpacing',-.6,1.8,.1,v=>`${Number(v).toFixed(1)}px`,syncPreview);slider(sliders,'문단 간격','paragraphSpacing',0,32,1,v=>`${v}px`,syncPreview);controls.append(sliders);
  const photoRow=el('div','ttk-field ttk-photo-row');photoRow.append(el('strong','','메시지 프로필 사진'));const photoSeg=el('div','ttk-seg');photoSeg.setAttribute('role','group');photoSeg.setAttribute('aria-label','메시지 프로필 사진');const photoBtns={};for(const [value,label] of PHOTO_SIZES){const b=el('button','ttk-seg-btn',label);b.type='button';b.addEventListener('click',()=>{settings.design.photoSize=value;syncPhoto();changed();});photoBtns[value]=b;photoSeg.append(b);}photoRow.append(photoSeg,el('small','ttk-note','끄면 사진 없이 이름과 시간만 표시합니다. 작게·크게는 테마 기본 크기를 기준으로 사진만 줄이거나 키웁니다.'));controls.append(photoRow);
  const durationRow=checkRow('응답 소요 시간','봇 답변 아래에 생성 시작부터 완료까지 걸린 시간을 표시합니다.');
- const pairRow=checkRow('응답에 프로필 사진 두 장 표시','모든 테마에서 응답의 왼쪽은 봇, 오른쪽은 페르소나로 표시합니다.');
+ const pairRow=checkRow('응답에 프로필 사진 두 장 표시','포슬린·스튜디오에서 왼쪽은 봇, 오른쪽은 페르소나로 표시합니다.');
  controls.append(durationRow.row,pairRow.row);
  durationRow.box.onchange=()=>{settings.design.replyDuration=durationRow.box.checked;changed();};
  pairRow.box.onchange=()=>{settings.design.replyPair=pairRow.box.checked;changed();};
  const syncPhoto=()=>{
   durationRow.box.checked=settings.design.replyDuration;
   pairRow.box.checked=settings.design.replyPair;
-  pairRow.box.disabled=settings.design.photoSize==='off';
+  pairRow.box.disabled=settings.design.photoSize==='off'||!['porcelain','studio'].includes(settings.design.theme);
   for(const [v,b] of Object.entries(photoBtns))b.setAttribute('aria-pressed',String(settings.design.photoSize===v));};syncPhoto();
  let gradPaint=null;
  const colors=el('details','ttk-subsection');colors.open=true;colors.append(el('summary','','테마 컬러 변경 · 컬러칩')); const grid=el('div','ttk-color-grid');const colorInputs={};const paletteLabels={bg:'전체 배경',surface:'패널',raised:'보조 패널',text:'본문 글자',muted:'보조 글자',accent:'강조색',border:'테두리',user:'사용자 메시지',ai:'AI 메시지'};
