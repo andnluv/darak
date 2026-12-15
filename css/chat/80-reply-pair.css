@@ -205,66 +205,48 @@ html[data-ttk-theme=najeon][data-ttk-grad~=decor] body #chat#chat .mes.mes:has(>
 
 /* 1비트 — 야경을 창 전체에 펼치고 파일 정보는 사진 아래의 별도 행으로 이동 */
 html[data-ttk-theme=onebit] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) {
-  --stagger:clamp(12px,2vw,24px);
   --pair-size:calc(var(--ob-pw) * var(--pw-k,1));
-  --pair-gap:14px;
   --ob-il:0px;--ob-bw:(100% - 0px);
+  --ob-sky:clamp(76px,24vw,114px);
+  --ob-panorama:-241px -22px / 576px 465px;
+  @media(width > 600px){
+    --ob-sky:clamp(114px,18vw,144px);
+    --ob-panorama:-72px -32px / 768px 620px
+  }
+  --pair-gap:8px;
+  --pair-ratio:1.12;
   & > .mesAvatarWrapper {
     grid-column:2 / 6!important;grid-row:2!important;
-    width:100%!important;padding:16px 5% calc(16px + var(--stagger))!important;
-    grid-template-columns:repeat(2,minmax(0,min(var(--pair-size),calc((100% - var(--pair-gap)) * var(--pair-scale,.91) / 2))))!important;
-    justify-content:start!important;
+    width:100%!important;
+    padding:calc(var(--ob-sky) + 12px) 0 12px!important;
+    grid-template-columns:repeat(2,minmax(0,min(var(--pair-size),calc(47% * var(--pair-scale,.94)))))!important;
+    justify-content:center!important;
+    background:var(--ttk-text)!important;
+    border:1px solid var(--ttk-text)!important
   }
-  & > .mesAvatarWrapper::before, & > .mesAvatarWrapper::after {inset:0!important}
-  @media(width > 600px){
-    & .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) {padding-top:15px}
-    & .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame)::after {
-      content:''!important;display:block!important;position:absolute;top:0;left:0;right:0;height:12px;pointer-events:none;
-      border-bottom:1px solid var(--ttk-text);
-      background:linear-gradient(var(--ttk-text),var(--ttk-text)) right 2px center / 8px 8px no-repeat,
-        repeating-linear-gradient(var(--ttk-text) 0 1px,transparent 1px 3px) 2px 2px / calc(100% - 16px) 9px no-repeat
-    }
-    & .ttk-persona-frame {
-      top:var(--stagger);
-      border:8px solid transparent!important;border-image:var(--ttk-img-ob-pxframe) 4 / 8px / 0 stretch!important;
-      filter:drop-shadow(3px 3px 0 var(--ttk-text));background:var(--ttk-raised)
-    }
+  /* 1px 점을 아래로 갈수록 촘촘하게 배치한다. */
+  & > .mesAvatarWrapper::before {
+    --dot:conic-gradient(at 1px 1px,transparent 270deg,var(--ttk-ai) 0);
+    inset:var(--ob-sky) 0 0!important;
+    background:
+      var(--dot) 0 0 / 8px 8px,
+      linear-gradient(var(--ttk-text) 25%,transparent 25%),
+      var(--dot) 0 0 / 4px 4px,
+      linear-gradient(var(--ttk-text) 70%,transparent 70%),
+      var(--dot) 2px 2px / 4px 4px;
+    opacity:.52
   }
-  /* 작은 화면은 야경 아래에 두 컷을 둔다. 1px 점의 간격만 단계적으로 줄인다. */
-  @media(max-width:600px){
-    --ob-sky:clamp(76px,24vw,114px);
-    --pair-gap:8px;
-    --pair-ratio:1.12;
-    & > .mesAvatarWrapper {
-      padding:calc(var(--ob-sky) + 12px) 0 12px!important;
-      grid-template-columns:repeat(2,minmax(0,min(var(--pair-size),calc(47% * var(--pair-scale,.94)))))!important;
-      justify-content:center!important;
-      background:var(--ttk-text)!important;
-      border:1px solid var(--ttk-text)!important
-    }
-    & > .mesAvatarWrapper::before {
-      --dot:conic-gradient(at 1px 1px,transparent 270deg,var(--ttk-ai) 0);
-      top:var(--ob-sky)!important;
-      background:
-        var(--dot) 0 0 / 8px 8px,
-        linear-gradient(var(--ttk-text) 25%,transparent 25%),
-        var(--dot) 0 0 / 4px 4px,
-        linear-gradient(var(--ttk-text) 70%,transparent 70%),
-        var(--dot) 2px 2px / 4px 4px;
-      opacity:.52
-    }
-    & > .mesAvatarWrapper::after {
-      bottom:auto!important;height:var(--ob-sky);
-      mask:var(--ttk-img-ob-cute) -241px -22px / 576px 465px repeat-x,
-        linear-gradient(#000 calc(100% - 16px),transparent);
-      mask-composite:intersect
-    }
-    & > .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) {
-      padding:4px;filter:none;
-      border:1px solid var(--ttk-ai)!important;border-image:none!important;
-      box-shadow:inset 0 0 0 2px var(--ttk-text),inset 0 0 0 3px var(--ttk-ai)!important;
-      background:var(--ttk-text)!important
-    }
+  & > .mesAvatarWrapper::after {
+    inset:0 0 auto!important;height:var(--ob-sky);
+    mask:var(--ttk-img-ob-cute) var(--ob-panorama) repeat-x,
+      linear-gradient(#000 calc(100% - 16px),transparent);
+    mask-composite:intersect
+  }
+  & > .mesAvatarWrapper > :is(.avatar,.ttk-persona-frame) {
+    padding:4px;filter:none;
+    border:1px solid var(--ttk-ai)!important;border-image:none!important;
+    box-shadow:inset 0 0 0 2px var(--ttk-text),inset 0 0 0 3px var(--ttk-ai)!important;
+    background:var(--ttk-text)!important
   }
   & > .ttk-now > :is(.ttk-now-name,.ttk-now-kind,.ttk-now-meta,.ttk-now-tok) {
     grid-row:3!important;margin-top:8px!important;margin-bottom:4px!important
