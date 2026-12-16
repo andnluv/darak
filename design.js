@@ -13,7 +13,7 @@ export const THEMES = Object.freeze({
   najeon: {name:'나전 · Najeon', description:'검은 옻칠 위 자개 꽃가지와 끊음질 사진 틀', bg:'#0C0A09', surface:'#1D1714', raised:'#2A2420', text:'#D8D2CA', muted:'#A8A097', accent:'#BFE0D5', border:'#3A322C', user:'#1B1613', ai:'#17120F', shadow:'rgba(0,0,0,.5)', font:'notoserif'},
   onebit: {name:'1비트 · OneBit', description:'흑백 1비트 옛 OS 창 — 목록 보기 머리와 픽셀 사진 틀', bg:'#BDBAB1', surface:'#EDEADF', raised:'#D6D3C8', text:'#1C1C1C', muted:'#55534D', accent:'#1C1C1C', border:'#1C1C1C', user:'#EDEADF', ai:'#EDEADF', shadow:'rgba(28,28,28,1)', font:'nanumgothiccoding'},
   neon: {name:'네온 · Neon', description:'라임 네온 포스터 — 초점 선과 색수차', bg:'#121312', surface:'#1A1C1A', raised:'#202320', text:'#C9CCC5', muted:'#8A8F86', accent:'#C6F24E', border:'#2E312D', user:'#202320', ai:'#1A1C1A', shadow:'rgba(0,0,0,.45)', font:'ibmplex'},
-  yeobaek: {name:'여백 · Yeobaek', description:'흰 한지 여백에 모란 선화 한 가지와 붉은 낙관', bg:'#FAFAF8', surface:'#FFFFFF', raised:'#F2F2EF', text:'#2E3232', muted:'#666A68', accent:'#264A40', border:'#E2E1DC', user:'#F5F5F2', ai:'#FFFFFF', shadow:'rgba(40,60,50,.10)', font:'gowunbatang'}
+  yeobaek: {name:'여백 · Yeobaek', description:'흰 한지 여백에 모란 선화 한 가지와 은은한 낙관', bg:'#FAFAF8', surface:'#FFFFFF', raised:'#F2F2EF', text:'#2E3232', muted:'#666A68', accent:'#264A40', border:'#E2E1DC', user:'#F5F5F2', ai:'#FFFFFF', shadow:'rgba(40,60,50,.10)', font:'gowunbatang'}
 });
 // v0.12.0: previous default palettes (exact values only) are upgraded to the new concept palettes; personalised ones are kept.
 const LEGACY_DEFAULTS=Object.freeze([
