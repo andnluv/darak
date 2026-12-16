@@ -25,7 +25,7 @@ import {GRAD_PARTS,gradientTargets,gradientCss,resolveStop,weakestContrast,contr
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
 import {syncComposerIcons} from './composer-icons.js';
 import {markDropcap} from './dropcap.js';
-import {applyDesign,teardownDesign,normalizeDesign,selectTheme,resetPalette,fontPreviewNode,THEMES,FONTS,FONT_GROUPS,PHOTO_SIZES,USER_FONT_MAX,normalizeUserFonts,setUserFonts,sanitizeFontFaceCode,userFontId,WEIGHT_STEPS,UNDERLINES,fontWeights,resolveWeight,emphasisOf,DIALOGUE_FOLLOW,followDialogue,MY_PALETTE_MAX,presetFromDesign,applyPreset,samePreset,MARKER_PCT_DEFAULT,MARKER_PCT_MIN,MARKER_PCT_MAX,encodePreset,decodePresets,normalizeSavedPalettes} from './design.js';
+import {applyDesign,teardownDesign,normalizeDesign,selectTheme,resetPalette,fontPreviewNode,THEMES,FONTS,FONT_GROUPS,PHOTO_SIZES,USER_FONT_MAX,normalizeUserFonts,setUserFonts,sanitizeFontFaceCode,userFontId,WEIGHT_STEPS,UNDERLINES,fontWeights,resolveWeight,emphasisOf,DIALOGUE_FOLLOW,followDialogue,MY_PALETTE_MAX,presetFromDesign,applyPreset,samePreset,MARKER_PCT_DEFAULT,MARKER_PCT_MIN,MARKER_PCT_MAX,encodePreset,planPresetImport,normalizeSavedPalettes} from './design.js';
 
 // v1.9.2: 컬러 피커 옆에 색 코드(#RRGGBB) 입력칸을 붙인다. 코드로 넣으면 피커의 input 이벤트를 그대로 흘려 저장·미리보기가 같은 길을 탄다.
 // 코드에서 input.value를 바꿔도(테마 전환 등) 입력칸이 따라오도록 이 피커의 value 설정만 감싼다.
@@ -43,7 +43,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.19.4';
+const VERSION = '1.19.5';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -653,13 +653,24 @@ function build(){
  chips.append(chipRow);colors.append(chips);
  // v1.9.0: 내 컬러 프리셋 — 지금 색을 이름 붙여 저장해 두고 눌러서 갈아끼운다. 공유 코드(한 줄 글자)로 주고받는다.
  const mine=el('div','ttk-accent-chip-wrap ttk-my-palettes');mine.append(el('strong','','내 컬러 프리셋'));
- mine.append(el('small','ttk-note','지금 색(테마 컬러 9색 + 대사 글자색 · 형광펜 색)을 이름 붙여 저장하고, 눌러서 바로 갈아끼웁니다. 프리셋은 만든 테마에 묶여 있어서 그 테마를 고르면 보입니다.'));
+ mine.append(el('small','ttk-note','테마 컬러 9색과 대사 글자색, 형광펜, 그라데이션을 함께 저장합니다. 프리셋은 원본 테마를 선택하면 보입니다.'));
  const myRow=el('div','ttk-palette-chips ttk-my-palette-chips');const myEmpty=el('small','ttk-note ttk-my-palette-empty');const myOther=el('small','ttk-note');
  let mySel=null;
  const toast=(kind,msg)=>globalThis.toastr?.[kind]?.(msg,'다락방');const tName=id=>THEMES[id].name.split(' · ')[0];
  const myList=()=>settings.design.savedPalettes||(settings.design.savedPalettes=[]);
  const selected=()=>myList().find(p=>p.id===mySel)||null;
  const selBtns=[];const selBtn=(label,action,cls)=>{const b=btn(label,()=>{const p=selected();if(p)action(p);},cls);selBtns.push(b);return b;};
+ const palettePreview=text=>{
+  if(!text.trim())return '';
+  const {presets,bad,auto,full}=planPresetImport(text,myList());
+  if(!presets.length)return '공유 코드를 확인해 주세요.';
+  const lines=presets.slice(0,MY_PALETTE_MAX).map(p=>`[${tName(p.theme)}] ${p.name}`);
+  if(presets.length>lines.length)lines.push(`외 ${presets.length-lines.length}개`);
+  if(auto.length)lines.unshift(`부분 그라데이션 프리셋 자동 적용 · ${auto.map(p=>tName(p.theme)).join(' / ')}`);
+  if(full)lines.push(`저장 공간 부족 · ${full}개 제외`);
+  if(bad)lines.push(`읽지 못한 코드 ${bad}개`);
+  return lines.join('\n');
+ };
  const myActs=el('div','ttk-actions ttk-my-palette-actions');
  myActs.append(btn('지금 색 저장',async()=>{
   const list=myList();if(list.length>=MY_PALETTE_MAX){toast('error',`프리셋은 ${MY_PALETTE_MAX}개까지 저장할 수 있습니다. 안 쓰는 것을 지운 뒤 다시 저장해 주세요.`);return;}
@@ -667,18 +678,37 @@ function build(){
   const n=list.filter(p=>p.theme===settings.design.theme).length+1;const name=await inputAsk('프리셋 이름을 적어 주세요. (24자까지)',`${tName(settings.design.theme)} ${n}`,{ok:'저장'});if(name===null)return;
   const preset=presetFromDesign(settings.design,name);list.push(preset);mySel=preset.id;renderMyPalettes();changed();toast('success',`「${preset.name}」 저장됨 · 공유하려면 아래 「공유 코드 복사」를 누르세요.`);
  }),btn('공유 코드 붙여넣기',async()=>{
-  const text=await inputAsk('받은 공유 코드(DARAK-COLOR-1:로 시작)를 붙여 넣어 주세요.\n여러 개를 한꺼번에 넣어도 되고, 앞뒤에 다른 글이 섞여 있어도 코드만 찾아 읽습니다.','',{ok:'가져오기'});if(text===null||!text.trim())return;
-  const {presets,bad}=decodePresets(text);const list=myList();let added=0,dup=0,full=0;const themes={};let last=null;
-  for(const p of presets){if(list.some(q=>samePreset(q,p))){dup++;continue;}if(list.length>=MY_PALETTE_MAX){full++;continue;}const item=normalizeSavedPalettes([{...p,id:undefined}])[0];list.push(item);added++;themes[tName(p.theme)]=(themes[tName(p.theme)]||0)+1;last=item;if(p.theme===settings.design.theme)mySel=item.id;}
+  const text=await inputAsk('DARAK-COLOR-1:로 시작하는 공유 코드를 붙여 넣으세요. 코드마다 원본 테마와 프리셋 이름이 표시됩니다.','',{ok:'가져오기',multiline:true,preview:palettePreview});
+  if(!text?.trim())return;
+  const list=myList(),{presets,bad,added,dup,full,auto}=planPresetImport(text,list);
   if(!presets.length){toast('error',bad?'공유 코드를 읽지 못했습니다. 코드가 잘리지 않았는지 확인해 주세요.':'공유 코드를 찾지 못했습니다. DARAK-COLOR-1:로 시작하는 글자를 통째로 붙여 넣어 주세요.');return;}
-  const parts=[];if(added)parts.push(`${added}개 추가 (${Object.entries(themes).map(([k,v])=>`${k} ${v}`).join(' · ')})`);if(dup)parts.push(`이미 있는 색 ${dup}개는 건너뜀`);if(full)parts.push(`${MY_PALETTE_MAX}개가 차서 ${full}개는 못 넣음`);if(bad)parts.push(`읽지 못한 코드 ${bad}개`);
-  if(added){changed();renderMyPalettes();}
-  const other=Object.keys(themes).some(k=>k!==tName(settings.design.theme));toast(added?'success':'info',parts.join(' · ')+(other?' — 다른 테마 프리셋은 그 테마를 고르면 보입니다.':''));
+  const current=settings.design.theme;
+  if(added.length||auto.length){
+   list.push(...added);
+   for(const p of added)if(p.theme===current)mySel=p.id;
+   for(const p of auto){
+    settings.design=applyPreset(settings.design,p);
+    if(p.theme===current)mySel=p.id;
+   }
+   // 다른 테마로 받은 색은 그 테마에만 반영하고 보고 있던 화면은 유지한다.
+   if(settings.design.theme!==current)settings.design=selectTheme(settings.design,current);
+   syncControls();changed();
+  }
+  const themes=new Map();
+  for(const p of presets)themes.set(p.theme,(themes.get(p.theme)||0)+1);
+  const parts=[[...themes].map(([id,n])=>`${tName(id)} ${n}개`).join(' / ')];
+  if(added.length)parts.push(`${added.length}개 추가`);
+  if(auto.length)parts.push(`부분 그라데이션 자동 적용(${auto.map(p=>tName(p.theme)).join(' / ')})`);
+  if(dup)parts.push(`이미 저장된 색 ${dup}개`);
+  if(full)parts.push(`저장 공간 부족으로 ${full}개 제외`);
+  if(bad)parts.push(`읽지 못한 코드 ${bad}개`);
+  if(added.some(p=>p.theme!==current)||auto.some(p=>p.theme!==current))parts.push('해당 테마를 선택하면 프리셋이 보입니다.');
+  toast(added.length||auto.length?'success':'info',parts.join(' · '));
  }));
  const mySelActs=el('div','ttk-actions ttk-my-palette-actions');
  mySelActs.append(selBtn('공유 코드 복사',async p=>{
   const code=encodePreset(p);let copied=false;try{await navigator.clipboard.writeText(code);copied=true;}catch{}
-  if(copied)toast('success',`「${p.name}」 공유 코드를 복사했습니다. 게시판이나 메신저에 붙여 넣으면 됩니다.`);
+  if(copied)toast('success',`[${tName(p.theme)}] 「${p.name}」 공유 코드를 복사했습니다.`);
   else await ask(`이 브라우저에서는 자동 복사가 막혀 있습니다. 아래 칸을 길게 눌러(또는 Ctrl+C) 직접 복사해 주세요.\n「${p.name}」 · ${tName(p.theme)}`,{input:code,ok:'닫기',cancel:'닫기'});
  }),selBtn('지금 색으로 덮어쓰기',async p=>{if(!await confirmAsk(`「${p.name}」을(를) 지금 색으로 바꿀까요?`,{ok:'덮어쓰기'}))return;const next=presetFromDesign(settings.design,p.name);Object.assign(p,{palette:next.palette,dialogue:next.dialogue,marker:next.marker,gradient:next.gradient});renderMyPalettes();changed();}),
  selBtn('이름 바꾸기',async p=>{const name=await inputAsk('새 이름 (24자까지)',p.name,{ok:'바꾸기'});if(name===null)return;p.name=normalizeSavedPalettes([{...p,name}])[0].name;renderMyPalettes();changed();}),
