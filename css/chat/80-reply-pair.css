@@ -209,12 +209,17 @@ html[data-ttk-theme=onebit] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .
   --ob-il:0px;--ob-bw:(100% - 0px);
   --ob-sky:clamp(76px,24vw,114px);
   --ob-panorama:-241px -22px / 576px 465px;
-  @media(width > 600px){
-    --ob-sky:clamp(114px,18vw,144px);
-    --ob-panorama:-72px -32px / 768px 620px
-  }
   --pair-gap:8px;
   --pair-ratio:1.12;
+  @media(width > 600px){
+    --ob-pw:clamp(208px,30vw,230px);
+    --ob-sky:clamp(90px,13vw,100px);
+    --ob-panorama:-72px -32px / 768px 620px;
+    --pair-gap:18px;
+    --pair-ratio:1;
+    /* 사진과 장식이 같은 열 너비를 쓰고 양쪽 여백을 최소 6%씩 남긴다. */
+    --ob-tile:min(var(--pair-size),calc((88% - var(--pair-gap)) * var(--pair-scale,.94) / 2))
+  }
   & > .mesAvatarWrapper {
     grid-column:2 / 6!important;grid-row:2!important;
     width:100%!important;
@@ -222,7 +227,32 @@ html[data-ttk-theme=onebit] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .
     grid-template-columns:repeat(2,minmax(0,min(var(--pair-size),calc(47% * var(--pair-scale,.94)))))!important;
     justify-content:center!important;
     background:var(--ttk-text)!important;
-    border:1px solid var(--ttk-text)!important
+    border:1px solid var(--ttk-text)!important;
+    @media(width > 600px){
+      padding:calc(var(--ob-sky) + 4px) 0 8px!important;
+      grid-template-columns:repeat(2,minmax(0,var(--ob-tile)))!important
+    }
+  }
+  /* 별과 발자국, 앉은 고양이와 잠든 고양이. 장식은 사진 행의 바깥 두 칸에만 표시한다. */
+  @media(width > 600px){
+    & > .ttk-now > .ttk-now-orn {
+      display:grid!important;grid-area:2/2/3/6;
+      grid-template-columns:1fr calc(2 * var(--ob-tile) + var(--pair-gap)) 1fr;
+      margin:calc(17px + var(--ob-sky)) 1px 1px;
+      place-self:stretch;pointer-events:none;direction:ltr;z-index:2
+    }
+    & > .ttk-now > .ttk-now-orn::before, & > .ttk-now > .ttk-now-orn::after {
+      content:'';background:var(--ttk-ai);
+      mask:var(--ob-art) center / min(66px,86%) min(198px,90%) no-repeat
+    }
+    & > .ttk-now > .ttk-now-orn::before {
+      grid-column:1;
+      --ob-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 198' fill-rule='evenodd' shape-rendering='crispEdges'%3E%3Cpath transform='translate(5 15)' d='M5 0h1v3h1v1h1v1h3v1H8v1H7v1H6v3H5V8H4V7H3V6H0V5h3V4h1V3h1Z'/%3E%3Cpath transform='translate(39 32) scale(2 2)' d='M5 0h1v3h1v1h1v1h3v1H8v1H7v1H6v3H5V8H4V7H3V6H0V5h3V4h1V3h1Z'/%3E%3Cpath opacity='.9' transform='translate(16 66)' d='M2 0h1v2h2v1H3v2H2V3H0V2h2Z'/%3E%3Cpath opacity='.76' transform='translate(41 85)' d='M0 3h2v3H0ZM3 0h2v3H3ZM6 0h2v3H6ZM9 3h2v3H9ZM4 5h3v1h1v1h1v3H6V9H5v1H2V7h1V6h1Z'/%3E%3Cpath opacity='.76' transform='translate(20 105)' d='M0 3h2v3H0ZM3 0h2v3H3ZM6 0h2v3H6ZM9 3h2v3H9ZM4 5h3v1h1v1h1v3H6V9H5v1H2V7h1V6h1Z'/%3E%3Cpath transform='translate(10 134) scale(3 3)' d='M6 0h1v1h1v1h5V1h1V0h1v8h-1v1h-1v2h1v2h1v6h-1v1H5v-1H2v-1H1v-2H0v-4h1v-1h2v2H2v3h1v1h2v-4h1v-2h1V9H6V8H5V3h1ZM8 5h1v2H8ZM13 5h1v2h-1ZM10 7h2v1h-2ZM8 10h5v1H8ZM8 16h1v3H8ZM12 16h1v3h-1Z'/%3E%3C/svg%3E")
+    }
+    & > .ttk-now > .ttk-now-orn::after {
+      grid-column:3;
+      --ob-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 198' fill-rule='evenodd' shape-rendering='crispEdges'%3E%3Cpath transform='translate(7 14) scale(2 2)' d='M5 0h1v3h1v1h1v1h3v1H8v1H7v1H6v3H5V8H4V7H3V6H0V5h3V4h1V3h1Z'/%3E%3Cpath opacity='.9' transform='translate(57 31)' d='M2 0h1v2h2v1H3v2H2V3H0V2h2Z'/%3E%3Cpath transform='translate(36 58)' d='M5 0h1v3h1v1h1v1h3v1H8v1H7v1H6v3H5V8H4V7H3V6H0V5h3V4h1V3h1Z'/%3E%3Cpath opacity='.76' transform='translate(12 94)' d='M0 3h2v3H0ZM3 0h2v3H3ZM6 0h2v3H6ZM9 3h2v3H9ZM4 5h3v1h1v1h1v3H6V9H5v1H2V7h1V6h1Z'/%3E%3Cpath opacity='.76' transform='translate(31 117)' d='M0 3h2v3H0ZM3 0h2v3H3ZM6 0h2v3H6ZM9 3h2v3H9ZM4 5h3v1h1v1h1v3H6V9H5v1H2V7h1V6h1Z'/%3E%3Cpath transform='translate(58 152) scale(-3 3)' d='M0 12h1v-2h1V8h2V7h4V5h1v1h1v1h3V6h1V5h1v8h-1v1H2v-1H0ZM9 10h2v1H9ZM13 10h2v1h-2ZM2 11h1v1h4v1H2Z'/%3E%3C/svg%3E")
+    }
   }
   /* 1px 점을 아래로 갈수록 촘촘하게 배치한다. */
   & > .mesAvatarWrapper::before {
@@ -234,7 +264,28 @@ html[data-ttk-theme=onebit] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .
       var(--dot) 0 0 / 4px 4px,
       linear-gradient(var(--ttk-text) 70%,transparent 70%),
       var(--dot) 2px 2px / 4px 4px;
-    opacity:.52
+    opacity:.52;
+    /* 넓은 여백에서는 8×8 격자에 점을 하나씩 더해 단계 사이를 부드럽게 잇는다. */
+    @media(width > 600px){
+      background:
+        var(--dot) 0 0,
+        linear-gradient(var(--ttk-text) 0%,transparent 18%),
+        var(--dot) 4px 4px,
+        linear-gradient(var(--ttk-text) 13%,transparent 31%),
+        var(--dot) 4px 0,
+        linear-gradient(var(--ttk-text) 26%,transparent 44%),
+        var(--dot) 0 4px,
+        linear-gradient(var(--ttk-text) 39%,transparent 57%),
+        var(--dot) 2px 2px,
+        linear-gradient(var(--ttk-text) 52%,transparent 70%),
+        var(--dot) 6px 6px,
+        linear-gradient(var(--ttk-text) 65%,transparent 83%),
+        var(--dot) 6px 2px,
+        linear-gradient(var(--ttk-text) 78%,transparent 96%),
+        var(--dot) 2px 6px;
+      background-size:8px 8px,100% 100%;
+      opacity:.44
+    }
   }
   & > .mesAvatarWrapper::after {
     inset:0 0 auto!important;height:var(--ob-sky);
