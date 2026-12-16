@@ -302,5 +302,5 @@ html[data-ttk-theme] body #chat#chat .mes.mes .ttk-foot.ttk-topbar > .ttk-foot-b
 
 /* 응답 전용 사진과 생성 소요 시간 */
 html[data-ttk-theme] #chat .mes .ttk-reply-time{
- margin-top:12px;text-align:right;font:normal 12px/1.5 var(--ttk-font, sans-serif);
+ margin:0 0 8px;text-align:right;font:normal 12px/1.5 var(--ttk-font, sans-serif);
  font-variant-numeric:tabular-nums;color:var(--ttk-muted)}

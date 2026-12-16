@@ -147,11 +147,12 @@ function elapsed(msg){
 function replyDetails(mes,wrap,id){
  const c=ctx(), msg=id!==''&&c?.chat?.[id];
  const reply=msg&&!msg.is_user&&!msg.is_system&&mes.getAttribute('is_user')!=='true'&&mes.getAttribute('is_system')!=='true';
- const foot=mes.querySelector(':scope > .mes_block > .ttk-foot:not(.ttk-topbar)');
+ const block=mes.querySelector(':scope > .mes_block');
  let time=mes.querySelector(':scope > .mes_block > .ttk-reply-time');
  const duration=reply&&hooks.duration?.()&&!(generating&&mes.classList.contains('last_mes'))&&elapsed(msg);
- if(duration&&foot){
-  if(!time){time=document.createElement('div');time.className='ttk-reply-time';foot.before(time);}
+ if(duration&&block){
+  if(!time){time=document.createElement('div');time.className='ttk-reply-time';}
+  if(block.firstElementChild!==time)block.prepend(time);
   const label='응답 '+duration;
   if(time.textContent!==label)time.textContent=label;
  }else time?.remove();
