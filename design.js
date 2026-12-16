@@ -220,6 +220,26 @@ export function decodePresets(text){
  }
  return {presets:found,bad};
 }
+// 미리보기와 가져오기가 같은 기준을 쓰도록, 확인 전에는 저장 목록을 바꾸지 않는다.
+export function planPresetImport(text,saved=[]){
+ const {presets,bad}=decodePresets(text),list=[...saved],added=[],byTheme=new Map();
+ let dup=0,full=0;
+ for(const p of presets){
+  const existing=list.find(q=>samePreset(q,p));
+  if(existing)dup++;
+  else if(list.length>=MY_PALETTE_MAX){full++;byTheme.set(p.theme,null);continue;}
+  else {list.push(p);added.push(p);}
+  // 같은 테마에 서로 다른 프리셋이 들어오면 적용할 색은 직접 고른다.
+  const item=existing||p;
+  if(!byTheme.has(p.theme))byTheme.set(p.theme,item);
+  else if(byTheme.get(p.theme)!==item)byTheme.set(p.theme,null);
+ }
+ const auto=[...byTheme.values()].filter(p=>{
+  const g=p?.gradient;
+  return g?.on && g.mode==='part' && Object.values(g.parts).some(part=>part.on);
+ });
+ return {presets,bad,added,dup,full,auto};
+}
 export function normalizeDesign(raw={}){
  const theme=Object.hasOwn(THEMES,raw.theme)?raw.theme:(raw.theme==='midnight'?'nocturne':raw.theme==='sage'?'studio':'paper');
  const legacyFont={noto:'nanumgothic',nanum:'nanummyeongjo',gowun:'gowunbatang',basicgothic:'nanumgothic',seoulhangang:'nanummyeongjo',yeonseong:'nanumgothic'};

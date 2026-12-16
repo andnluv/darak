@@ -5,7 +5,7 @@ let seq = 0;
 
 /**
  * @param {string} message  줄바꿈(\n)은 그대로 보입니다. HTML은 해석하지 않습니다.
- * @param {{ok?:string, cancel?:string, input?:string|null, danger?:boolean}} [opt]
+ * @param {{ok?:string, cancel?:string, input?:string|null, danger?:boolean, multiline?:boolean, preview?:(value:string)=>string}} [opt]
  *   input이 문자열이면 입력칸이 붙고(기본값), 확인하면 입력한 글자를, 취소하면 null을 돌려줍니다.
  *   input이 없으면 확인=true, 취소=false.
  */
@@ -20,18 +20,34 @@ export function ask(message, opt = {}) {
         if (win) { d.classList.add('ttk-ask-win'); d.dataset.mode = win.dataset.mode === 'light' ? 'light' : 'dark'; }
         d.setAttribute('aria-modal', 'true');
         const body = document.createElement('div'); body.className = 'ttk-ask-msg'; body.textContent = String(message);
-        const field = input === null ? null : Object.assign(document.createElement('input'), { type: 'text', value: String(input), className: 'ttk-ask-input' });
+        const field = input === null ? null : document.createElement(opt.multiline ? 'textarea' : 'input');
+        if (field) {
+            field.className = 'ttk-ask-input';
+            field.value = String(input);
+            body.id = d.id + '-message';
+            field.setAttribute('aria-labelledby', body.id);
+        }
         const bar = document.createElement('div'); bar.className = 'ttk-ask-bar';
         const no = Object.assign(document.createElement('button'), { type: 'button', className: 'ttk-ask-btn', textContent: cancel });
         const yes = Object.assign(document.createElement('button'), { type: 'button', className: `ttk-ask-btn ttk-ask-yes${danger ? ' ttk-ask-danger' : ''}`, textContent: ok });
-        bar.append(no, yes); d.append(body); if (field) d.append(field); d.append(bar);
+        bar.append(no, yes); d.append(body); if (field) d.append(field);
+        if (field && opt.preview) {
+            const note = document.createElement('div');
+            note.className = 'ttk-ask-msg ttk-ask-preview';
+            note.setAttribute('role', 'status');
+            const update = () => { note.textContent = opt.preview(field.value); };
+            field.addEventListener('input', update);
+            d.append(note);
+            update();
+        }
+        d.append(bar);
         let done = false;
         const finish = value => { if (done) return; done = true; try { d.close(); } catch { /* already closed */ } d.remove(); resolve(value); };
         const accept = () => finish(field ? field.value : true);
         const reject = () => finish(field ? null : false);
         yes.addEventListener('click', accept); no.addEventListener('click', reject);
         d.addEventListener('cancel', e => { e.preventDefault(); reject(); });          // Esc
-        d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === field) { e.preventDefault(); accept(); } });
+        d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === field && !e.isComposing && (!opt.multiline || !e.shiftKey)) { e.preventDefault(); accept(); } });
         d.addEventListener('click', e => { if (e.target === d) reject(); });            // 바깥 눌러 닫기
         document.body.append(d);
         try { d.showModal(); } catch { d.setAttribute('open', ''); }
