@@ -134,3 +134,8 @@ html[data-ttk-theme=studio] #chat .ttk-tr-actions button {border-radius:999px;ba
 #ttk-panel .ttk-voice .ttk-actions { align-items:center; flex-wrap:wrap }
 #ttk-panel .ttk-voice-editor > summary::before { content:'＋'; margin-right:6px }
 #ttk-panel .ttk-voice-editor[open] > summary::before { content:'−' }
+
+#ttk-panel .ttk-voice-levels { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px }
+#ttk-panel .ttk-voice-levels label { display:grid;gap:4px;min-width:0 }
+#ttk-panel .ttk-voice-levels select { width:100% }
+#ttk-panel .ttk-voice-editor .ttk-field > label:first-child { font-weight:650 }

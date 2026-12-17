@@ -132,21 +132,21 @@ const RULES = 'Preserve exactly: line and paragraph breaks, Markdown markers (*,
 /** How the Korean should read. Written in Korean so the examples are unambiguous to the model. */
 export const KOREAN_STYLE = `한국어 문체 지침 — 한국 작가가 처음부터 한국어로 쓴 소설처럼 읽혀야 한다.
 1. 번역투를 쓰지 않는다.
-   - 대명사 '그/그녀/그들/당신/그것'을 원문대로 옮기지 않는다. 이름·호칭·직함으로 바꾸거나, 문맥으로 알 수 있으면 생략한다. 상대를 부를 때 '당신'은 부부·격식·대립처럼 실제로 그렇게 부를 관계에서만 쓴다.
+   - 문맥상 분명한 인칭 대명사는 생략한다. 화자가 바뀌어 혼동될 때만 주체를 밝힌다. 상대가 쓰는 호칭을 반대 방향에 그대로 적용하지 않는다.
    - 주어와 목적어는 한국어에서 자연스러운 만큼 생략한다.
-   - 피동·사동을 겹치지 않는다('~되어지다', '~에 의해 ~되다', '~하게 만들다' 남용 금지). 무생물 주어 문장은 사람을 주어로 풀어 쓴다.
+   - 피동·사동을 겹치지 않는다('~되어지다', '~에 의해 ~되다', '~하게 만들다' 남용 금지). 무생물 주어가 어색하면 어순을 바꾸되 원문에 없는 행위자를 만들지 않는다.
    - '~의'를 잇달아 쓰지 않고, '~하는 것이다', '~에 대해', '~에 있어서', '~를 가지다', '~중 하나', 불필요한 복수 '-들'을 피한다.
-   - 영어·일본어·중국어 어순을 따라가지 말고 한국어 어순으로 다시 짠다. 긴 문장은 호흡에 맞게 나누고, 뚝뚝 끊기는 문장은 자연스럽게 잇는다.
+   - 영어·일본어·중국어 어순을 따라가지 말고 한국어 어순으로 다시 짠다. 의도적인 끊김과 반복, 문장의 호흡을 살린다. 추상명사는 문맥에 맞는 동사나 형용사로 풀어 쓴다.
 2. 지문은 소설 문어체 평서문('-다')으로 쓰고, 원문의 서술 시제와 시점(1·2·3인칭)을 그대로 따른다.
 3. 대사는 실제로 소리 내어 말할 법한 구어로 쓴다.
    - 인물의 나이·성격·관계에 맞는 말투와 높임(반말·존댓말·하오체 등)을 정하고 같은 글 안에서 일관되게 유지한다.
-   - 호칭은 한국어 관습에 맞춘다(이름, 선배, 오빠·형·언니·누나, 직함 등 관계가 드러날 때만. 불확실하면 이름을 쓴다).
+   - 실제로 부른 이름·애칭·직함의 친밀감과 의도를 살린다. 원문에 없는 가족 호칭이나 이름을 붙이지 않는다. 방언은 어휘와 리듬으로 살리고 화자의 나이와 어울리지 않는 어미나 한국 지역 사투리를 덧붙이지 않는다.
    - 감탄사·말버릇·욕설은 한국어에서 같은 세기와 느낌을 내는 말로 옮긴다.
 4. 의성어·의태어, 신음·숨소리·웃음 같은 소리는 한국어 표기로 옮기되, 대사 안에 있던 소리는 대사 안에 그대로 둔다. 지문으로 풀어 설명하지 않는다.
 5. 관용구·속담·농담은 글자 그대로 옮기지 말고 같은 뜻과 효과를 내는 한국어 표현으로 바꾼다.
 6. 인명·지명은 통용되는 한글 표기로 옮기고 같은 글 안에서 표기를 통일한다. 원문이 일부러 외국어로 남긴 말은 그대로 둔다.
 7. 문장부호는 한국어 관습을 따른다. 쉼표를 원문만큼 찍지 말고 꼭 필요한 곳에만 쓴다.
-8. 인물의 감정 세기와 말의 온도를 바꾸지 않는다. 거친 말은 거칠게, 담담한 말은 담담하게 옮긴다.`;
+8. 인물의 감정 세기와 말의 온도를 바꾸지 않는다. 거친 말은 거칠게, 담담한 말은 담담하게 옮긴다. 마지막에 조사·어미와 오탈자를 점검하고 번역문만 출력한다.`;
 const OUTPUT_HEAD = `You are a professional literary translator working on a role-play chat. Translate the text supplied by the user into Korean (한국어). Keep the meaning, tone and each character's voice.`;
 /** 사용자가 직접 입력한 지시문(직접 입력 모드에서만, 비어 있으면 없음). */
 export function customInstruction(settings) {
@@ -156,13 +156,13 @@ export function customInstruction(settings) {
 /** 응답 번역 지시문: 직접 입력 모드면 내장 문체 지침 자리에 사용자 지시문을 넣는다(비우면 내장 지침). 형식 보존 규칙은 항상 유지. */
 export function outputPrompt(settings) {
     const style = customInstruction(settings) || KOREAN_STYLE;
-    return `${OUTPUT_HEAD}\n\n${style}\n\n${CONTINUITY}\nFor Korean dialogue, keep each speaker-listener pair’s speech level. Omit redundant pronouns. Do not mechanically render you as 당신, 그쪽 or 본인. Preserve nicknames and the intent of tag questions.\n${RULES}`;
+    return `${OUTPUT_HEAD}\n\n${style}\n\n${CONTINUITY}\nKeep Korean endings specific to the speaker and listener. Omit redundant pronouns. Never default to 당신, 그쪽 or 본인 for a generic second person. Preserve the source's forms of address and the function of tag questions. Do not age a speaker to render an accent. Keep attempts and intended targets distinct from confirmed results. Leave motives unstated where the text does. Do not add gestures, reactions, insults or romantic intensity. Preserve a completed action when stated. Check Korean grammar silently.\n${RULES}`;
 }
-const inputPromptBase = lang => `You are a professional literary translator working on a role-play chat. The user wrote their role-play message in Korean. Translate it into ${lang}, in fluent, idiomatic prose that reads as if originally written in that language: natural word order and idioms of the target language, no word-for-word rendering of Korean sentence structure, honorifics and speech levels conveyed through tone and word choice. Keep the meaning, tone, narrative person and tense. Do not continue the story or reply to it. ${RULES}`;
+const inputPromptBase = lang => `You are a professional literary translator working on a role-play chat. The user wrote their role-play message in Korean. Translate it into ${lang}, in fluent, idiomatic prose that reads as if originally written in that language: use natural word order and idioms, preserving social distance through language-appropriate choices. Keep a speaker’s diction distinct from Korean sentence endings. Do not recast inability as deliberate avoidance, a denial as a memory claim, timing as quality, or a question as proof of past events. Preserve implied subjects and avoid adding familiarity, contempt or flirtation. Keep the meaning, tone, narrative person and tense. Do not continue the story or reply to it. ${RULES}`;
 /** 입력 번역 지시문: 직접 입력 모드면 사용자 지시문을 덧붙인다. */
 const inputPrompt = (lang, settings) => {
-    const extra = settings?.inputPromptMode === 'custom' && settings.inputCustomPrompt?.trim() || INPUT_STYLE;
-    return inputPromptBase(lang) + '\n' + CONTINUITY + (extra ? `\n\nAdditional instructions from the user (follow them unless they conflict with the preservation rules above):\n${extra}` : '');
+    const extra = settings?.inputPromptMode === 'custom' && settings.inputCustomPrompt?.trim();
+    return inputPromptBase(lang) + '\n' + CONTINUITY + (extra ? `\n\nAdditional instructions from the user (follow them unless they conflict with the preservation rules above):\n${extra}` : '\n\n' + INPUT_STYLE);
 };
 
 /** 번역·대필이 함께 쓰는 용어집(이름·고유명사). 줄마다 "원어 = 한국어" 형태를 권장하지만 자유 메모도 허용. */
@@ -243,7 +243,7 @@ export function previousPairs(ctx, id, count = PREVIOUS_PAIRS) {
 }
 export function pairsBlock(pairs) {
     if (!pairs.length) return '';
-    return '\n\nEarlier excerpts from this chat. Match terminology and tone only for the same speaker and listener. Disregard examples conflicting with explicit voice notes or the source (reference only; do not translate or output them):\n'
+    return '\n\nEarlier excerpts from this chat. Match terminology and tone only for the same speaker and listener. Do not copy stray pronouns or mirror terms of address. Disregard examples conflicting with explicit voice notes or the source (reference only; do not translate or output them):\n'
         + pairs.map((p, i) => `[${i + 1}] original: ${p.source}\n[${i + 1}] Korean: ${p.korean}`).join('\n');
 }
 export function originalInputBlock(ctx, id) {
@@ -274,7 +274,7 @@ export function inputContext(ctx, beforeIndex) {
     const lines = [];
     if (me) lines.push(`The user's character (the one who is writing this message): ${me}.`);
     if (names.size) lines.push(`Other characters in the scene: ${[...names].join(', ')}.`);
-    lines.push('Korean drops subjects and pronouns freely. Work out who does or says each thing from the context below. Use adjacent actions to resolve omitted subjects. Do not assume every action belongs to the user, and anything done to or said by another character must keep that character as its subject. Never swap the roles of the characters.');
+    lines.push('Korean drops subjects and pronouns freely. Work out who does or says each thing from the context below. Use adjacent actions to resolve omitted subjects. Distinguish who acts or speaks from who is affected or addressed. Never assume the user performed every action. Resolve references from the current sentence first and leave genuine ambiguity open.');
     if (mine.length) lines.push(`The user's earlier messages in this chat, already in the target language. Keep the same narrative person, tense and formatting for names, speech and narration:\n${mine.map((t, i) => `(${i + 1}) ${t}`).join('\n')}`);
     else lines.push('There are no earlier messages by the user. Use the narrative person that the Korean text itself implies; if unclear, write the user\'s character in the third person by name.');
     if (lastAi) lines.push(`The latest message the user is replying to (context only; do not translate or output it):\n${lastAi}`);
