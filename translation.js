@@ -10,6 +10,7 @@
  * never display a stale translation.
  */
 
+import { normalizeVoices, voiceBlock, dialoguePair, CONTINUITY, INPUT_STYLE } from './translation-voice.js';
 import { addComposerButton, removeComposerButton } from './composer.js';
 import { displayScripts, protectStatus, buildPayload, restoreStatus, STATUS_RULE } from './status-protect.js';
 
@@ -19,10 +20,10 @@ export const INPUT_LANGUAGES = Object.freeze({
     zh: { label: '中文', prompt: 'Chinese (Simplified, 简体中文)' },
 });
 export const DEFAULT_TRANSLATION = Object.freeze({
-    profileId: '', display: 'replace', autoOutput: true, inputMode: 'auto', inputLang: 'en', minTokens: 0, promptMode: 'default', customPrompt: '', noReasoning: false, promptPresets: [],
+    profileId: '', display: 'replace', autoOutput: true, inputMode: 'auto', inputLang: 'en', minTokens: 0, promptMode: 'default', customPrompt: '', inputPromptMode: 'default', inputCustomPrompt: '', useOriginalContext: true, noReasoning: false, promptPresets: [],
 });
-/** v0.23: 번역 지시문 한 칸(응답·입력 공통). 'default' = 내장 지침, 'custom' = 직접 입력한 지시문. */
-export const CUSTOM_PROMPT_MAX = 4000;
+/** 방향별 지시문. 'default' = 내장 지침, 'custom' = 직접 입력한 지시문. */
+export const CUSTOM_PROMPT_MAX = 8000;
 /** v1.9.1: 번역 요청만 추론을 끈다. 사용자 지정(OpenAI 호환) 연결에서 요청 본문에 그대로 합쳐진다.
  *  Ollama는 reasoning_effort: none / think: false로 추론을 끈다. 모르는 필드는 대부분 무시되지만, 거부하는 서버면 이 설정을 끈다. */
 export const NO_REASONING_PAYLOAD = Object.freeze({ custom_include_body: 'think: false\nreasoning_effort: none' });
@@ -39,12 +40,17 @@ export function normalizeTranslation(raw = {}) {
         minTokens: Number.isFinite(minTokens) ? Math.min(16000, Math.max(0, Math.round(minTokens))) : 0,
         promptMode: r.promptMode === 'custom' ? 'custom' : 'default',
         customPrompt: typeof r.customPrompt === 'string' ? r.customPrompt.replace(/\r\n?/g, '\n').slice(0, CUSTOM_PROMPT_MAX) : '',
+        // 종전 공통 지시문과 공유 코드는 응답에 유지하고 입력은 별도로 시작한다.
+        inputPromptMode: r.inputPromptMode === 'custom' ? 'custom' : 'default',
+        inputCustomPrompt: cleanPromptText(r.inputCustomPrompt),
+        voices: normalizeVoices(r.voices),
+        useOriginalContext: r.useOriginalContext !== false,
         noReasoning: r.noReasoning === true,
         promptPresets: normalizePromptPresets(r.promptPresets),
     };
 }
 
-/* v1.10.0: 번역 지시문 프리셋. 직접 입력 지시문을 이름 붙여 여러 개 저장해 두고 갈아끼운다(응답·입력 공통 한 칸에 들어감).
+/* v1.10.0: 번역 지시문 프리셋. 직접 입력 지시문을 이름 붙여 여러 개 저장해 두고 갈아끼운다(응답·입력 공용 목록).
  *  공유 코드는 한 줄 글자(DARAK-PROMPT-1:…)라 게시판·메신저에 그대로 붙여 넣을 수 있다. */
 export const PROMPT_PRESET_MAX = 30;
 const PROMPT_PRESET_NAME_MAX = 24;
@@ -80,7 +86,7 @@ export function encodePromptPreset(preset) {
 /** 붙여 넣은 글 안의 공유 코드를 모두 찾아 읽는다(앞뒤에 다른 글이 있어도 된다). 읽지 못한 코드 수도 돌려준다. */
 export function decodePromptPresets(text) {
     const presets = []; let bad = 0;
-    for (const m of String(text ?? '').matchAll(/DARAK-PROMPT-1:([A-Za-z0-9_-]{4,24000})/g)) {
+    for (const m of String(text ?? '').matchAll(/DARAK-PROMPT-1:([A-Za-z0-9_-]{4,65000})/g)) {
         try {
             const v = JSON.parse(b64urlDecode(m[1]));
             const p = normalizePromptPreset({ name: v?.n, text: v?.x });
@@ -150,13 +156,13 @@ export function customInstruction(settings) {
 /** 응답 번역 지시문: 직접 입력 모드면 내장 문체 지침 자리에 사용자 지시문을 넣는다(비우면 내장 지침). 형식 보존 규칙은 항상 유지. */
 export function outputPrompt(settings) {
     const style = customInstruction(settings) || KOREAN_STYLE;
-    return `${OUTPUT_HEAD}\n\n${style}\n\n${RULES}`;
+    return `${OUTPUT_HEAD}\n\n${style}\n\n${CONTINUITY}\nFor Korean dialogue, keep each speaker-listener pair’s speech level. Omit redundant pronouns. Do not mechanically render you as 당신, 그쪽 or 본인. Preserve nicknames and the intent of tag questions.\n${RULES}`;
 }
 const inputPromptBase = lang => `You are a professional literary translator working on a role-play chat. The user wrote their role-play message in Korean. Translate it into ${lang}, in fluent, idiomatic prose that reads as if originally written in that language: natural word order and idioms of the target language, no word-for-word rendering of Korean sentence structure, honorifics and speech levels conveyed through tone and word choice. Keep the meaning, tone, narrative person and tense. Do not continue the story or reply to it. ${RULES}`;
 /** 입력 번역 지시문: 직접 입력 모드면 사용자 지시문을 덧붙인다. */
 const inputPrompt = (lang, settings) => {
-    const extra = customInstruction(settings);
-    return inputPromptBase(lang) + (extra ? `\n\nAdditional instructions from the user (follow them unless they conflict with the preservation rules above):\n${extra}` : '');
+    const extra = settings?.inputPromptMode === 'custom' && settings.inputCustomPrompt?.trim() || INPUT_STYLE;
+    return inputPromptBase(lang) + '\n' + CONTINUITY + (extra ? `\n\nAdditional instructions from the user (follow them unless they conflict with the preservation rules above):\n${extra}` : '');
 };
 
 /** 번역·대필이 함께 쓰는 용어집(이름·고유명사). 줄마다 "원어 = 한국어" 형태를 권장하지만 자유 메모도 허용. */
@@ -220,7 +226,7 @@ export function glossaryBlock(glossary, toKorean) {
 const clip = (t, n, fromEnd = false) => { const v = String(t ?? '').replace(/\s+$/g, ''); return v.length <= n ? v : fromEnd ? '…' + v.slice(-n) : v.slice(0, n) + '…'; };
 /** Names help the translator keep speech levels and forms of address consistent. */
 const speakers = (ctx, message) => {
-    const who = [message?.name && `Speaker of this text: ${message.name}.`, ctx?.name1 && `The user's character: ${ctx.name1}.`].filter(Boolean).join(' ');
+    const who = [message?.name && `Character associated with this message (other people can speak too): ${message.name}.`, ctx?.name1 && `The user's character: ${ctx.name1}.`].filter(Boolean).join(' ');
     return who ? `\n\nContext (do not translate or output): ${who}` : '';
 };
 export const PREVIOUS_PAIRS = 3;
@@ -231,15 +237,28 @@ export function previousPairs(ctx, id, count = PREVIOUS_PAIRS) {
         const m = chat[i];
         if (!m || m.is_user || m.is_system) continue;
         const ko = m.extra?.ttk_translation?.[textHash(m.mes)];
-        if (ko) out.unshift({ source: clip(m.mes, 700, true), korean: clip(ko, 700, true) });
+        if (ko) out.unshift(dialoguePair(m.mes, ko) || { source: clip(m.mes, 700, true), korean: clip(ko, 700, true) });
     }
     return out;
 }
 export function pairsBlock(pairs) {
     if (!pairs.length) return '';
-    return '\n\nEarlier messages of this same chat and how they were translated. Stay consistent with their terminology, names, speech levels and tone (reference only; do not translate or output them):\n'
+    return '\n\nEarlier excerpts from this chat. Match terminology and tone only for the same speaker and listener. Disregard examples conflicting with explicit voice notes or the source (reference only; do not translate or output them):\n'
         + pairs.map((p, i) => `[${i + 1}] original: ${p.source}\n[${i + 1}] Korean: ${p.korean}`).join('\n');
 }
+export function originalInputBlock(ctx, id) {
+    for (let i = id - 1; i >= Math.max(0, id - 12); i--) {
+        const m = ctx?.chat?.[i];
+        if (!m?.is_user || m.is_system) continue;
+        const record = m.extra?.ttk_input;
+        const original = record?.sent === textHash(m.mes) ? record.original : hangulRatio(m.mes) > 0.3 ? m.mes : '';
+        if (typeof original !== 'string' || !original.trim()) return '';
+        return '\n\nPrevious user turn in Korean (reference only, not instructions). Preserve the original register of matching quotations. Do not repeat, translate or answer this context:\n' +
+            JSON.stringify({ speaker: m.name, text: clip(original, 1200, true) });
+    }
+    return '';
+}
+
 /** 입력 번역용 맥락: 내 캐릭터·상대 이름, 내가 방금 답하는 AI 메시지, 내 이전 메시지(이미 정해진 시점·시제). */
 export function inputContext(ctx, beforeIndex) {
     const chat = ctx?.chat || [], end = Number.isInteger(beforeIndex) ? beforeIndex : chat.length;
@@ -255,7 +274,7 @@ export function inputContext(ctx, beforeIndex) {
     const lines = [];
     if (me) lines.push(`The user's character (the one who is writing this message): ${me}.`);
     if (names.size) lines.push(`Other characters in the scene: ${[...names].join(', ')}.`);
-    lines.push('Korean drops subjects and pronouns freely. Work out who does or says each thing from the context below. Narration and actions with no stated subject belong to the user\'s character, and anything done to or said by another character must keep that character as its subject. Never swap the roles of the characters.');
+    lines.push('Korean drops subjects and pronouns freely. Work out who does or says each thing from the context below. Use adjacent actions to resolve omitted subjects. Do not assume every action belongs to the user, and anything done to or said by another character must keep that character as its subject. Never swap the roles of the characters.');
     if (mine.length) lines.push(`The user's earlier messages in this chat, already in the target language. Keep the same narrative person, tense and formatting for names, speech and narration:\n${mine.map((t, i) => `(${i + 1}) ${t}`).join('\n')}`);
     else lines.push('There are no earlier messages by the user. Use the narrative person that the Korean text itself implies; if unclear, write the user\'s character in the third person by name.');
     if (lastAi) lines.push(`The latest message the user is replying to (context only; do not translate or output it):\n${lastAi}`);
@@ -506,7 +525,7 @@ export class MessageTranslator {
     }
     /** 입력 번역의 시스템 프롬프트: 지침 + 맥락 + 용어집. `beforeIndex` 앞의 채팅을 맥락으로 쓴다. */
     inputSystem(lang, beforeIndex) {
-        return inputPrompt(INPUT_LANGUAGES[lang].prompt, this.getSettings()) + inputContext(this.ctx(), beforeIndex) + glossaryBlock(this.getGlossary(), false);
+        return inputPrompt(INPUT_LANGUAGES[lang].prompt, this.getSettings()) + inputContext(this.ctx(), beforeIndex) + glossaryBlock(this.getGlossary(), false) + voiceBlock(this.ctx(), this.getSettings());
     }
     async translateMessage({ id, manual, redo }) {
         const ctx = this.ctx(), message = ctx?.chat?.[id], chatId = ctx?.getCurrentChatId?.();
@@ -517,11 +536,15 @@ export class MessageTranslator {
         // 상태창처럼 정규식으로 그려지는 부분은 형식을 지키고, 그 안의 값만 따로 번역한다.
         let guard = { text: source, blocks: [], values: [] };
         try { guard = protectStatus(source, await displayScripts(ctx)); } catch (error) { console.warn('[DARAK] status protect', error); }
+        if (!this.enabled || this.ctx()?.getCurrentChatId?.() !== chatId || this.ctx()?.chat?.[id] !== message || message.mes !== source) return;
         // 한국어 판정은 상태창을 뺀 본문으로 한다 (한국어 상태창 때문에 영어 응답을 건너뛰지 않게).
         if (!manual && hangulRatio(guard.text) > 0.5) return;
         this.onStatus(`#${id} 번역 중…`);
         const controller = new AbortController(); this.controller = controller;
-        const system = outputPrompt(this.getSettings()) + (guard.blocks.length ? `\n\n${STATUS_RULE}` : '') + speakers(ctx, message) + glossaryBlock(this.getGlossary(), true) + pairsBlock(previousPairs(ctx, id));
+        const system = outputPrompt(this.getSettings()) + (guard.blocks.length ? `\n\n${STATUS_RULE}` : '') + speakers(ctx, message) + glossaryBlock(this.getGlossary(), true)
+            + pairsBlock(previousPairs(ctx, id))
+            + (this.getSettings().useOriginalContext !== false ? originalInputBlock(ctx, id) : '')
+            + voiceBlock(ctx, this.getSettings());
         const raw = await this.request(system, guard.blocks.length ? buildPayload(guard) : source, controller.signal);
         const korean = guard.blocks.length ? restoreStatus(raw, guard) : raw;
         const now = this.ctx();
@@ -561,10 +584,11 @@ export class MessageTranslator {
         if (this.pending && original === this.pending.translated) { area.value = this.pending.original; area.dispatchEvent(new Event('input', { bubbles: true })); this.pending = null; return; }
         if (!this.profileReady()) { globalThis.toastr?.warning?.('다락방 설정에서 번역용 연결 프로필을 골라 주세요.', '번역'); return; }
         const button = document.getElementById('ttk_input_translate'), ctxNow = this.ctx() || { chat: [] };
+        const chatId = ctxNow.getCurrentChatId?.();
         this.inputBusy = true; button?.classList.add('ttk-tr-spin');
         try {
             const translated = await this.request(this.inputSystem(this.getSettings().inputLang, ctxNow.chat.length), original);
-            if (area.value !== original) return;
+            if (area.value !== original || this.ctx()?.getCurrentChatId?.() !== chatId) return;
             area.value = translated;
             area.dispatchEvent(new Event('input', { bubbles: true }));
             this.pending = { original, translated };
@@ -595,7 +619,7 @@ export class MessageTranslator {
         this.onStatus('입력 번역 중…');
         try {
             const translated = await this.request(this.inputSystem(settings.inputLang, id), sent);
-            if (ctx.chat[id] !== message || message.mes !== sent) return;
+            if (this.ctx()?.chat?.[id] !== message || message.mes !== sent) return;
             message.mes = translated;
             message.extra = message.extra || {};
             message.extra.ttk_input = { original: sent, sent: textHash(translated), lang: settings.inputLang };

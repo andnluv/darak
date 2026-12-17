@@ -125,3 +125,12 @@ html[data-ttk-theme=studio] #chat .ttk-tr-actions button {border-radius:999px;ba
 #ttk-panel .ttk-conflict ul {padding-left:18px}
 #ttk-panel .ttk-conflict .ttk-button {justify-self:start;margin-top:4px}
 #ttk-panel .ttk-tr-status:empty {display:none}
+
+#ttk-panel .ttk-voice { gap:10px; padding:12px; border:1px solid var(--ttk-border,rgba(128,128,128,.35)); border-radius:10px; overflow-wrap:anywhere }
+#ttk-panel .ttk-voice-editor > summary { cursor:pointer; font-weight:650; padding:6px 0 }
+#ttk-panel .ttk-voice-editor .ttk-field { margin-top:12px }
+#ttk-panel .ttk-voice-editor textarea { font:inherit; line-height:1.55; width:100%; resize:vertical; box-sizing:border-box }
+#ttk-panel .ttk-voice :is(select,.ttk-field,.ttk-actions) { min-width:0; max-width:100% }
+#ttk-panel .ttk-voice .ttk-actions { align-items:center; flex-wrap:wrap }
+#ttk-panel .ttk-voice-editor > summary::before { content:'＋'; margin-right:6px }
+#ttk-panel .ttk-voice-editor[open] > summary::before { content:'−' }
