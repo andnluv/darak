@@ -67,6 +67,15 @@ html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-eyeb
 html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-name{position:relative;font:700 26px/1.25 "DK Classic","Nanum Myeongjo",var(--ttk-font);letter-spacing:.06em;color:var(--ttk-text)}
 html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now[data-long="1"] > .ttk-now-name{font-size:21px}
 html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-meta{font:12.5px/1.4 "Special Elite","Nanum Gothic Coding",var(--ttk-font);color:var(--ttk-muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* 봉투 앞면: 우편번호 칸(메시지 번호)과 받는 사람 줄 */
+html[data-ttk-theme=stamp] body #chat#chat .mes.mes{--st-red:color-mix(in srgb,#B8382C 72%,var(--ttk-accent))}
+html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-tok{display:flex!important;gap:4px;margin-top:12px}
+html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-tok > i{display:flex;align-items:center;justify-content:center;width:22px;height:26px;border:1.4px solid var(--st-red);font:400 17px/1 "DK Classic","Nanum Myeongjo",serif;font-style:normal;color:var(--ttk-text)}
+html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-by{display:flex!important;align-items:baseline;margin-top:10px;width:min(100%,300px);padding-bottom:3px;border-bottom:1px dashed color-mix(in srgb,var(--ttk-text) 45%,transparent);font:400 16px/1.3 "DK Classic","Nanum Myeongjo",serif;color:var(--ttk-text);white-space:pre;overflow:hidden}
+html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-by::before{content:'받는 사람';margin-right:auto;padding-right:12px;font-size:13px;color:var(--ttk-muted)}
+html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-by::after{content:' 님께'}
+html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tok,.ttk-now-by):empty{display:none!important}
+@media(max-width:600px){html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-tok{gap:3px;margin-top:8px}html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-tok > i{width:18px;height:22px;font-size:14px}html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-by{margin-top:8px;font-size:14px}html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-by::before{font-size:12px}}
 html[data-ttk-theme=stamp] body #chat#chat .mes.mes .ttk-now > .ttk-now-orn{display:none!important;flex:none;margin:auto 0 -6px 70px;width:110px;height:84px;opacity:.85;background:var(--st-deco);-webkit-mask:var(--ttk-img-st-rose) 0 0/100% 100% no-repeat;mask:var(--ttk-img-st-rose) 0 0/100% 100% no-repeat}
 html[data-ttk-theme=stamp] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) .ttk-now > .ttk-now-orn{margin-left:40px}
 /* 소인: 우표 모서리에 걸친 이중 원 */
