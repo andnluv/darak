@@ -212,6 +212,9 @@ function head(mes){
   const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
   const msg=no!==''&&c?.chat?.[no];const pour=!isUser&&msg&&hooks.duration?.()?pourOf(msg):'';
   nowBlock(mes,{eyebrow:isUser?'ORDER UP':'NOW POURING',name,by:pour,meta:clock,kind:m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',tok,tag:no});
+  // 펍 메뉴판은 글자 하나가 타일 한 칸이다. 값이 바뀌어 글자만 남았을 때 다시 칸으로 나눈다(글자 내용은 그대로).
+  const now=mes.querySelector(':scope > .ttk-now');
+  if(now)for(const cls of ['ttk-now-tag','ttk-now-kind','ttk-now-meta','ttk-now-tok','ttk-now-by']){const e=now.querySelector(':scope > .'+cls);if(e&&e.textContent&&!e.firstElementChild)e.replaceChildren(...[...e.textContent].map(ch=>{const i=document.createElement('i');i.textContent=ch;return i;}));}
   return;
  }
  if(NEW_THEMES.has(th)){
@@ -222,13 +225,15 @@ function head(mes){
   if(th==='mukun'||th==='yuanchuang')v.meta=join(no===''?'':`No.${no}`,clock);
   else if(th==='najeon')v.meta=join(no===''?'':`제${no}장`,clock);
   else if(th==='yeobaek')v.meta=[no===''?'':`제${no}장`,clock].filter(Boolean).join('\u2003');
-  else if(th==='stamp'){v.meta=[no===''?'':`No.${no}`,join(md,clock)].filter(Boolean).join(' — ');v.tag=[dot,clock].filter(Boolean).join('\n');}
-  else if(th==='journal'){v.meta=[no===''?'':`No. ${no}`,join(clock,dot)].filter(Boolean).join('\n');}
+  else if(th==='stamp'){v.meta=join(md,clock);v.tag=[dot,clock].filter(Boolean).join('\n');v.tok=no===''?'':String(no).padStart(5,'0');v.by=(isUser?c?.name2:c?.name1)||'';}
+  else if(th==='journal'){v.meta=[no===''?'':`No. ${no}`,join(dot,clock)].filter(Boolean).join('\n');}
   else if(th==='mirror'){v.eyebrow=no===''?'':`No.${no}`;v.meta=join(md,clock);v.by=name;}
   else if(th==='veil'){v.eyebrow=no;v.meta=join(no===''?'':`No.${no}`,[md,clock].filter(Boolean).join(' '));}
   else if(th==='onebit'){v.eyebrow=no===''?'':`No.${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
   else if(th==='neon'){v.eyebrow=isUser&&no!==''?`ENTRY ${no}`:'ENTRY';v.by=isUser?'':no;v.meta=clock;v.tok=tok;v.tag=no===''?'':`MSG-${no}`;}
   nowBlock(mes,v);
+  // v1.21.0 우표: 번호는 우편번호 칸 하나에 한 글자씩(글자 내용은 그대로).
+  if(th==='stamp'){const e=mes.querySelector(':scope > .ttk-now > .ttk-now-tok');if(e&&e.textContent&&!e.firstElementChild)e.replaceChildren(...[...e.textContent].map(ch=>{const i=document.createElement('i');i.textContent=ch;return i;}));}
   // v1.21.0: 사진 칸에 새길 이름·번호와 두 장일 때 짝 이름(베일의 '봇 & 페르소나').
   dataSet(box,'ttkName',name);dataSet(box,'ttkNo',no);
   const mate=wrap.querySelector(':scope > .ttk-persona-frame:not([hidden])')?.dataset.ttkName||'';
