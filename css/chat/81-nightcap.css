@@ -254,6 +254,8 @@ html[data-ttk-nightcap=pub][data-ttk-photo=off] body #chat#chat .mes.mes > .ttk-
  html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta,.ttk-now-tok,.ttk-now-by) > i{width:10px;height:15px;margin-left:1.5px}
  html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta,.ttk-now-tok,.ttk-now-by)::before{font-size:9px;line-height:15px;letter-spacing:.08em}
  html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-orn{position:absolute!important;top:50%;left:-26px;width:34px;transform:translateY(-50%)}
+ html[data-ttk-nightcap=pub] body #chat#chat .mes.mes > .ttk-now{z-index:4}
+ html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-orn{z-index:5}
  html[data-ttk-nightcap=pub] body #chat#chat .mes.mes[is_user=true] .ttk-now-orn{left:auto;right:-26px;transform:translateY(-50%) scaleX(-1)}
  html[data-ttk-nightcap=pub][data-ttk-photo=off] body #chat#chat .mes.mes .ttk-now-orn{display:none!important}
 }
