@@ -34,8 +34,16 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 | 카페24 써라운드에어 | jsDelivr · `projectnoonnu/noonfonts_2105_2` | `1.0` |
 | 레벨업 (400·700·이탤릭 400) | jsDelivr · `Project-Noonnu/2610132210` | 태그 `levelup-regular`·`levelup-italic` |
 | 학교안심 받아쓰기 | jsDelivr · `projectnoonnu/2408-5` | `1.0` |
+| Special Elite, Pirata One, Cormorant Garamond (영문·숫자, v1.21.0) | Google Fonts (`fonts.googleapis.com`) | Google Fonts 최신 |
+| 카페24 클래식타입 — v1.21.0 우표 이름 전용 | jsDelivr · `projectnoonnu/noonfonts_2210-2` | `1.0` |
+| KCC 안창호체 — v1.21.0 정크 저널 이름 전용 | jsDelivr · `projectnoonnu/noonfonts_2402_1` | `1.0` |
+| 넥슨 워헤이븐 (B) — v1.21.0 거울 이름 전용 | jsDelivr · `projectnoonnu/noonfonts_2312-1` | `1.1` |
+| 마포다카포 (A) — v1.21.0 베일 · 나이트캡 심야 주점 이름 전용 | jsDelivr · `projectnoonnu/noonfonts_2001` | `1.1` |
+| 우아한 세리프 (Bold) — v1.21.0 나이트캡 칵테일 바 이름 전용 | jsDelivr · `projectnoonnu/2604-1` | `1.0` |
+| HS봄바람체 3.0 — v1.21.0 나이트캡 아메리칸 펍 이름 전용 | jsDelivr · `projectnoonnu/noonfonts_20-10` | `1.1` |
 
 - 주소는 2026-11-10에 각 저장소의 파일 목록으로 존재를 확인했습니다. v0.23.0에 추가한 11종은 2026-11-25에 jsDelivr 파일 목록(마루 부리는 네이버 CSS)으로 확인했습니다. 11종 모두 OFL이며 웹 사용·임베딩이 허용됩니다. 실제 브라우저 로딩은 사용자 환경에서 확인이 필요합니다.
+- v1.21.0 테마 이름 전용 글꼴 6종은 글꼴 선택 목록에 넣지 않고 테마 CSS 안에서만 불러옵니다. 2026-12-21에 눈누 글꼴 페이지의 사용 범위 표에서 웹사이트·임베딩 「사용 가능」을 확인했고, 실제 브라우저에서 불러오는 것도 확인했습니다. 넥슨 워헤이븐과 마포다카포는 출처 표기를 권장하므로 README와 아래 표에 제작처를 적습니다. 모든 글꼴은 수정하거나 판매하지 않습니다.
 - 나눔바른고딕 서브셋은 2,350자 밖의 드문 한글(예: 뷁, 똠)을 기기 기본 글꼴로 표시합니다.
 - 제3자가 운영하는 저장소(`moonspam`, `adrinerDP`, `innks`, `projectnoonnu`)는 저작권자의 공식 배포처가 아닙니다. 해당 저장소가 내려가면 그 글꼴은 기기 기본 글꼴로 대체됩니다.
 - 인터넷에 연결되지 않은 환경에서는 모든 웹폰트가 기기 기본 글꼴로 대체됩니다.
@@ -82,6 +90,13 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 | 산하엽 | 형민하·자모, https://noonnu.cc/font_page/1346 | 가능 | SIL OFL 기반 배포, 원본 OFL·저작권 고지 동봉 |
 | 강원교육새음체 | 강원도교육청·헤움디자인, https://noonnu.cc/font_page/806 | 보류 | 무료 사용·웹폰트 제공 확인. 안내에서 폰트 파일 복제·배포 제한을 명시하므로 ZIP 미동봉 |
 | 그리운X국한박 글방구리체 | 2차 자료 https://font.ptlink.co.kr/assets/fonts/font-1160-그리운x국한박-글방구리체.html | 보류 | 공식 원문을 직접 확인하지 못했고 2차 자료에 파일 재배포 금지 표기가 있어 미동봉 |
+| 카페24 클래식타입 | 카페24, https://noonnu.cc/font_page/1035 | 미동봉 | SIL OFL 1.1. 웹사이트·임베딩 사용 가능, 글꼴 단독 판매 금지 |
+| KCC 안창호체 | 한국저작권위원회, https://noonnu.cc/font_page/1331 | 미동봉 | 웹사이트·임베딩 사용 가능 |
+| 넥슨 워헤이븐 | 넥슨, https://noonnu.cc/font_page/1292 | 미동봉 | 웹사이트·임베딩 사용 가능. 출처 표기 권장, 수정·편집 금지 |
+| 마포다카포 | 마포구, https://noonnu.cc/font_page/379 | 미동봉 | 웹사이트·임베딩 사용 가능. 출처 표기 권장, 수정·판매 금지 |
+| 우아한 세리프 | 디스이즈페어웨이, https://noonnu.cc/font_page/1800 | 미동봉 | 웹사이트·임베딩 사용 가능. 글꼴 파일 판매 금지, 다른 소프트웨어와 배포할 때 출처 표기 권장 |
+| HS봄바람체 3.0 | 토끼네활자공장, https://noonnu.cc/font_page/466 | 미동봉 | 웹사이트·임베딩 사용 가능 |
+| Special Elite · Pirata One · Cormorant Garamond | Google Fonts | 미동봉 | Special Elite는 Apache 2.0, 나머지는 SIL OFL 1.1 |
 
 ## 제외한 폰트
 
