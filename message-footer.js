@@ -137,6 +137,14 @@ function watchReplies(){
   document.removeEventListener('ttk-persona-ready',update);
  };
 }
+// 나이트캡 펍 메뉴판의 POUR 칸: 글자 타일에 맞게 숫자와 영문만 쓴다(15 SEC · 2M 05S · <1 SEC).
+function pourOf(msg){
+ const ms=new Date(msg?.gen_finished)-new Date(msg?.gen_started);
+ if(!Number.isFinite(ms)||ms<0)return '';
+ if(ms<1000)return '<1 SEC';
+ const s=Math.round(ms/1000);
+ return s<60?`${s} SEC`:`${Math.floor(s/60)}M ${String(s%60).padStart(2,'0')}S`;
+}
 function elapsed(msg){
  if(!msg?.gen_started||!msg.gen_finished)return '';
  const ms=new Date(msg.gen_finished)-new Date(msg.gen_started);
@@ -198,6 +206,14 @@ function head(mes){
  const th=theme();
  const byline=isUser?(c?.name2?`to ${c.name2}`:''):(c?.name1?`with ${c.name1}`:'');
  const eyebrow=th==='paper'?(isUser?'MY PAGE':'NOW READING'):no===''?'':th==='nocturne'?`S#${no}`:`No. ${no}`;
+ // v1.21.0 나이트캡: 세 스타일이 같은 칸을 쓰고 CSS가 스타일마다 필요한 칸만 보여 준다.
+ // 펍 메뉴판 = ORDER NO.(tag) · DATE(kind) · TIME(meta) · TOKENS(tok) · POUR(by, 봇 답변의 응답 시간).
+ if(th==='nightcap'){
+  const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
+  const msg=no!==''&&c?.chat?.[no];const pour=!isUser&&msg&&hooks.duration?.()?pourOf(msg):'';
+  nowBlock(mes,{eyebrow:isUser?'ORDER UP':'NOW POURING',name,by:pour,meta:clock,kind:m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',tok,tag:no});
+  return;
+ }
  if(NEW_THEMES.has(th)){
   const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
   const join=(...a)=>a.filter(Boolean).join(' · ');
