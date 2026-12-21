@@ -17,7 +17,9 @@ let observer=null,themeObserver=null,timer=null;
 const dirty=new Set();
 const txt=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
 // v1.17.0 새 테마 5종: 머리 정보를 테마마다 다르게 채운다.
-const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek']);
+const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek','stamp','journal','mirror','veil']);
+// v1.21.0: 사진 옆에 이름·번호를 새기는 테마가 CSS attr()로 읽는 값. 같은 값이면 다시 쓰지 않아 관찰자가 되돌아오지 않는다.
+const dataSet=(el,k,v)=>{if(!el)return;if(v){if(el.dataset[k]!==v)el.dataset[k]=v;}else if(k in el.dataset)delete el.dataset[k];};
 // '오후 10:17' · '10:17 PM' · '22:17' → '22:17'
 function hhmm(s){s=String(s||'');const t=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);if(!t)return s;let h=Number(t[1]);const pm=/오후|pm/i.test(s),am=/오전|am/i.test(s);if(pm&&h<12)h+=12;if(am&&h===12)h=0;return `${String(h).padStart(2,'0')}:${t[2]}${t[3]?':'+t[3]:''}`;}
 const theme=()=>document.documentElement.dataset.ttkTheme||'';
@@ -135,6 +137,14 @@ function watchReplies(){
   document.removeEventListener('ttk-persona-ready',update);
  };
 }
+// 나이트캡 펍 메뉴판의 POUR 칸: 글자 타일에 맞게 숫자와 영문만 쓴다(15 SEC · 2M 05S · <1 SEC).
+function pourOf(msg){
+ const ms=new Date(msg?.gen_finished)-new Date(msg?.gen_started);
+ if(!Number.isFinite(ms)||ms<0)return '';
+ if(ms<1000)return '<1 SEC';
+ const s=Math.round(ms/1000);
+ return s<60?`${s} SEC`:`${Math.floor(s/60)}M ${String(s%60).padStart(2,'0')}S`;
+}
 function elapsed(msg){
  if(!msg?.gen_started||!msg.gen_finished)return '';
  const ms=new Date(msg.gen_finished)-new Date(msg.gen_started);
@@ -159,10 +169,10 @@ function replyDetails(mes,wrap,id){
  const photo=reply&&hooks.persona?.(Number(id));
  let frame=wrap.querySelector(':scope > .ttk-persona-frame');
  if(!photo||!wrap.querySelector(':scope > .avatar img')){frame?.remove();return;}
- if(frame?.dataset.source===photo.url&&frame.dataset.original===photo.original)return;
+ if(frame?.dataset.source===photo.url&&frame.dataset.original===photo.original){dataSet(frame,'ttkName',photo.name||'');dataSet(frame,'ttkNo',id);return;}
  frame?.remove();
  frame=document.createElement('span');frame.className='ttk-persona-frame';
- frame.dataset.source=photo.url;frame.dataset.original=photo.original;
+ frame.dataset.source=photo.url;frame.dataset.original=photo.original;dataSet(frame,'ttkName',photo.name||'');dataSet(frame,'ttkNo',id);
  const img=new Image();img.alt='페르소나';
  // 네온의 색수차 레이어는 각 사진의 실제 주소를 사용한다.
  img.onload=()=>setPhotoUrl(frame,img.currentSrc||img.src);
@@ -196,16 +206,34 @@ function head(mes){
  const th=theme();
  const byline=isUser?(c?.name2?`to ${c.name2}`:''):(c?.name1?`with ${c.name1}`:'');
  const eyebrow=th==='paper'?(isUser?'MY PAGE':'NOW READING'):no===''?'':th==='nocturne'?`S#${no}`:`No. ${no}`;
+ // v1.21.0 나이트캡: 세 스타일이 같은 칸을 쓰고 CSS가 스타일마다 필요한 칸만 보여 준다.
+ // 펍 메뉴판 = ORDER NO.(tag) · DATE(kind) · TIME(meta) · TOKENS(tok) · POUR(by, 봇 답변의 응답 시간).
+ if(th==='nightcap'){
+  const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
+  const msg=no!==''&&c?.chat?.[no];const pour=!isUser&&msg&&hooks.duration?.()?pourOf(msg):'';
+  nowBlock(mes,{eyebrow:isUser?'ORDER UP':'NOW POURING',name,by:pour,meta:clock,kind:m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',tok,tag:no});
+  return;
+ }
  if(NEW_THEMES.has(th)){
   const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
   const join=(...a)=>a.filter(Boolean).join(' · ');
+  const md=m?`${+m[2]}월 ${+m[3]}일`:'',dot=m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'';
   const v={name,by:'',kind:isUser?'User':'Character',tok:'',tag:'',eyebrow:'',meta:''};
   if(th==='mukun'||th==='yuanchuang')v.meta=join(no===''?'':`No.${no}`,clock);
   else if(th==='najeon')v.meta=join(no===''?'':`제${no}장`,clock);
   else if(th==='yeobaek')v.meta=[no===''?'':`제${no}장`,clock].filter(Boolean).join('\u2003');
+  else if(th==='stamp'){v.meta=[no===''?'':`No.${no}`,join(md,clock)].filter(Boolean).join(' — ');v.tag=[dot,clock].filter(Boolean).join('\n');}
+  else if(th==='journal'){v.meta=[no===''?'':`No. ${no}`,join(clock,dot)].filter(Boolean).join('\n');}
+  else if(th==='mirror'){v.eyebrow=no===''?'':`No.${no}`;v.meta=join(md,clock);v.by=name;}
+  else if(th==='veil'){v.eyebrow=no;v.meta=join(no===''?'':`No.${no}`,[md,clock].filter(Boolean).join(' '));}
   else if(th==='onebit'){v.eyebrow=no===''?'':`No.${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
   else if(th==='neon'){v.eyebrow=isUser&&no!==''?`ENTRY ${no}`:'ENTRY';v.by=isUser?'':no;v.meta=clock;v.tok=tok;v.tag=no===''?'':`MSG-${no}`;}
-  nowBlock(mes,v);return;
+  nowBlock(mes,v);
+  // v1.21.0: 사진 칸에 새길 이름·번호와 두 장일 때 짝 이름(베일의 '봇 & 페르소나').
+  dataSet(box,'ttkName',name);dataSet(box,'ttkNo',no);
+  const mate=wrap.querySelector(':scope > .ttk-persona-frame:not([hidden])')?.dataset.ttkName||'';
+  dataSet(mes.querySelector(':scope > .ttk-now > .ttk-now-name'),'mate',mate);
+  return;
  }
  nowBlock(mes,{eyebrow,name,by:th==='paper'?byline:'',meta:th==='paper'?[no===''?'':`#${no}`,when].filter(Boolean).join(' · '):when});
 }

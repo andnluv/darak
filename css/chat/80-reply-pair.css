@@ -389,3 +389,9 @@ html[data-ttk-theme=yeobaek] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > 
 html[data-ttk-theme=yeobaek][data-ttk-grad~=decor] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) .mesAvatarWrapper::before {
   background-image:var(--ttk-g-decor)!important
 }
+
+/* v1.21.0: 사진 좌우 바꾸기(설정 「사진 좌우 바꾸기」, html[data-ttk-persona-first]).
+   두 장일 때만 페르소나 사진을 앞 칸으로 옮긴다. 사진 주소·누르는 곳(ST의 .avatar)은 그대로이고 칸만 바뀐다.
+   테마마다 따로 배치하는 테마(나이트캡 등)는 자기 CSS 파일에서 다시 정한다. */
+html[data-ttk-theme][data-ttk-persona-first] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) > .mesAvatarWrapper > .avatar {grid-column:2!important}
+html[data-ttk-theme][data-ttk-persona-first] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) > .mesAvatarWrapper > .ttk-persona-frame {grid-column:1!important}
