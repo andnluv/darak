@@ -475,23 +475,32 @@ function build(){
  // v0.23: 테마는 한 줄 4칸 칩(색 견본 + 이름), 설명은 고른 테마 하나만 아래에.
  const themes=el('div','ttk-theme-chips');themes.setAttribute('role','group');themes.setAttribute('aria-label','테마');const themeButtons=[];
  for(const [id,t] of Object.entries(THEMES)){
+   if(id==='nightcap')continue;
    const b=btn('',()=>{settings.design=selectTheme(settings.design,id);syncControls();changed();},'ttk-theme-chip');b.style.setProperty('--ttk-sample-bg',t.bg);b.style.setProperty('--ttk-sample-surface',t.surface);b.style.setProperty('--ttk-sample-text',t.text);b.style.setProperty('--ttk-sample-accent',t.accent);
    const sw=el('span','ttk-theme-swatch');sw.append(el('span','ttk-theme-swatch-line'),el('span','ttk-theme-swatch-chip'));
    b.append(sw,el('strong','',t.name.split(' · ')[0]));themes.append(b);themeButtons.push([id,b]);
  }
  const themeDesc=el('p','ttk-theme-desc');
  controls.append(themes,themeDesc);
- // v1.21.0 나이트캡: 바 스타일 세 가지(나이트캡일 때만 보임). 팔레트가 기본 컬러칩 그대로면 스타일에 맞는 칩으로 같이 바꾼다.
- const NC_STYLES=[['club','칵테일 바','로제'],['pub','아메리칸 펍','버번'],['late','심야 주점','블루문']];
- const ncRow=el('div','ttk-field ttk-nightcap-row');ncRow.append(el('strong','','바 스타일'));const ncSeg=el('div','ttk-seg');ncSeg.setAttribute('role','group');ncSeg.setAttribute('aria-label','나이트캡 바 스타일');const ncBtns={};
+ // v1.21.0 나이트캡: 바 스타일 세 가지를 테마 칩 줄에 각각 칩으로 둔다(테마는 나이트캡 하나, 스타일만 다름).
+ // 팔레트가 나이트캡 기본 컬러칩 그대로면 스타일에 맞는 칩으로 같이 바꾸고, 직접 고친 색은 그대로 둔다.
+ const NC_STYLES=[['club','칵테일 바','로제'],['pub','아메리칸 펍','버번'],['late','심야 주점','블루문']];const ncBtns={};
  const ncChip=name=>{const [,o]=variantDefs.nightcap.find(([n])=>n===name)||[,{}];return Object.fromEntries(['bg','surface','raised','text','muted','accent','border','user','ai'].map(k=>[k,o[k]||THEMES.nightcap[k]]));};
- for(const [value,label,chip] of NC_STYLES){const b=el('button','ttk-seg-btn',label);b.type='button';b.addEventListener('click',()=>{
-   const pal=settings.design.palettes.nightcap||{};const stock=variantDefs.nightcap.some(([n])=>{const c=ncChip(n);return Object.keys(c).every(k=>String(pal[k]||'').toLowerCase()===c[k].toLowerCase());});
-   settings.design.nightcap=value;if(stock){settings.design.palettes.nightcap=ncChip(chip);settings.design.custom=settings.design.palettes.nightcap;}
-   syncControls();changed();});ncBtns[value]=b;ncSeg.append(b);}
- ncRow.append(ncSeg,el('small','ttk-note','칵테일 바는 아치 사진과 코스터, 아메리칸 펍은 전구 간판과 메뉴판, 심야 주점은 네온 링입니다. 컬러칩은 스타일과 따로 고를 수 있습니다.'));
- const ncPaint=()=>{ncRow.hidden=settings.design.theme!=='nightcap';for(const [v,b] of Object.entries(ncBtns))b.setAttribute('aria-pressed',String((settings.design.nightcap||'club')===v));};
- controls.append(ncRow);
+ for(const [value,label,chip] of NC_STYLES){
+   const b=btn('',()=>{
+     const pal=settings.design.palettes.nightcap||{};const stock=variantDefs.nightcap.some(([n])=>{const v=ncChip(n);return Object.keys(v).every(k=>String(pal[k]||'').toLowerCase()===v[k].toLowerCase());});
+     settings.design=selectTheme(settings.design,'nightcap');settings.design.nightcap=value;
+     if(stock){settings.design.palettes.nightcap=ncChip(chip);settings.design.custom=settings.design.palettes.nightcap;}
+     syncControls();changed();},'ttk-theme-chip');
+   const sw=el('span','ttk-theme-swatch');sw.append(el('span','ttk-theme-swatch-line'),el('span','ttk-theme-swatch-chip'));
+   b.append(sw,el('strong','',label));themes.append(b);ncBtns[value]=b;}
+ const NC_DESC={club:'칵테일 바 · 병 선반 아래 황동 아치 사진과 네온 마티니 간판',pub:'아메리칸 펍 · 전구 테두리 간판, 사진 패널과 레터보드 메뉴판',late:'심야 주점 · 벽돌 벽의 네온 링과 카운터'};
+ const ncPaint=()=>{const on=settings.design.theme==='nightcap',st=settings.design.nightcap||'club';
+   // 칩 견본색은 컬러칩 목록(variantDefs)이 만들어진 뒤에 채운다.
+   for(const [value,,chip] of NC_STYLES){const b=ncBtns[value];if(b.dataset.sample)continue;let c;try{c=ncChip(chip);}catch{break;}for(const k of ['bg','surface','text','accent'])b.style.setProperty(`--ttk-sample-${k}`,c[k]);b.dataset.sample='1';}
+   for(const [v,b] of Object.entries(ncBtns))b.setAttribute('aria-pressed',String(on&&st===v));
+   // syncControls가 테마 설명을 쓴 다음에 스타일 설명으로 바꾼다.
+   if(on)queueMicrotask(()=>{if(settings.design.theme==='nightcap')themeDesc.textContent=`나이트캡 · Nightcap · ${NC_DESC[settings.design.nightcap||'club']||''}`;});};
  controls.append(el('p','ttk-note','테마를 바꾸면 팔레트와 레이아웃만 바뀌고, 폰트와 가독성 설정은 그대로입니다.'));
  // v0.23: 글꼴 목록의 각 이름을 그 글꼴로 표시합니다. 목록을 열었을 때 화면에 보이는 글꼴만 불러옵니다.
  let openPicker=null;
