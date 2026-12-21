@@ -53,9 +53,8 @@ html[data-ttk-theme=nightcap]:is([data-ttk-nightcap=club],:not([data-ttk-nightca
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes{
   grid-template-columns:calc(var(--nc-in) + var(--nc-col)) minmax(0,1fr)!important;
   border:1px solid color-mix(in srgb,var(--ttk-border) 80%,#6b5435)!important;border-radius:6px!important;
-  background-color:var(--ttk-ai)!important;
-  background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ttk-ai) 92%,var(--ttk-text)) 0 20px,var(--ttk-ai) 20px 22px)!important}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true]{grid-template-columns:minmax(0,1fr) calc(var(--nc-in) + var(--nc-col))!important;background-color:var(--ttk-user)!important;background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ttk-user) 92%,var(--ttk-text)) 0 20px,var(--ttk-user) 20px 22px)!important}
+  background-color:var(--ttk-ai)!important;background-image:none!important}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true]{grid-template-columns:minmax(0,1fr) calc(var(--nc-in) + var(--nc-col))!important;background-color:var(--ttk-user)!important;background-image:none!important}
 /* 뒤 선반: 병 실루엣 줄 + 황동 선반줄 + 아치 위 조명. 칸 순서: 조명 · 선반줄 · 병 */
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes::before{
   content:''!important;display:block!important;position:absolute!important;left:0;right:0;top:0;height:calc(var(--nc-in) + var(--nc-shh) + 40px);z-index:0;pointer-events:none;
@@ -73,6 +72,7 @@ html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] > .mesAvatar
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes > .mesAvatarWrapper > .avatar{
   aspect-ratio:3/4.1!important;border-radius:999px 999px 0 0!important;padding:5px!important;overflow:visible!important;
   background:linear-gradient(160deg,#f2d79a,#8a6a3a 55%,#e6c47f)!important;box-shadow:0 0 0 1px #2b2017,0 0 18px var(--nc-glow)!important}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) > .mesAvatarWrapper > .avatar{border-radius:999px 999px 0 0!important}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes > .mesAvatarWrapper > .avatar img{border-radius:999px 999px 0 0!important;object-position:50% 20%!important;box-shadow:inset 0 0 0 1px #2b2017}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes > .mesAvatarWrapper > .avatar::before{
   content:'';position:absolute;inset:-9px -9px 0;border-radius:999px 999px 0 0;border:2.5px solid color-mix(in srgb,var(--nc-pink) 40%,#fff);border-bottom:0;pointer-events:none;z-index:2;
@@ -114,7 +114,7 @@ html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] .ttk-now-orn
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind{order:4}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-tag{order:5}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-meta{order:6}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-name{font:700 calc(40px * var(--nc-k))/1.15 var(--ttk-font),"Gowun Batang",serif!important;letter-spacing:.04em;color:color-mix(in srgb,var(--ttk-text) 70%,var(--nc-pink))!important;text-shadow:0 0 1px #fff,0 0 10px var(--nc-glow),0 0 26px color-mix(in srgb,var(--nc-pink) 35%,transparent)}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-name{font:700 calc(40px * var(--nc-k))/1.15 "Gowun Batang",var(--ttk-font),serif!important;letter-spacing:.04em;color:color-mix(in srgb,var(--ttk-text) 70%,var(--nc-pink))!important;text-shadow:0 0 1px #fff,0 0 10px var(--nc-glow),0 0 26px color-mix(in srgb,var(--nc-pink) 35%,transparent)!important}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now[data-long="1"] .ttk-now-name{font-size:calc(28px * var(--nc-k))!important}
 @media(max-width:600px){
  html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-name{font-size:calc(23px * var(--nc-k))!important}
@@ -127,17 +127,17 @@ html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind{display:flex
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind::before{content:'';width:calc(56px * var(--nc-k));height:1px;background:var(--ttk-g-decor,linear-gradient(90deg,#b8945a,#f2d79a))}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind::after{content:'';width:6px;height:6px;transform:rotate(45deg);background:#f2d79a;box-shadow:0 0 5px rgba(242,215,154,.7)}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] .ttk-now-kind{flex-direction:row-reverse}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta){display:inline!important;font:italic 13px/1.4 var(--ttk-font),"Gowun Batang",serif;color:var(--nc-brass);letter-spacing:.06em;white-space:nowrap}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta){display:inline!important;font:italic 13px/1.4 "Gowun Batang",var(--ttk-font),serif;color:var(--nc-brass);letter-spacing:.06em;white-space:nowrap}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > .ttk-now-tag::before{content:'No. '}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > .ttk-now-meta::before{content:'·';color:color-mix(in srgb,var(--nc-pink) 70%,#fff);margin:0 .5em}
-/* 본문: 황동 바 레일(위 굵은 선) 아래 벨벳 */
+/* 본문: 황동 바 레일(위 굵은 선) 아래 */
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes > .mes_block{padding-top:8px!important;border-top:3px solid transparent!important;border-image:var(--ttk-g-decor,var(--nc-brass-g)) 1!important}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-reply-time{font:italic 12px/1.6 var(--ttk-font),"Gowun Batang",serif;color:var(--nc-brass)}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-reply-time{font:italic 12px/1.6 "Gowun Batang",var(--ttk-font),serif;color:var(--nc-brass)}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .mes_reasoning_summary{font-style:italic;color:var(--ttk-muted)}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .mes_text q{font-style:italic}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-foot{background:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.28))!important;color:var(--nc-brass)}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-foot::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;border-top:2px solid var(--nc-brass);border-bottom:1px solid color-mix(in srgb,var(--nc-brass) 45%,transparent);pointer-events:none}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-foot :is(.swipes-counter,.tokenCounterDisplay){font:italic 12px var(--ttk-font),"Gowun Batang",serif;color:var(--nc-brass);background:none!important;border:0!important}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-foot :is(.swipes-counter,.tokenCounterDisplay){font:italic 12px "Gowun Batang",var(--ttk-font),serif;color:var(--nc-brass);background:none!important;border:0!important}
 /* 사진 끔: 아치 없이 간판과 이름. 병은 바 레일 위에 서고 선반줄은 감춘다. */
 html[data-ttk-nightcap=club][data-ttk-photo=off] body #chat#chat .mes.mes::before{height:calc(var(--nc-in) + var(--nc-shh) + 12px);background:var(--nc-bottles) 0 100%/var(--nc-shw) var(--nc-shh) repeat-x}
 html[data-ttk-nightcap=club][data-ttk-photo=off] body #chat#chat .mes.mes > .ttk-now{margin:var(--nc-in) var(--nc-in) 0!important;min-height:calc(var(--nc-shh) + 12px);align-content:flex-end;padding-bottom:6px!important}
@@ -183,8 +183,8 @@ html[data-ttk-nightcap=pub] body #chat#chat .mes.mes > .ttk-now{
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes[is_user=true] > .ttk-now{grid-template-columns:minmax(0,var(--nc-mw)) 2px minmax(0,1fr);text-align:right}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes > .ttk-now::before{content:'';grid-column:2;grid-row:1/-1;align-self:stretch;width:2px;background:repeating-linear-gradient(#fff3c4 0 3px,transparent 3px 8px);opacity:.55}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes > .ttk-now > .ttk-shelf-toggle{display:none!important}
-html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-eyebrow{grid-column:1;grid-row:1;align-self:end;font:700 11px/1 var(--nc-mono);letter-spacing:.32em;color:#ffd0c8;text-shadow:0 0 5px #ff5a45}
-html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-name{grid-column:1;grid-row:2/4;align-self:center;font:700 calc(40px * var(--nc-k))/1.15 "Noto Sans KR",var(--ttk-font),sans-serif!important;color:#fff8e4!important;text-shadow:0 0 1px #fff,0 0 6px #ffd45e,0 0 16px #ffb02e,0 0 30px rgba(255,176,46,.5)}
+html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-eyebrow{grid-column:1;grid-row:1;align-self:end;font:700 11px/1 var(--nc-mono);letter-spacing:.32em;color:#ffd0c8;text-shadow:0 0 5px #ff5a45!important}
+html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-name{grid-column:1;grid-row:2/4;align-self:center;font:700 calc(40px * var(--nc-k))/1.15 "Noto Sans KR",var(--ttk-font),sans-serif!important;color:#fff8e4!important;text-shadow:0 0 1px #fff,0 0 6px #ffd45e,0 0 16px #ffb02e,0 0 30px rgba(255,176,46,.5)!important}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now[data-long="1"] .ttk-now-name{font-size:calc(28px * var(--nc-k))!important}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-orn{display:block!important;grid-column:1;grid-row:4/6;align-self:start;width:110px;aspect-ratio:120/44;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -4 120 50'%3E%3Cpath d='M118 6H30V-2L4 20l26 22V34h88z' fill='%23d9b26a' stroke='%235e130c' stroke-width='3'/%3E%3Cg fill='%23fff3c4'%3E%3Ccircle cx='38' cy='20' r='3.4'/%3E%3Ccircle cx='52' cy='20' r='3.4'/%3E%3Ccircle cx='66' cy='20' r='3.4'/%3E%3Ccircle cx='80' cy='20' r='3.4'/%3E%3Ccircle cx='94' cy='20' r='3.4'/%3E%3Ccircle cx='108' cy='20' r='3.4'/%3E%3Ccircle cx='20' cy='20' r='3.4'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
@@ -262,9 +262,8 @@ html[data-ttk-nightcap=late] body #chat#chat .mes.mes::before{content:''!importa
    radial-gradient(6px 6px at 33% 10%,rgba(255,212,94,.55),transparent),radial-gradient(4px 4px at 41% 34%,color-mix(in srgb,var(--nc-neon2) 70%,transparent),transparent),
    radial-gradient(5px 5px at 52% 18%,color-mix(in srgb,var(--ttk-accent) 55%,transparent),transparent),radial-gradient(4px 4px at 63% 8%,color-mix(in srgb,var(--nc-pk) 60%,transparent),transparent),
    radial-gradient(5px 5px at 74% 32%,rgba(255,212,94,.5),transparent),radial-gradient(4px 4px at 86% 13%,color-mix(in srgb,var(--ttk-accent) 65%,transparent),transparent),
-   radial-gradient(5px 5px at 93% 26%,color-mix(in srgb,var(--nc-neon2) 60%,transparent),transparent),
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='40'%3E%3Cpath d='M0 .5H64M0 20.5H64M.5 0V20M32.5 20V40' stroke='%23000' stroke-opacity='.35' stroke-width='2'/%3E%3C/svg%3E");
-  background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,64px 40px}
+   radial-gradient(5px 5px at 93% 26%,color-mix(in srgb,var(--nc-neon2) 60%,transparent),transparent);
+  background-size:100% 100%}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true]{grid-template-columns:minmax(0,1fr) calc(var(--nc-in) + var(--nc-arc) + var(--nc-col))!important;background-color:var(--ttk-user)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])){--nc-col:calc(var(--nc-rd) * (1 + var(--nc-ov)))}
 @media(max-width:600px){html[data-ttk-nightcap=late] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])){--nc-rd:calc(108px * var(--nc-k))}}
@@ -293,17 +292,17 @@ html[data-ttk-nightcap=late] body #chat#chat .mes.mes > .mesAvatarWrapper > .ttk
   content:'';position:absolute;inset:calc(var(--nc-rp) * -2.6);border-radius:50%;border:3px solid transparent;border-right-color:color-mix(in srgb,var(--ttk-muted) 35%,var(--ttk-ai));border-top-color:color-mix(in srgb,var(--ttk-muted) 35%,var(--ttk-ai));transform:rotate(18deg);pointer-events:none}
 html[data-ttk-nightcap=late][data-ttk-persona-first] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) > .mesAvatarWrapper > .ttk-persona-frame{left:0!important}
 html[data-ttk-nightcap=late][data-ttk-persona-first] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) > .mesAvatarWrapper > .avatar{margin-left:calc(var(--nc-rd) * var(--nc-ov))!important}
-/* 이름: 링 밖 분홍 네온 필기체, 4도 기울임. 아래 네온관이 카드 끝까지 이어진다(날짜 칸을 관으로 쓴다). */
+/* 이름: 링 밖 분홍 네온 글자. 아래 네온관이 카드 끝까지 이어진다(날짜 칸을 관으로 쓴다). */
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes > .ttk-now{display:flex!important;flex-direction:column;align-items:flex-start;align-self:center!important;margin:0 var(--nc-in) 0 0!important;padding:0!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true] > .ttk-now{align-items:flex-end;margin:0 0 0 var(--nc-in)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes > .ttk-now > :is(.ttk-now-eyebrow,.ttk-now-by,.ttk-now-tok,.ttk-now-orn,.ttk-shelf-toggle){display:none!important}
-html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now-name{order:1;max-width:100%;transform:rotate(-4deg);transform-origin:left center;
-  font:italic 700 calc(var(--nc-nf) * var(--nc-k))/1.1 var(--ttk-font),"Gowun Batang",serif!important;letter-spacing:.02em;color:color-mix(in srgb,var(--nc-pk) 18%,#fff)!important;
-  text-shadow:0 0 2px #fff,0 0 8px var(--nc-pk),0 0 20px var(--nc-pk),0 0 40px color-mix(in srgb,var(--nc-pk) 50%,transparent)}
-html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true] .ttk-now-name{transform-origin:right center;text-align:right}
+html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now-name{order:1;max-width:100%;
+  font:italic 700 calc(var(--nc-nf) * var(--nc-k))/1.1 "Gowun Batang",var(--ttk-font),serif!important;letter-spacing:.02em;color:color-mix(in srgb,var(--nc-pk) 18%,#fff)!important;
+  text-shadow:0 0 2px #fff,0 0 8px var(--nc-pk),0 0 20px var(--nc-pk),0 0 40px color-mix(in srgb,var(--nc-pk) 50%,transparent)!important}
+html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true] .ttk-now-name{text-align:right}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now[data-long="1"] .ttk-now-name{font-size:calc(var(--nc-nf) * .6 * var(--nc-k))!important}
 @media(max-width:600px){html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now[data-long="1"] .ttk-now-name{font-size:calc(17px * var(--nc-k))!important;line-height:1.18}}
-html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta){display:inline-block!important;order:2;font:13px/1.4 var(--nc-mono);color:color-mix(in srgb,var(--ttk-accent) 20%,#fff);text-shadow:0 0 6px var(--ttk-accent);letter-spacing:.12em;white-space:nowrap;margin-top:8px}
+html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta){display:inline-block!important;order:2;font:13px/1.4 var(--nc-mono);color:color-mix(in srgb,var(--ttk-accent) 20%,#fff);text-shadow:0 0 6px var(--ttk-accent)!important;letter-spacing:.12em;white-space:nowrap;margin-top:8px}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now{flex-direction:row!important;flex-wrap:wrap;column-gap:0;align-content:center}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now > .ttk-now-name{flex:0 0 100%}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true] .ttk-now{justify-content:flex-end}
@@ -331,14 +330,14 @@ html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true] > .mes_block
 html[data-ttk-nightcap=late][data-ttk-persona-first] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])) > .mes_block::before{--nc-gx:calc(var(--nc-in) + var(--nc-arc) + var(--nc-rd) * (var(--nc-ov) + .5))}
 html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes > .mes_block{padding-top:14px!important}
 html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes > .mes_block::before{background:radial-gradient(40% 80% at 20% 0,color-mix(in srgb,var(--nc-pk) 10%,transparent),transparent 75%)}
-html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-reply-time{font:12px/1.5 var(--nc-mono);color:var(--nc-neon2);text-shadow:0 0 6px color-mix(in srgb,var(--nc-neon2) 60%,transparent)}
+html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-reply-time{font:12px/1.5 var(--nc-mono);color:var(--nc-neon2);text-shadow:0 0 6px color-mix(in srgb,var(--nc-neon2) 60%,transparent)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .mes_reasoning_summary{font:12px/1.5 var(--nc-mono);color:var(--ttk-muted)}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .mes_text q{text-shadow:0 0 8px color-mix(in srgb,var(--ttk-accent) 45%,transparent)}
-/* 하단: 카운터 앞판. 위에 청록 네온 띠, 세로 판재 무늬. */
+/* 하단: 카운터 앞판. 위에 청록 네온 띠. */
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-foot{
-  background:repeating-linear-gradient(90deg,transparent 0 63px,color-mix(in srgb,var(--ttk-border) 35%,transparent) 63px 64px),linear-gradient(color-mix(in srgb,var(--ttk-bg) 70%,#000),color-mix(in srgb,var(--ttk-bg) 50%,#000))!important}
+  background:linear-gradient(color-mix(in srgb,var(--ttk-bg) 70%,#000),color-mix(in srgb,var(--ttk-bg) 50%,#000))!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-foot::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;background:var(--ttk-g-decor,color-mix(in srgb,var(--ttk-accent) 30%,#fff));box-shadow:0 0 4px var(--ttk-accent),0 0 12px var(--ttk-accent),0 4px 18px color-mix(in srgb,var(--ttk-accent) 45%,transparent)}
-html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-foot :is(.swipes-counter,.tokenCounterDisplay){font:12px var(--nc-mono);color:color-mix(in srgb,var(--ttk-accent) 40%,#fff);text-shadow:0 0 6px var(--ttk-accent);background:none!important;border:0!important}
+html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-foot :is(.swipes-counter,.tokenCounterDisplay){font:12px var(--nc-mono);color:color-mix(in srgb,var(--ttk-accent) 40%,#fff);text-shadow:0 0 6px var(--ttk-accent)!important;background:none!important;border:0!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-foot .mes_buttons{padding:3px 8px!important;border:1px solid color-mix(in srgb,var(--ttk-accent) 35%,var(--ttk-border));border-radius:999px;box-shadow:0 0 8px color-mix(in srgb,var(--ttk-accent) 25%,transparent),inset 0 0 6px color-mix(in srgb,var(--ttk-accent) 15%,transparent)}
 /* 사진 끔: 초승달과 잔 네온 + 이름 */
 html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes > .ttk-now{margin:calc(var(--nc-in) * .9) var(--nc-in) var(--nc-in)!important}
@@ -353,7 +352,7 @@ html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes .ttk-n
 html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes .ttk-now{align-items:center}
 
 /* ───────── 밝은 컬러칩(버번 등)에서 네온 글자 ───────── */
-html[data-ttk-theme=nightcap][data-ttk-scheme=light]:not([data-ttk-nightcap=pub]) body #chat#chat .mes.mes .ttk-now-name{color:color-mix(in srgb,var(--ttk-accent) 82%,#000)!important;text-shadow:0 0 1px rgba(255,255,255,.6),0 0 10px color-mix(in srgb,var(--ttk-accent) 30%,transparent)}
+html[data-ttk-theme=nightcap][data-ttk-scheme=light]:not([data-ttk-nightcap=pub]) body #chat#chat .mes.mes .ttk-now-name{color:color-mix(in srgb,var(--ttk-accent) 82%,#000)!important;text-shadow:0 0 1px rgba(255,255,255,.6),0 0 10px color-mix(in srgb,var(--ttk-accent) 30%,transparent)!important}
 html[data-ttk-theme=nightcap][data-ttk-scheme=light] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta){color:color-mix(in srgb,var(--ttk-accent) 70%,var(--ttk-text))!important;text-shadow:none!important}
 html[data-ttk-theme=nightcap][data-ttk-scheme=light] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta):is(:not(.ttk-now)){}
 html[data-ttk-nightcap=pub][data-ttk-scheme=light] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-kind,.ttk-now-meta,.ttk-now-tok,.ttk-now-by){color:#1a1210!important}
