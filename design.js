@@ -13,7 +13,11 @@ export const THEMES = Object.freeze({
   najeon: {name:'나전 · Najeon', description:'검은 옻칠 위 자개 꽃가지와 끊음질 사진 틀', bg:'#0C0A09', surface:'#1D1714', raised:'#2A2420', text:'#D8D2CA', muted:'#A8A097', accent:'#BFE0D5', border:'#3A322C', user:'#1B1613', ai:'#17120F', shadow:'rgba(0,0,0,.5)', font:'notoserif'},
   onebit: {name:'1비트 · OneBit', description:'흑백 1비트 옛 OS 창 — 목록 보기 머리와 픽셀 사진 틀', bg:'#BDBAB1', surface:'#EDEADF', raised:'#D6D3C8', text:'#1C1C1C', muted:'#55534D', accent:'#1C1C1C', border:'#1C1C1C', user:'#EDEADF', ai:'#EDEADF', shadow:'rgba(28,28,28,1)', font:'nanumgothiccoding'},
   neon: {name:'네온 · Neon', description:'라임 네온 포스터 — 초점 선과 색수차', bg:'#121312', surface:'#1A1C1A', raised:'#202320', text:'#C9CCC5', muted:'#8A8F86', accent:'#C6F24E', border:'#2E312D', user:'#202320', ai:'#1A1C1A', shadow:'rgba(0,0,0,.45)', font:'ibmplex'},
-  yeobaek: {name:'여백 · Yeobaek', description:'흰 한지 여백에 모란 선화 한 가지와 은은한 낙관', bg:'#FAFAF8', surface:'#FFFFFF', raised:'#F2F2EF', text:'#2E3232', muted:'#666A68', accent:'#264A40', border:'#E2E1DC', user:'#F5F5F2', ai:'#FFFFFF', shadow:'rgba(40,60,50,.10)', font:'gowunbatang'}
+  yeobaek: {name:'여백 · Yeobaek', description:'흰 한지 여백에 모란 선화 한 가지와 은은한 낙관', bg:'#FAFAF8', surface:'#FFFFFF', raised:'#F2F2EF', text:'#2E3232', muted:'#666A68', accent:'#264A40', border:'#E2E1DC', user:'#F5F5F2', ai:'#FFFFFF', shadow:'rgba(40,60,50,.10)', font:'gowunbatang'},
+  stamp: {name:'우표 · Postage', description:'흰 편지지에 톱니 우표와 동그란 소인, 물결 소인선', bg:'#F1EFE9', surface:'#FDFCF9', raised:'#EBE9E3', text:'#3B3631', muted:'#76726C', accent:'#6E6457', border:'#DFDDD7', user:'#F8F6F0', ai:'#FDFCF9', shadow:'rgba(60,50,40,.10)', font:'nanummyeongjo'},
+  journal: {name:'정크 저널 · Journal', description:'줄 노트와 폴라로이드, 크라프트 이름표를 겹친 콜라주', bg:'#F1EFE9', surface:'#FAF7EF', raised:'#EAE8E2', text:'#2F2B27', muted:'#6D6A65', accent:'#9C8763', border:'#DEDCD6', user:'#F8F6F0', ai:'#FAF7EF', shadow:'rgba(60,50,40,.12)', font:'gowunbatang'},
+  mirror: {name:'거울 · Mirror', description:'금빛 천사와 붉은 악마, 가는 선의 거울 한 쌍', bg:'#141014', surface:'#1B151B', raised:'#292329', text:'#E9E2E4', muted:'#9C9699', accent:'#D9B867', border:'#9C2A36', user:'#24161D', ai:'#1B151B', shadow:'rgba(0,0,0,.5)', font:'nanummyeongjo'},
+  veil: {name:'베일 · Veil', description:'사진 위로 내려앉은 얇은 베일과 은은한 양각 번호', bg:'#F0EBE3', surface:'#FBF8F3', raised:'#EAE5DD', text:'#3A332C', muted:'#756E67', accent:'#B59A6A', border:'#DED9D1', user:'#F7F2EA', ai:'#FBF8F3', shadow:'rgba(90,70,50,.10)', font:'gowunbatang'}
 });
 // v0.12.0: previous default palettes (exact values only) are upgraded to the new concept palettes; personalised ones are kept.
 const LEGACY_DEFAULTS=Object.freeze([
@@ -67,12 +71,15 @@ export const FONTS = {
  geulbang:{name:'그리운X국한박 글방구리체',category:'decor',source:'web',face:{family:'GeuriunXGukhanbakGeulbangGuri',url:JSD+'Project-Noonnu/2607161334@x-4/x/GriunXHangeul_Banguri-Rg.woff2',format:'woff2'},family:`"GeuriunXGukhanbakGeulbangGuri", ${GOTHIC}`},
  oswald:{name:'Oswald (영문·숫자)',category:'decor',source:'web',css:GF('Oswald:wght@200..700'),family:'"Oswald", sans-serif'},
  playfair:{name:'Playfair Display (영문·숫자)',category:'decor',source:'web',css:GF('Playfair+Display:wght@400..900'),family:'"Playfair Display", Georgia, serif'},
+ specialelite:{name:'Special Elite (영문·숫자)',category:'decor',source:'web',css:GF('Special+Elite'),family:'"Special Elite", "Courier New", monospace'},
+ pirataone:{name:'Pirata One (영문·숫자)',category:'decor',source:'web',css:GF('Pirata+One'),family:'"Pirata One", Georgia, serif'},
+ cormorant:{name:'Cormorant Garamond (영문·숫자)',category:'decor',source:'web',css:GF('Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,500'),family:'"Cormorant Garamond", Georgia, serif'},
  system:{name:'기본 시스템 글꼴',category:'gothic',source:'system',family:'system-ui, sans-serif'},
 };
 export const FONT_GROUPS = Object.freeze({user:'내 글꼴',gothic:'고딕',serif:'명조·바탕',decor:'꾸밈',hand:'손글씨'});
 // v1.1.0: 글꼴마다 실제로 가진 굵기. @font-face 글꼴은 선언한 파일에서 읽고, CSS 주소 글꼴은 직접 확인한 값을 적어 둔다.
 const range=(a,b)=>{const r=[];for(let w=a;w<=b;w+=100)r.push(w);return r;};
-const CSS_WEIGHTS={notoserif:range(200,900),nanumgothiccoding:[400,700],nanummyeongjo:[400,700,800],nanumbarun:[200,300,400,700],nanumgothic:[400,700,800],pretendard:range(100,900),kopubdotum:[300,400,700],nanumsquareround:[300,400,700,800],ibmplex:range(100,700),kopubbatang:[300,400,700],hahmlet:range(100,900),zenserif:[400,500,600,700,900],suit:range(100,900),gowunbatang:[400,700],mona12:[400,700],oswald:range(200,700),playfair:range(400,900)};
+const CSS_WEIGHTS={notoserif:range(200,900),nanumgothiccoding:[400,700],nanummyeongjo:[400,700,800],nanumbarun:[200,300,400,700],nanumgothic:[400,700,800],pretendard:range(100,900),kopubdotum:[300,400,700],nanumsquareround:[300,400,700,800],ibmplex:range(100,700),kopubbatang:[300,400,700],hahmlet:range(100,900),zenserif:[400,500,600,700,900],suit:range(100,900),gowunbatang:[400,700],mona12:[400,700],oswald:range(200,700),playfair:range(400,900),specialelite:[400],pirataone:[400],cormorant:[400,600]};
 for(const [id,w] of Object.entries(CSS_WEIGHTS))if(FONTS[id])FONTS[id].weights=w;
 // @font-face 코드에서 굵기를 읽는다. normal=400, bold=700, 'a b' 범위는 100 단위로 펼치고, 기울임 블록은 제외한다.
 export function weightsFromFaceCss(css){
@@ -171,9 +178,11 @@ export function setUserFonts(list){
 const clamp = (v,min,max,fallback) => v!==undefined && v!==null && v!=='' && Number.isFinite(Number(v))? Math.min(max,Math.max(min,Number(v))): fallback;
 const safeHex=(v, fallback)=>typeof v==='string' && /^#[0-9a-fA-F]{6}$/.test(v)?v:fallback;
 const PALETTE_KEYS=['bg','surface','raised','text','muted','accent','border','user','ai'];
-export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon','yeobaek']);
+export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon','yeobaek','stamp','journal','veil']);
 // v1.17.1: 대사 색 '따라가기'(null)일 때 실제로 쓰는 색. 네온은 어두운 바탕 위 대사가 본문보다 밝게 읽히도록 강조색을 흰색 쪽으로 70% 섞는다.
-export function followDialogue(theme,accent){if(theme!=='neon'||!/^#[0-9a-f]{6}$/i.test(accent||''))return accent;const m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*.3+255*.7).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}
+// v1.21.0: 정크 저널·베일은 강조색이 옅은 종이색이라 대사는 강조색을 검은색 쪽으로 32%·36% 섞어 읽히게 한다.
+const FOLLOW_DARKEN={journal:.32,veil:.36};
+export function followDialogue(theme,accent){if(FOLLOW_DARKEN[theme]&&/^#[0-9a-f]{6}$/i.test(accent||'')){const k=1-FOLLOW_DARKEN[theme],m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*k).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}if(theme!=='neon'||!/^#[0-9a-f]{6}$/i.test(accent||''))return accent;const m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*.3+255*.7).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}
 const DEFAULT={theme:'paper',dialogueColors:{},font:'nanummyeongjo',dialogueFont:'nanummyeongjo',size:17,lineHeight:1.85,letterSpacing:0,paragraphSpacing:14,palettes:{},iconStyle:'outline',iconTone:'neutral'};
 // v1.1.0: 지문·대사 각각의 굵기(기본=테마 기본 그대로)·기울임·밑줄. 강조 서식은 기본 꺼짐.
 export function normalizeTextStyle(raw){return {weight:WEIGHT_STEPS.some(([v])=>v===raw?.weight)?raw.weight:'auto',italic:raw?.italic===true,underline:UNDERLINES.some(([v])=>v===raw?.underline)?raw.underline:'none'};}
@@ -255,8 +264,8 @@ export function normalizeDesign(raw={}){
  for(const [id,keys] of Object.entries(lowContrast))for(const [k,[from,to]] of Object.entries(keys))if(palettes[id][k].toLowerCase()===from.toLowerCase())palettes[id][k]=to;
  // v1.18.1: 여백 기본 바탕을 한지 미색에서 흰색 계열로 바꿨다. 바탕 6칸이 예전 기본값 그대로면(컬러칩으로 강조색만 바꾼 경우 포함) 한 번만 새 바탕으로 옮기고, 강조색·글자색은 그대로 둔다.
  if(raw.yeobaekBg!==2){const old={bg:'#F3EFE7',surface:'#FAF7F1',raised:'#EEEAE1',border:'#DDD7CB',user:'#F1EDE4',ai:'#F7F3EB'};if(sameHex(palettes.yeobaek,old))for(const k of Object.keys(old))palettes.yeobaek[k]=THEMES.yeobaek[k];}
- const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40'};
- const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40'};
+ const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344'};
+ const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344'};
  const dialogueColors={};for(const id of Object.keys(THEMES))dialogueColors[id]=raw.dialogueColors?.[id]===null?null:safeHex(raw.dialogueColors?.[id],dialogueDefaults[id]);
  // v0.3.14: the old Nocturne dialogue default was indistinguishable from body text (1.19:1). Move only that exact default.
  if(dialogueColors.nocturne?.toUpperCase()==='#CAD6F1')dialogueColors.nocturne=dialogueDefaults.nocturne;
@@ -268,7 +277,7 @@ export function normalizeDesign(raw={}){
  const markerColors={};for(const id of Object.keys(THEMES))markerColors[id]=safeHex(raw.markerColors?.[id],null);
  // v1.18.0: 형광펜 농도(%)도 테마별. 비어 있으면(null) 기본 16%. Nocturne 대사는 이 값의 절반을 쓴다.
  const markerStrength={};for(const id of Object.keys(THEMES))markerStrength[id]=markerPctOf(raw.markerStrength?.[id]);
- return {replyDuration:raw.replyDuration===true,replyPair:raw.replyPair===true,yeobaekBg:2,photoFx:{onebit:raw.photoFx?.onebit==='orig'?'orig':'mono',neon:raw.photoFx?.neon==='orig'?'orig':'glitch'},grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,markerStrength,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false,savedPalettes:normalizeSavedPalettes(raw.savedPalettes),gradients:normalizeGradients(raw.gradients,Object.keys(THEMES))};
+ return {replyDuration:raw.replyDuration===true,replyPair:raw.replyPair===true,yeobaekBg:2,photoFx:{onebit:raw.photoFx?.onebit==='orig'?'orig':'mono',neon:raw.photoFx?.neon==='orig'?'orig':'glitch',journal:raw.photoFx?.journal==='orig'?'orig':'fade'},grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,markerStrength,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false,savedPalettes:normalizeSavedPalettes(raw.savedPalettes),gradients:normalizeGradients(raw.gradients,Object.keys(THEMES))};
 }
 // A theme switch changes only the palette + layout. Typography and all theme palettes survive.
 export function selectTheme(raw,id){if(!THEMES[id])return normalizeDesign(raw);return normalizeDesign({...normalizeDesign(raw),theme:id});}
@@ -347,7 +356,7 @@ export function applyDesign(enabled,raw){
  const root=document.documentElement;
  root.dataset.ttkTheme=d.theme;root.dataset.ttkIconStyle=d.iconStyle;root.dataset.ttkIconTone=d.iconTone;root.dataset.ttkScheme=schemeOf(p);root.dataset.ttkDropcap=d.dropCap?'on':'off';root.dataset.ttkPhoto=d.photoSize;
  // v1.17.0: 1비트(흑백/원본)·네온(색수차/원본) 사진 처리. 그 테마일 때만 속성을 둔다.
- syncHiresAvatars(d.theme==='onebit');syncPearlTint(d.theme==='najeon'?p.accent:null);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
+ syncHiresAvatars(d.theme==='onebit');syncPearlTint(d.theme==='najeon'?p.accent:null);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:d.theme==='journal'?d.photoFx.journal:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
  // v1.1.0: 지문·대사 서식. 값이 '기본'이면 속성을 두지 않아 기존 화면이 그대로 유지된다.
  const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),emph=emphasisOf(d.font,ns.weight);
  const flag=(name,on)=>{if(on)root.setAttribute(name,typeof on==='string'?on:'on');else root.removeAttribute(name);};
@@ -355,7 +364,7 @@ export function applyDesign(enabled,raw){
  flag('data-ttk-narr-u',ns.underline!=='none'&&ns.underline);flag('data-ttk-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-ttk-emph',d.emphasis&&emph.mode);flag('data-ttk-grain',d.grain);flag('data-ttk-vignette',d.vignette);flag('data-ttk-enter',d.entrance!=='off'&&d.entrance);flag('data-ttk-dlg-bg',!d.dialogueBg&&'off');syncEnter(d.entrance!=='off'&&d.entrance);syncFx('ttk-fx-grain',d.grain);syncFx('ttk-fx-vig',d.vignette);
  setOriginalThemeCss(true);setLayoutPin(true);
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
- syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['sanhayeop']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[])]);
+ syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['sanhayeop']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[]),...({stamp:['specialelite'],journal:['specialelite'],mirror:['playfair','pirataone','cormorant'],veil:['playfair','cormorant']}[d.theme]||[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
  const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,markerPct:`${d.markerStrength[d.theme]??MARKER_PCT_DEFAULT}%`,markerDlgPct:`${Math.round((d.markerStrength[d.theme]??MARKER_PCT_DEFAULT)/2)}%`,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
  // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수는 그대로 두고 테두리 그라데이션도 별도 변수로 전달한다.

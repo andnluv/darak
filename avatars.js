@@ -75,7 +75,9 @@ export class Avatars {
         const file = key.slice(8);
         const original = c.getThumbnailUrl?.('persona', file) || '/thumbnail?type=persona&file=' + encodeURIComponent(file);
         const custom = saved ? this.list(key).find(p => p.url === saved.url) : useProfiles && this.activeOf(key);
-        return { key, original, url: custom?.url || original };
+        // v1.21.0: 두 장 테마가 사진 아래에 페르소나 이름을 새길 때 쓴다.
+        const name = c.powerUserSettings?.personas?.[file] || c.name1 || '';
+        return { key, original, url: custom?.url || original, name };
     }
     charKey(msg) {
         const c = this.ctx();
