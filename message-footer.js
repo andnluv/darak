@@ -226,7 +226,7 @@ function head(mes){
   else if(th==='najeon')v.meta=join(no===''?'':`제${no}장`,clock);
   else if(th==='yeobaek')v.meta=[no===''?'':`제${no}장`,clock].filter(Boolean).join('\u2003');
   else if(th==='stamp'){v.meta=[no===''?'':`No.${no}`,join(md,clock)].filter(Boolean).join(' — ');v.tag=[dot,clock].filter(Boolean).join('\n');}
-  else if(th==='journal'){v.meta=[no===''?'':`No. ${no}`,join(clock,dot)].filter(Boolean).join('\n');}
+  else if(th==='journal'){v.meta=[no===''?'':`No. ${no}`,join(dot,clock)].filter(Boolean).join('\n');}
   else if(th==='mirror'){v.eyebrow=no===''?'':`No.${no}`;v.meta=join(md,clock);v.by=name;}
   else if(th==='veil'){v.eyebrow=no;v.meta=join(no===''?'':`No.${no}`,[md,clock].filter(Boolean).join(' '));}
   else if(th==='onebit'){v.eyebrow=no===''?'':`No.${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
