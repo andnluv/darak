@@ -212,6 +212,9 @@ function head(mes){
   const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
   const msg=no!==''&&c?.chat?.[no];const pour=!isUser&&msg&&hooks.duration?.()?pourOf(msg):'';
   nowBlock(mes,{eyebrow:isUser?'ORDER UP':'NOW POURING',name,by:pour,meta:clock,kind:m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',tok,tag:no});
+  // 펍 메뉴판은 글자 하나가 타일 한 칸이다. 값이 바뀌어 글자만 남았을 때 다시 칸으로 나눈다(글자 내용은 그대로).
+  const now=mes.querySelector(':scope > .ttk-now');
+  if(now)for(const cls of ['ttk-now-tag','ttk-now-kind','ttk-now-meta','ttk-now-tok','ttk-now-by']){const e=now.querySelector(':scope > .'+cls);if(e&&e.textContent&&!e.firstElementChild)e.replaceChildren(...[...e.textContent].map(ch=>{const i=document.createElement('i');i.textContent=ch;return i;}));}
   return;
  }
  if(NEW_THEMES.has(th)){
