@@ -304,3 +304,6 @@ html[data-ttk-theme] body #chat#chat .mes.mes .ttk-foot.ttk-topbar > .ttk-foot-b
 html[data-ttk-theme] #chat .mes .ttk-reply-time{
  margin:0 0 8px;text-align:right;font:normal 12px/1.5 var(--ttk-font, sans-serif);
  font-variant-numeric:tabular-nums;color:var(--ttk-muted)}
+/* v1.21.0: 사유 · 응답 시간 글꼴은 모든 테마에서 화면 글꼴로 맞춘다(고정폭 · 장식 글꼴에서 한글이 다른 글꼴로 섞이던 문제) */
+html[data-ttk-theme] body #chat#chat .mes.mes :is(.mes_reasoning_summary,.mes_reasoning_header,.mes_reasoning_header_title,.ttk-reply-time){font-family:var(--ttk-font,sans-serif)!important;font-style:normal!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
+html[data-ttk-theme] body #chat#chat .mes.mes :is(.mes_reasoning_summary,.mes_reasoning_header_title){font-size:13px!important;line-height:1.5!important}
