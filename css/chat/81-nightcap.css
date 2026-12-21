@@ -262,8 +262,16 @@ html[data-ttk-nightcap=late] body #chat#chat .mes.mes::before{content:''!importa
    radial-gradient(6px 6px at 33% 10%,rgba(255,212,94,.55),transparent),radial-gradient(4px 4px at 41% 34%,color-mix(in srgb,var(--nc-neon2) 70%,transparent),transparent),
    radial-gradient(5px 5px at 52% 18%,color-mix(in srgb,var(--ttk-accent) 55%,transparent),transparent),radial-gradient(4px 4px at 63% 8%,color-mix(in srgb,var(--nc-pk) 60%,transparent),transparent),
    radial-gradient(5px 5px at 74% 32%,rgba(255,212,94,.5),transparent),radial-gradient(4px 4px at 86% 13%,color-mix(in srgb,var(--ttk-accent) 65%,transparent),transparent),
-   radial-gradient(5px 5px at 93% 26%,color-mix(in srgb,var(--nc-neon2) 60%,transparent),transparent);
-  background-size:100% 100%}
+   radial-gradient(5px 5px at 93% 26%,color-mix(in srgb,var(--nc-neon2) 60%,transparent),transparent),
+   radial-gradient(calc(var(--nc-rd) * 1.15) calc(var(--nc-rd) * .95) at var(--nc-wx) var(--nc-wy),color-mix(in srgb,var(--ttk-accent) 24%,transparent),color-mix(in srgb,var(--nc-neon2) 8%,transparent) 55%,transparent 75%),
+   radial-gradient(calc(var(--nc-rd) * 1.3) calc(var(--nc-rd) * .7) at var(--nc-vx) var(--nc-wy),color-mix(in srgb,var(--nc-pk) 18%,transparent),transparent 72%),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='40'%3E%3Cpath d='M0 .5H64M0 20.5H64M.5 0V20M32.5 20V40' stroke='%23000' stroke-opacity='.35' stroke-width='2'/%3E%3C/svg%3E");
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,64px 40px;
+  --nc-wy:calc(var(--nc-in) + var(--nc-arc) + var(--nc-rd) / 2);--nc-wx:calc(var(--nc-in) + var(--nc-arc) + var(--nc-rd) / 2);--nc-vx:calc(var(--nc-in) + var(--nc-arc) + var(--nc-col) + var(--nc-gap) + 5em)}
+/* 벽돌은 사진·이름 뒤 벽에만. 본문(카운터)과 하단은 줄 없이 덮는다. */
+html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true]::before{--nc-wx:calc(100% - var(--nc-in) - var(--nc-arc) - var(--nc-rd) / 2);--nc-vx:calc(100% - var(--nc-in) - var(--nc-arc) - var(--nc-col) - var(--nc-gap) - 5em)}
+html[data-ttk-nightcap=late][data-ttk-persona-first] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden]))::before{--nc-wx:calc(var(--nc-in) + var(--nc-arc) + var(--nc-rd) * (var(--nc-ov) + .5))}
+html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes::before{--nc-wx:calc(var(--nc-in) + 2em);--nc-vx:calc(var(--nc-in) + 6em);--nc-wy:calc(var(--nc-in) + 1.4em)}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true]{grid-template-columns:minmax(0,1fr) calc(var(--nc-in) + var(--nc-arc) + var(--nc-col))!important;background-color:var(--ttk-user)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])){--nc-col:calc(var(--nc-rd) * (1 + var(--nc-ov)))}
 @media(max-width:600px){html[data-ttk-nightcap=late] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])){--nc-rd:calc(108px * var(--nc-k))}}
@@ -333,7 +341,7 @@ html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes > .mes
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-reply-time{font:12px/1.5 var(--nc-mono);color:var(--nc-neon2);text-shadow:0 0 6px color-mix(in srgb,var(--nc-neon2) 60%,transparent)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .mes_reasoning_summary{font:12px/1.5 var(--nc-mono);color:var(--ttk-muted)}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .mes_text q{text-shadow:0 0 8px color-mix(in srgb,var(--ttk-accent) 45%,transparent)}
-/* 하단: 카운터 앞판. 위에 청록 네온 띠. */
+/* 하단: 카운터 앞판. 위에 청록 네온 띠(줄무늬 없음). */
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-foot{
   background:linear-gradient(color-mix(in srgb,var(--ttk-bg) 70%,#000),color-mix(in srgb,var(--ttk-bg) 50%,#000))!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-foot::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;background:var(--ttk-g-decor,color-mix(in srgb,var(--ttk-accent) 30%,#fff));box-shadow:0 0 4px var(--ttk-accent),0 0 12px var(--ttk-accent),0 4px 18px color-mix(in srgb,var(--ttk-accent) 45%,transparent)}
