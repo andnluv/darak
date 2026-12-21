@@ -146,9 +146,9 @@ html[data-ttk-nightcap=club] body #chat#chat .mes.mes .mes_text q{font-style:ita
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-foot{background:linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.28))!important;color:var(--nc-brass)}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-foot::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;border-top:2px solid var(--nc-brass);border-bottom:1px solid color-mix(in srgb,var(--nc-brass) 45%,transparent);pointer-events:none}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-foot :is(.swipes-counter,.tokenCounterDisplay){font:italic 12px "Gowun Batang",var(--ttk-font),serif;color:var(--nc-brass);background:none!important;border:0!important}
-/* 사진 끔: 아치 없이 간판과 이름. 병은 바 레일 위에 서고 선반줄은 감춘다. */
-html[data-ttk-nightcap=club][data-ttk-photo=off] body #chat#chat .mes.mes::before{height:calc(var(--nc-in) + var(--nc-shh) + 12px);background:var(--nc-bottles) 0 100%/var(--nc-shw) var(--nc-shh) repeat-x}
-html[data-ttk-nightcap=club][data-ttk-photo=off] body #chat#chat .mes.mes > .ttk-now{margin:var(--nc-in) var(--nc-in) 0!important;min-height:calc(var(--nc-shh) + 12px);align-content:flex-end;padding-bottom:6px!important}
+/* 사진 끔: 아치 없이 간판과 이름. 병은 이름 위 낮은 선반에만 둬서 글자 뒤로 겹치지 않게 한다. */
+html[data-ttk-nightcap=club][data-ttk-photo=off] body #chat#chat .mes.mes::before{height:calc(var(--nc-in) * .6 + var(--nc-shh) * .7);background:var(--nc-bottles) 0 100%/calc(var(--nc-shw) * .7) calc(var(--nc-shh) * .7) repeat-x}
+html[data-ttk-nightcap=club][data-ttk-photo=off] body #chat#chat .mes.mes > .ttk-now{margin:calc(var(--nc-in) * .6 + var(--nc-shh) * .7 + 10px) var(--nc-in) 4px!important;min-height:0;padding-bottom:6px!important}
 
 /* ───────── 아메리칸 펍 (pub) ───────── */
 html[data-ttk-nightcap=pub]{--nc-col:calc(164px * var(--nc-k));--nc-gap:12px;--nc-bp:18px;--nc-mw:230px;--nc-enamel:var(--ttk-accent);--nc-cream:#e9c98f;--nc-board:#121010}
@@ -283,6 +283,7 @@ html[data-ttk-nightcap=late] body #chat#chat .mes.mes::before{content:''!importa
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true]::before{--nc-wx:calc(100% - var(--nc-in) - var(--nc-arc) - var(--nc-rd) / 2);--nc-vx:calc(100% - var(--nc-in) - var(--nc-arc) - var(--nc-col) - var(--nc-gap) - 5em)}
 html[data-ttk-nightcap=late][data-ttk-persona-first] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden]))::before{--nc-wx:calc(var(--nc-in) + var(--nc-arc) + var(--nc-rd) * (var(--nc-ov) + .5))}
 html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes::before{--nc-wx:calc(var(--nc-in) + 2em);--nc-vx:calc(var(--nc-in) + 6em);--nc-wy:calc(var(--nc-in) + 1.4em)}
+html[data-ttk-nightcap=late][data-ttk-photo=off] body #chat#chat .mes.mes[is_user=true]::before{--nc-wx:calc(100% - var(--nc-in) - 2em);--nc-vx:calc(100% - var(--nc-in) - 6em)}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true]{grid-template-columns:minmax(0,1fr) calc(var(--nc-in) + var(--nc-arc) + var(--nc-col))!important;background-color:var(--ttk-user)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])){--nc-col:calc(var(--nc-rd) * (1 + var(--nc-ov)))}
 @media(max-width:600px){html[data-ttk-nightcap=late] body #chat#chat .mes.mes:has(> .mesAvatarWrapper > .ttk-persona-frame:not([hidden])){--nc-rd:calc(108px * var(--nc-k))}}
