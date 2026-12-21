@@ -7,6 +7,12 @@
    색은 컬러칩 팔레트(--ttk-*)를 따르고, 그라데이션 칸(배경·메시지·테두리·액자·장식·강조색 면)은 --ttk-g-* 변수로 받는다.
    사진 좌우 바꾸기(html[data-ttk-persona-first])는 두 장일 때 상대(페르소나) 사진을 앞쪽으로 옮긴다. 사진 주소·클릭 대상은 그대로다. */
 
+/* 이름 글꼴(눈누, 웹 임베딩 허용). 이름에서 쓰일 때만 내려받는다.
+   칵테일 바: 우아한 세리프(디스이즈페어웨이) · 아메리칸 펍: HS봄바람체 3.0(토끼네활자공장) · 심야 주점: 마포다카포(마포구) */
+@font-face{font-family:'NC Grace Serif';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2604-1@1.0/GraceSerif-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'NC Bombaram';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-10@1.1/HSBombaram3_Regular.woff') format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'NC Dacapo';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/MapoDacapoA.woff') format('woff');font-weight:400;font-display:swap}
+
 /* ───────── 공통 ───────── */
 html[data-ttk-theme=nightcap]{
   --nc-in:24px;--nc-k:1;
@@ -105,8 +111,8 @@ html[data-ttk-nightcap=club][data-ttk-persona-first] body #chat#chat .mes.mes:ha
 /* 머리: 네온 마티니 간판 + 이름 / 짧은 황동 줄 / No. · 시각. 선반 아래, 아치 아랫단 쪽에 둔다. */
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes > .ttk-now{
   display:flex!important;flex-wrap:wrap;align-items:center;column-gap:calc(var(--nc-sign) * .22);row-gap:0;
-  align-self:end!important;margin:calc(var(--nc-in) + var(--nc-shh) + 8px) var(--nc-in) calc(var(--nc-in) * .9) 0!important;padding:0!important;text-align:left}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] > .ttk-now{justify-content:flex-end;margin:calc(var(--nc-in) + var(--nc-shh) + 8px) 0 calc(var(--nc-in) * .9) var(--nc-in)!important;text-align:right}
+  align-self:end!important;justify-self:start!important;width:fit-content!important;max-width:100%;margin:calc(var(--nc-in) + var(--nc-shh) + 8px) var(--nc-in) calc(var(--nc-in) * .9) 0!important;padding:0!important;text-align:left}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] > .ttk-now{justify-self:end!important;justify-content:flex-end;margin:calc(var(--nc-in) + var(--nc-shh) + 8px) 0 calc(var(--nc-in) * .9) var(--nc-in)!important;text-align:right}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes > .ttk-now > :is(.ttk-now-eyebrow,.ttk-now-by,.ttk-now-tok,.ttk-shelf-toggle){display:none!important}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-orn{order:1}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-name{order:2;flex:0 1 auto}
@@ -114,7 +120,7 @@ html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] .ttk-now-orn
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind{order:4}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-tag{order:5}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-meta{order:6}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-name{font:700 calc(40px * var(--nc-k))/1.15 "Gowun Batang",var(--ttk-font),serif!important;letter-spacing:.04em;color:color-mix(in srgb,var(--ttk-text) 70%,var(--nc-pink))!important;text-shadow:0 0 1px #fff,0 0 10px var(--nc-glow),0 0 26px color-mix(in srgb,var(--nc-pink) 35%,transparent)!important}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-name{font:700 calc(40px * var(--nc-k))/1.15 "NC Grace Serif","Gowun Batang",var(--ttk-font),serif!important;letter-spacing:.02em;color:color-mix(in srgb,var(--ttk-text) 70%,var(--nc-pink))!important;text-shadow:0 0 1px #fff,0 0 10px var(--nc-glow),0 0 26px color-mix(in srgb,var(--nc-pink) 35%,transparent)!important}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now[data-long="1"] .ttk-now-name{font-size:calc(28px * var(--nc-k))!important}
 @media(max-width:600px){
  html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-name{font-size:calc(23px * var(--nc-k))!important}
@@ -123,12 +129,13 @@ html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-orn{display:block
   filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 0 6px var(--nc-pink)) drop-shadow(0 0 14px color-mix(in srgb,#7ddcfb 60%,transparent));
   --nc-tini:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 80' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%23d9f6ff'%3E%3Cpath d='M10 14h52L36 44zM36 44v24M24 72h24'/%3E%3C/g%3E%3Cg stroke='%23ffd6e4'%3E%3Cpath d='M18 22h36L36 40z'/%3E%3C/g%3E%3Cg stroke='%23fff3c4'%3E%3Ccircle cx='62' cy='14' r='9'/%3E%3Cpath d='M62 5v18M53 14h18'/%3E%3C/g%3E%3Cg stroke='%23ffd6e4'%3E%3Cpath d='M44 2l-6 26'/%3E%3C/g%3E%3C/svg%3E")}
 /* 짧은 황동 줄 + 마름모 (날짜 칸을 줄로 쓴다) */
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind{display:flex!important;flex:0 0 100%;align-items:center;gap:8px;margin:8px 0 6px;font-size:0!important;color:transparent!important}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind::before{content:'';width:calc(56px * var(--nc-k));height:1px;background:var(--ttk-g-decor,linear-gradient(90deg,#b8945a,#f2d79a))}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind::after{content:'';width:6px;height:6px;transform:rotate(45deg);background:#f2d79a;box-shadow:0 0 5px rgba(242,215,154,.7)}
-html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] .ttk-now-kind{flex-direction:row-reverse}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind{display:flex!important;flex:0 0 100%;align-items:center;justify-content:center;gap:0;height:10px;margin:8px 0 6px;font-size:0!important;color:transparent!important;background:var(--ttk-g-decor,linear-gradient(90deg,transparent,#b8945a 12%,#f2d79a 50%,#b8945a 88%,transparent)) center/100% 1px no-repeat}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind::before{content:none}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now-kind::after{content:'';width:6px;height:6px;transform:rotate(45deg);background:#f2d79a;box-shadow:0 0 0 4px var(--ttk-ai),0 0 8px 4px rgba(242,215,154,.35)}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes[is_user=true] .ttk-now-kind::after{box-shadow:0 0 0 4px var(--ttk-user),0 0 8px 4px rgba(242,215,154,.35)}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-tag,.ttk-now-meta){display:inline!important;font:italic 13px/1.4 "Gowun Batang",var(--ttk-font),serif;color:var(--nc-brass);letter-spacing:.06em;white-space:nowrap}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > .ttk-now-tag::before{content:'No. '}
+html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > .ttk-now-tag{margin-right:calc(var(--nc-sign) * -.22)}
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes .ttk-now > .ttk-now-meta::before{content:'·';color:color-mix(in srgb,var(--nc-pink) 70%,#fff);margin:0 .5em}
 /* 본문: 황동 바 레일(위 굵은 선) 아래 */
 html[data-ttk-nightcap=club] body #chat#chat .mes.mes > .mes_block{padding-top:8px!important;border-top:3px solid transparent!important;border-image:var(--ttk-g-decor,var(--nc-brass-g)) 1!important}
@@ -184,7 +191,7 @@ html[data-ttk-nightcap=pub] body #chat#chat .mes.mes[is_user=true] > .ttk-now{gr
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes > .ttk-now::before{content:'';grid-column:2;grid-row:1/-1;align-self:stretch;width:2px;background:repeating-linear-gradient(#fff3c4 0 3px,transparent 3px 8px);opacity:.55}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes > .ttk-now > .ttk-shelf-toggle{display:none!important}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-eyebrow{grid-column:1;grid-row:1;align-self:end;font:700 11px/1 var(--nc-mono);letter-spacing:.32em;color:#ffd0c8;text-shadow:0 0 5px #ff5a45!important}
-html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-name{grid-column:1;grid-row:2/4;align-self:center;font:700 calc(40px * var(--nc-k))/1.15 "Noto Sans KR",var(--ttk-font),sans-serif!important;color:#fff8e4!important;text-shadow:0 0 1px #fff,0 0 6px #ffd45e,0 0 16px #ffb02e,0 0 30px rgba(255,176,46,.5)!important}
+html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-name{grid-column:1;grid-row:2/4;align-self:center;font:400 calc(40px * var(--nc-k))/1.15 "NC Bombaram","Noto Sans KR",var(--ttk-font),sans-serif!important;color:#fff8e4!important;text-shadow:0 0 1px #fff,0 0 6px #ffd45e,0 0 16px #ffb02e,0 0 30px rgba(255,176,46,.5)!important}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now[data-long="1"] .ttk-now-name{font-size:calc(28px * var(--nc-k))!important}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-now-orn{display:block!important;grid-column:1;grid-row:4/6;align-self:start;width:110px;aspect-ratio:120/44;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -4 120 50'%3E%3Cpath d='M118 6H30V-2L4 20l26 22V34h88z' fill='%23d9b26a' stroke='%235e130c' stroke-width='3'/%3E%3Cg fill='%23fff3c4'%3E%3Ccircle cx='38' cy='20' r='3.4'/%3E%3Ccircle cx='52' cy='20' r='3.4'/%3E%3Ccircle cx='66' cy='20' r='3.4'/%3E%3Ccircle cx='80' cy='20' r='3.4'/%3E%3Ccircle cx='94' cy='20' r='3.4'/%3E%3Ccircle cx='108' cy='20' r='3.4'/%3E%3Ccircle cx='20' cy='20' r='3.4'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
@@ -305,7 +312,7 @@ html[data-ttk-nightcap=late] body #chat#chat .mes.mes > .ttk-now{display:flex!im
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true] > .ttk-now{align-items:flex-end;margin:0 0 0 var(--nc-in)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes > .ttk-now > :is(.ttk-now-eyebrow,.ttk-now-by,.ttk-now-tok,.ttk-now-orn,.ttk-shelf-toggle){display:none!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now-name{order:1;max-width:100%;
-  font:italic 700 calc(var(--nc-nf) * var(--nc-k))/1.1 "Gowun Batang",var(--ttk-font),serif!important;letter-spacing:.02em;color:color-mix(in srgb,var(--nc-pk) 18%,#fff)!important;
+  font:400 calc(var(--nc-nf) * var(--nc-k))/1.1 "NC Dacapo","Gowun Batang",var(--ttk-font),serif!important;letter-spacing:.02em;color:color-mix(in srgb,var(--nc-pk) 18%,#fff)!important;
   text-shadow:0 0 2px #fff,0 0 8px var(--nc-pk),0 0 20px var(--nc-pk),0 0 40px color-mix(in srgb,var(--nc-pk) 50%,transparent)!important}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes[is_user=true] .ttk-now-name{text-align:right}
 html[data-ttk-nightcap=late] body #chat#chat .mes.mes .ttk-now[data-long="1"] .ttk-now-name{font-size:calc(var(--nc-nf) * .6 * var(--nc-k))!important}
