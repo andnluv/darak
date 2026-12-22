@@ -67,21 +67,34 @@ async function run(key, theme, accent) {
             if (data) set.push([art.vars[i], await paint(data[1], art, accent)]);
             if (wanted !== key) return;
         }
-        if (cache.size > 5) cache.delete(cache.keys().next().value);
-        cache.set(key, set);
+        remember(key, set);
     }
-    clear();
-    for (const [name, value] of set) { root.style.setProperty(name, value); applied.push(name); }
+    apply(set);
+}
+function remember(key, set) { if (cache.size > 5) cache.delete(cache.keys().next().value); cache.set(key, set); }
+function apply(set) { clear(); for (const [name, value] of set) { document.documentElement.style.setProperty(name, value); applied.push(name); } }
+const keyOf = (theme, accent) => { const art = Object.hasOwn(ART, theme || '') ? ART[theme] : null; return art && HEX.test(accent || '') && accent.toUpperCase() !== art.base ? `${theme}|${accent.toUpperCase()}` : ''; };
+
+/** 테마를 바꾸기 전에 그 테마의 장식 그림을 미리 칠해 둡니다. css()는 테마 CSS 글 전체를 돌려줍니다. */
+export async function prepareArtTint(theme, accent, css) {
+    const key = keyOf(theme, accent);
+    if (!key || cache.has(key)) return;
+    const art = ART[theme], text = await css(), set = [];
+    for (const name of art.vars) {
+        const at = text.match(new RegExp(`${name}:\\s*url\\(["']?(data:image/[^"')]+)`));
+        if (at) set.push([name, await paint(at[1], art, accent)]);
+    }
+    if (set.length === art.vars.length) remember(key, set);
 }
 
 /** 고른 테마의 장식 그림을 강조색에 맞춥니다. 대상 테마가 아니거나 기본 강조색이면 원래 그림으로 되돌립니다. */
 export function syncArtTint(theme, accent) {
-    const art = Object.hasOwn(ART, theme || '') ? ART[theme] : null;
-    const key = art && HEX.test(accent || '') && accent.toUpperCase() !== art.base ? `${theme}|${accent.toUpperCase()}` : '';
+    const key = keyOf(theme, accent);
     if (key === wanted) return;
     wanted = key; clearTimeout(timer);
     if (!key) { clear(); return; }
-    if (applied.length && !applied[0].startsWith(art.vars[0].slice(0, 4))) clear();
+    if (cache.has(key)) { apply(cache.get(key)); return; }
+    if (applied.length && !applied[0].startsWith(ART[theme].vars[0].slice(0, 4))) clear();
     // 색을 끌어 고르는 동안에는 멈춘 뒤에 한 번만 칠합니다.
-    timer = setTimeout(() => run(key, theme, accent).catch(error => console.warn('[DARAK] 장식 그림 색을 바꾸지 못했습니다', error)), cache.has(key) ? 0 : 120);
+    timer = setTimeout(() => run(key, theme, accent).catch(error => console.warn('[DARAK] 장식 그림 색을 바꾸지 못했습니다', error)), 120);
 }

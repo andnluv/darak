@@ -25,9 +25,10 @@ import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,rese
 import {syncTyping} from './typing.js';
 import {GRAD_PARTS,gradientTargets,gradientCss,resolveStop,weakestContrast,contrast,mixHex} from './gradient.js';
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
+import {prefetchThemes} from './theme-css.js';
 import {syncComposerIcons} from './composer-icons.js';
 import {markDropcap} from './dropcap.js';
-import {applyDesign,teardownDesign,normalizeDesign,selectTheme,resetPalette,fontPreviewNode,THEMES,FONTS,FONT_GROUPS,PHOTO_SIZES,USER_FONT_MAX,normalizeUserFonts,setUserFonts,sanitizeFontFaceCode,userFontId,WEIGHT_STEPS,UNDERLINES,fontWeights,resolveWeight,emphasisOf,DIALOGUE_FOLLOW,followDialogue,MY_PALETTE_MAX,presetFromDesign,applyPreset,samePreset,MARKER_PCT_DEFAULT,MARKER_PCT_MIN,MARKER_PCT_MAX,encodePreset,planPresetImport,normalizeSavedPalettes} from './design.js';
+import {applyDesign,teardownDesign,setThemeHooks,displayedTheme,normalizeDesign,selectTheme,resetPalette,fontPreviewNode,THEMES,FONTS,FONT_GROUPS,PHOTO_SIZES,USER_FONT_MAX,normalizeUserFonts,setUserFonts,sanitizeFontFaceCode,userFontId,WEIGHT_STEPS,UNDERLINES,fontWeights,resolveWeight,emphasisOf,DIALOGUE_FOLLOW,followDialogue,MY_PALETTE_MAX,presetFromDesign,applyPreset,samePreset,MARKER_PCT_DEFAULT,MARKER_PCT_MIN,MARKER_PCT_MAX,encodePreset,planPresetImport,normalizeSavedPalettes} from './design.js';
 
 // v1.9.2: 컬러 피커 옆에 색 코드(#RRGGBB) 입력칸을 붙인다. 코드로 넣으면 피커의 input 이벤트를 그대로 흘려 저장·미리보기가 같은 길을 탄다.
 // 코드에서 input.value를 바꿔도(테마 전환 등) 입력칸이 따라오도록 이 피커의 value 설정만 감싼다.
@@ -45,7 +46,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.22.2';
+const VERSION = '1.22.3';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -65,6 +66,23 @@ const footerHooks={
  shelf:id=>(settings?.modules?.avatars&&avatars)?avatars.shelfFor(id):null,btnPos:()=>settings?.msgButtons?.position==='top'?'top':'bottom'};
 function applyModules(){guard('디자인',()=>{applyDesign(settings.modules.design,settings.design);syncDialogueHighlights(settings.modules.design||!!settings.modules.faces);syncStyleMarks();syncMessageFooters(settings.modules.design,footerHooks);syncMessageButtons(settings.modules.design,settings.msgButtons);syncEditRow(settings.modules.design,settings.msgButtons);syncComposerFit(settings.modules.design,settings.composerButtons);syncTyping(settings.modules.design&&settings.design.typing!==false);syncComposerIcons(settings.modules.design);},()=>{teardownDesign();syncMessageFooters(false);syncMessageButtons(false);syncEditRow(false);syncComposerFit(false);syncTyping(false);syncComposerIcons(false);});guard('한글화',syncLocalization);guard('화면 전체 한국어',syncUiTranslation);guard('번역',syncTranslation);guard('대필',syncGhostwrite);guard('QR 보관함',syncQr);guard('통합 조회',syncInventory);guard('모바일 최적화',syncOptimization);guard('프로필 사진',syncAvatars);guard('인물 프로필',syncFaces);guard('테마 이미지 교체',syncThemeImages);guard('이미지 모아보기',syncGallery);guard('날씨·분위기',syncWeather);guard('CSS 서랍',syncCssDrawer);guard('이름 치환',syncNames);guard('조각 프롬프트',syncSnippets);}
 function changed(){applyModules();save();}
+// v1.22.3: 새 테마 파일이 준비되면 최신 설정으로 다시 적용하고, 못 받으면 지금 테마를 그대로 둔다.
+let themeRetries=0;
+setThemeHooks({
+ ready:()=>{themeRetries=0;if(settings)applyModules();prefetchSoon();},
+ failed:(id,shown)=>{
+  if(!settings?.modules.design||settings.design.theme!==id)return;
+  if(shown===id){if(themeRetries++<3)setTimeout(()=>applyModules(),6000);return;} // 접속 직후라 돌아갈 테마가 없으면 조금 뒤 다시 받는다.
+  globalThis.toastr?.warning?.(`「${THEMES[id].name.split(' · ')[0]}」 테마를 받지 못해 지금 테마를 그대로 둡니다. 연결을 확인하고 잠시 뒤 다시 골라 주세요.`,'다락방',{timeOut:7000});
+ }});
+// 첫 화면을 다 띄운 뒤 한가할 때 나머지 테마 파일을 뒤에서 받아 둔다. 디자인을 껐거나 기기가 데이터 절약 중이면 받지 않는다.
+let prefetchTimer=null;
+function prefetchSoon(){
+ const allowed=()=>!!settings?.modules.design&&!navigator.connection?.saveData;
+ if(prefetchTimer||!allowed())return;
+ const start=()=>{prefetchTimer=setTimeout(()=>{prefetchTimer=null;prefetchThemes({allowed,wait:()=>document.body.dataset.generating==='true'||!!document.getElementById('loader')});},4000);};
+ prefetchTimer=true;if(document.readyState==='complete')start();else addEventListener('load',start,{once:true});
+}
 function syncCssDrawer(){if(!cssDrawer)return;if(settings.modules.cssDrawer)cssDrawer.start();else cssDrawer.stop();}
 function syncSnippets(){if(!snippets)return;if(settings.modules.snippets)snippets.start();else snippets.stop();}
 function syncNames(){if(!names)return;if(settings.modules.names)names.start();else names.stop();}
@@ -896,14 +914,14 @@ async function main(){
  guard('테마 이미지 교체',()=>{themeImages=new ThemeImages({getSettings:()=>settings.themeImages,save:()=>save()});});
  guard('이미지 모아보기',()=>{gallery=new Gallery({getSettings:()=>settings.gallery,save:()=>save()});});
  guard('날씨·분위기',()=>{weather=new Weather({getSettings:()=>settings.weather,save:()=>save()});});
- guard('CSS 서랍',()=>{cssDrawer=new CssDrawer({getSettings:()=>settings.cssDrawer,save:()=>save(),getDarakTheme:()=>settings.modules.design?settings.design.theme:null,darakThemeNames:THEMES});});
+ guard('CSS 서랍',()=>{cssDrawer=new CssDrawer({getSettings:()=>settings.cssDrawer,save:()=>save(),getDarakTheme:()=>settings.modules.design?displayedTheme()||settings.design.theme:null,darakThemeNames:THEMES});});
  guard('이름 치환',()=>{names=new Names({getSettings:()=>settings.names,save:()=>save()});});
  guard('통합 조회',()=>{inventory=new Inventory({getToolkit:()=>({design:settings.modules.design,translation:settings.modules.translation}),selfFolder:SELF_FOLDER});});
  const target=document.querySelector('#extensions_settings2')||document.querySelector('#extensions_settings');
  guard('설정 창',()=>{settingsWindow=new SettingsWindow({version:VERSION,buildPanel:build,begin:beginEdit,commit:commitEdit,rollback:rollbackEdit,ask:confirmAsk});settingsWindow.registerMenu();},()=>settingsWindow?.unregister());
  if(target)guard('설정 패널',()=>{document.getElementById('ttk-launcher')?.remove();document.getElementById('ttk-panel')?.remove();target.append(buildLauncher());},()=>document.getElementById('ttk-launcher')?.remove());
  else console.error('[DARAK] 확장 설정 목록을 찾을 수 없습니다. 요술봉 메뉴의 「다락방」으로 설정 창을 열 수 있습니다.');
- applyModules();showFailures();
+ applyModules();showFailures();prefetchSoon();
  console.info(`[DARAK] v${VERSION} ready`);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',main,{once:true});else main();
