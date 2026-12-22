@@ -72,6 +72,10 @@ html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot-btn > .ttk-bm::befo
 html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot-btn > .ttk-bm:hover,html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot .ttk-more:hover{background:#f0a04a2e}
 html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot :is(.mes_buttons,.extraMesButtons){gap:8px}
 html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot :is(.mes_button,.extraMesButtons > div,.ttk-more){color:var(--o)!important}
+/* 버튼 줄이 위(종이 위)일 때: 필름 글자색이 흐려 종이 위 보조 글자색으로, 켜진 북마크는 강조색 */
+html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot.ttk-topbar{--o:var(--ttk-muted)}
+html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot.ttk-topbar > .ttk-foot-btn > .ttk-bm[aria-pressed=true]::before{background:var(--ttk-accent)}
+html[data-ttk-theme=film] body #chat#chat .mes.mes .ttk-foot.ttk-topbar > .ttk-foot-btn > :is(.ttk-bm,.ttk-more):hover{background:var(--ttk-raised)}
 @media(max-width:600px){
 html[data-ttk-theme=film] body #chat#chat .mes.mes::after{display:none!important}
 html[data-ttk-theme=film] body #chat#chat .mes.mes,html[data-ttk-theme=film] body #chat#chat .mes.mes[is_user=true]{--wm:calc(100cqi - 200px)}
