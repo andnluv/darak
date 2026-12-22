@@ -197,7 +197,7 @@ export class QrVault {
                 c.addEventListener('change', () => { try { (c.checked ? on : off)(); } catch (error) { c.checked = !c.checked; globalThis.toastr?.error?.(String(error?.message || error), 'QR 세트'); } });
                 l.append(c, el('span', '', label)); return l;
             };
-            const exp = el('button', 'ttk-qr-icon'); exp.append(el('i', 'ttk-lc ttk-lc-export')); exp.type = 'button'; exp.setAttribute('aria-label', `${set.name} 내보내기`); exp.setAttribute('aria-label', exp.title);
+            const exp = el('button', 'ttk-qr-icon'); exp.append(el('i', 'ttk-lc ttk-lc-export')); exp.type = 'button'; exp.setAttribute('aria-label', `${set.name} 내보내기`);
             exp.addEventListener('click', () => download(`${set.name}.json`, set));
             row.append(name,
                 toggle('전역', globals.has(set.name), false, () => api.addGlobalSet(set.name, true), () => api.removeGlobalSet(set.name)),
