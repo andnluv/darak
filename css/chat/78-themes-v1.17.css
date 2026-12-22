@@ -13,6 +13,16 @@ html[data-ttk-theme] body #chat#chat .mes.mes .ttk-now > :is(.ttk-now-kind,.ttk-
 #ttk-panel .ttk-palette-chips[data-theme=onebit] .ttk-palette-chip-swatch{background:linear-gradient(var(--c-acc) 0 6px,var(--c-surf) 6px)!important;border-color:var(--c-bd)!important;border-radius:0!important}
 #ttk-panel .ttk-palette-chips[data-theme=neon] .ttk-palette-chip-swatch{background:linear-gradient(90deg,var(--c-acc) 0 5px,var(--c-surf) 5px)!important;border-color:var(--c-acc)!important;border-radius:0!important}
 #ttk-panel .ttk-palette-chips[data-theme=yeobaek] .ttk-palette-chip-swatch{background:linear-gradient(var(--c-acc),var(--c-acc)) right 5px bottom 5px/8px 8px no-repeat,var(--c-surf)!important;border-radius:2px!important}
+/* v1.22.0 카메라 · 홍콩 · 크리스마스 테마의 컬러칩 견본 */
+#ttk-panel .ttk-palette-chips[data-theme=instant] .ttk-palette-chip-swatch{background:linear-gradient(var(--c-surf) 0 62%,var(--c-acc) 62%)!important;border-radius:6px!important}
+#ttk-panel .ttk-palette-chips[data-theme=film] .ttk-palette-chip-swatch{background:linear-gradient(var(--c-acc) 0 4px,var(--c-surf) 4px calc(100% - 4px),var(--c-acc) calc(100% - 4px))!important;border-radius:1px!important}
+#ttk-panel .ttk-palette-chips[data-theme=digicam] .ttk-palette-chip-swatch{background:linear-gradient(90deg,var(--c-surf) calc(100% - 9px),var(--c-acc) calc(100% - 9px))!important;border-radius:6px!important}
+#ttk-panel .ttk-palette-chips[data-theme=viewfinder] .ttk-palette-chip-swatch{background:radial-gradient(circle at 8px 8px,var(--c-acc) 0 3px,transparent 3.5px),var(--c-surf)!important;border-radius:0!important}
+#ttk-panel .ttk-palette-chips[data-theme=hkplate] .ttk-palette-chip-swatch{background:radial-gradient(circle at 50% 50%,transparent 0 5px,var(--c-acc) 5.5px 8.5px,transparent 9px),var(--c-surf)!important;border-radius:3px!important}
+#ttk-panel .ttk-palette-chips[data-theme=hkprint] .ttk-palette-chip-swatch{background:linear-gradient(90deg,var(--c-acc) 0 13px,var(--c-surf) 13px)!important;border-radius:0!important}
+#ttk-panel .ttk-palette-chips[data-theme=advent] .ttk-palette-chip-swatch{background:linear-gradient(var(--c-acc) 0 9px,var(--c-surf) 9px)!important;border-radius:9px 9px 2px 2px!important}
+#ttk-panel .ttk-palette-chips[data-theme=xstitch] .ttk-palette-chip-swatch{background:var(--c-surf)!important;border:2px dashed var(--c-acc)!important;border-radius:5px!important}
+#ttk-panel .ttk-palette-chips[data-theme=xcard] .ttk-palette-chip-swatch{background:linear-gradient(90deg,transparent 15px,var(--c-acc) 15px 19px,transparent 19px),linear-gradient(transparent 10px,var(--c-acc) 10px 14px,transparent 14px),var(--c-surf)!important;border-radius:2px!important}
 /* ── 설정 미리보기 메시지(새 테마) ── */
 html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-theme=mukun] .ttk-preview-message{border:0!important;border-radius:0!important;box-shadow:0 1px 0 var(--pv-border)!important}
 html[data-ttk-theme] #ttk-panel .ttk-mini-preview[data-theme=yuanchuang] .ttk-preview-message{border:1px solid var(--pv-accent)!important;border-radius:0!important;box-shadow:inset 0 0 0 3px var(--pv-ai),inset 0 0 0 4px var(--pv-accent)!important}

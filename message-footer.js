@@ -17,7 +17,15 @@ let observer=null,themeObserver=null,timer=null;
 const dirty=new Set();
 const txt=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
 // v1.17.0 새 테마 5종: 머리 정보를 테마마다 다르게 채운다.
-const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek','stamp','journal','mirror','veil']);
+const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek','stamp','journal','mirror','veil','instant','film','digicam','viewfinder','hkplate','hkprint','xstitch','advent','xcard']);
+// v1.22.0 카메라 테마: 이름 칸 폭에 맞춰 CSS가 글자 크기를 정하도록, 한 줄로 쓸 때와 두 줄로 나눌 때의 글자 폭(em)을 알려 준다.
+const CAMERA=new Set(['instant','film','digicam','viewfinder']);
+const emOf=s=>[...s].reduce((w,ch)=>w+(ch===' '?.28:/[\u0000-\u024f]/.test(ch)?(/[A-ZMW@%&]/.test(ch)?.76:/[iljtfr.,'|!I1]/.test(ch)?.38:.6):1),0);
+function nameWidths(name){
+ const words=String(name||'').trim().split(/\s+/),one=emOf(words.join(' '));let two=one;
+ for(let i=1;i<words.length;i++)two=Math.min(two,Math.max(emOf(words.slice(0,i).join(' ')),emOf(words.slice(i).join(' '))));
+ return [Math.max(one,1),Math.max(two,1)].map(v=>v.toFixed(2));
+}
 // v1.21.0: 사진 옆에 이름·번호를 새기는 테마가 CSS attr()로 읽는 값. 같은 값이면 다시 쓰지 않아 관찰자가 되돌아오지 않는다.
 const dataSet=(el,k,v)=>{if(!el)return;if(v){if(el.dataset[k]!==v)el.dataset[k]=v;}else if(k in el.dataset)delete el.dataset[k];};
 // '오후 10:17' · '10:17 PM' · '22:17' → '22:17'
@@ -227,6 +235,7 @@ function head(mes){
  if(poster){const set=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v;};set(poster.children[0],'');set(poster.children[1],no===''?'':`S#${no}`);set(poster.children[2],'');}
  const c=ctx();const isUser=mes.getAttribute('is_user')==='true';
  const th=theme();
+ if(th!=='hkplate'&&th!=='hkprint')hkHead(mes,'');
  const byline=isUser?(c?.name2?`to ${c.name2}`:''):(c?.name1?`with ${c.name1}`:'');
  const eyebrow=th==='paper'?(isUser?'MY PAGE':'NOW READING'):no===''?'':th==='nocturne'?`S#${no}`:`No. ${no}`;
  // v1.21.0 나이트캡: 세 스타일이 같은 칸을 쓰고 CSS가 스타일마다 필요한 칸만 보여 준다.
@@ -251,12 +260,32 @@ function head(mes){
   else if(th==='stamp'){v.meta=join(md,clock);v.tag=[dot,clock].filter(Boolean).join('\n');v.tok=no===''?'':String(no).padStart(5,'0');v.by=(isUser?c?.name2:c?.name1)||'';}
   else if(th==='journal'){v.meta=[no===''?'':`No. ${no}`,join(dot,clock)].filter(Boolean).join('\n');}
   else if(th==='mirror'){v.eyebrow=no===''?'':`No.${no}`;v.meta=join(md,clock);v.by=name;}
+  else if(th==='xstitch'){v.meta=join(no===''?'':`No.${no}`,md,clock);}
+  else if(th==='advent'){v.meta=join(no===''?'':`No.${no}`,md,clock);v.tok=Array.from({length:24},(_,i)=>i+1).join('');}
+  else if(th==='xcard'){v.by=(isUser?c?.name2:c?.name1)||'';v.meta=[no===''?'':`No.${no}`,join(md,clock)].filter(Boolean).join('\n');}
   else if(th==='veil'){v.eyebrow=no;v.meta=join(no===''?'':`No.${no}`,[md,clock].filter(Boolean).join(' '));}
   else if(th==='onebit'){v.eyebrow=no===''?'':`No.${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
   else if(th==='neon'){v.eyebrow=isUser&&no!==''?`ENTRY ${no}`:'ENTRY';v.by=isUser?'':no;v.meta=clock;v.tok=tok;v.tag=no===''?'':`MSG-${no}`;}
+  else if(CAMERA.has(th)){
+   const d=m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'';
+   v.kind='';
+   if(th==='instant'){v.meta=[d,clock].filter(Boolean).join(' ');v.tag=no;}
+   else if(th==='film'){v.meta=[m?`'${m[1].slice(-2)} ${m[2].padStart(2,'0')}\u00a0${m[3].padStart(2,'0')}`:'',clock].filter(Boolean).join(' ');v.tok=tok;v.eyebrow=no;}
+   else if(th==='viewfinder'){v.eyebrow=no===''?'':String(no).padStart(4,'0');v.tag=d;v.meta=clock;v.tok=tok;}
+   else{v.eyebrow=no===''?'':`100-${String(no).padStart(4,'0')}`;v.meta=[m?`${m[1]}.${d}`:'',clock].filter(Boolean).join(' ');v.tok=tok?`ISO ${tok}`:'';}
+  }
+  // 홍콩 두 테마: 목판 첩 티켓은 날짜(eyebrow) · 번호(tok) · 시각(meta) 세 줄, 접시 티켓은 이름 아래에 날짜와 시각(meta) 한 줄. 칸으로 나눈 글자는 아래 split이 <i>로 만든다.
+  const hk=th==='hkplate'||th==='hkprint';
+  if(hk){v.eyebrow=th==='hkprint'?hkMeta(no,m,clock)[1]:'';v.tok=String(no);v.kind=th==='hkplate'?'KOWLOON WALLED CITY':'';v.meta=(th==='hkplate'?hkMeta(no,m,clock):clock.split(/(:)/)).join('');}
   nowBlock(mes,v);
+  if(CAMERA.has(th)){const now=mes.querySelector(':scope > .ttk-now');if(now&&now.dataset.nw!==name){const [a,b]=nameWidths(name);now.dataset.nw=name;now.style.setProperty('--n1',a);now.style.setProperty('--n2',b);}}
+  // 필름통 라벨의 토큰 수는 가운데 칸에 넣는다(글자 내용은 그대로).
+  if(th==='film'){const e=mes.querySelector(':scope > .ttk-now > .ttk-now-tok');if(e&&e.textContent&&!e.firstElementChild){const i=document.createElement('i');i.textContent=e.textContent;e.replaceChildren(i);}}
+  if(hk)hkHead(mes,th,name,th==='hkplate'?hkMeta(no,m,clock):clock.split(/(:)/));
   // v1.21.0 우표: 번호는 우편번호 칸 하나에 한 글자씩(글자 내용은 그대로).
   if(th==='stamp'){const e=mes.querySelector(':scope > .ttk-now > .ttk-now-tok');if(e&&e.textContent&&!e.firstElementChild)e.replaceChildren(...[...e.textContent].map(ch=>{const i=document.createElement('i');i.textContent=ch;return i;}));}
+  // 어드벤트: 창 24개. 메시지 날짜(일)까지 열리고, 그날 창에는 화환이 걸린다. 사진 창의 번호패도 그날 숫자.
+  if(th==='advent'){const e=mes.querySelector(':scope > .ttk-now > .ttk-now-tok'),day=m?+m[3]:0;if(e){if(!e.firstElementChild)e.replaceChildren(...Array.from({length:24},(_,k)=>{const i=document.createElement('i');i.textContent=k+1;return i;}));[...e.children].forEach((i,k)=>{const s=k+1===day?'today':k<day?'open':'';if((i.dataset.s||'')!==s)i.dataset.s=s;});}dataSet(box,'ttkDay',day?String(day):'');dataSet(wrap.querySelector(':scope > .ttk-persona-frame'),'ttkDay','♥');}
   // v1.21.0: 사진 칸에 새길 이름·번호와 두 장일 때 짝 이름(베일의 '봇 & 페르소나').
   dataSet(box,'ttkName',name);dataSet(box,'ttkNo',no);
   const mate=wrap.querySelector(':scope > .ttk-persona-frame:not([hidden])')?.dataset.ttkName||'';
@@ -264,6 +293,29 @@ function head(mes){
   return;
  }
  nowBlock(mes,{eyebrow,name,by:th==='paper'?byline:'',meta:th==='paper'?[no===''?'':`#${no}`,when].filter(Boolean).join(' · '):when});
+}
+// 홍콩 두 테마의 머리: 이름 길이(--ttk-nc)에 맞춰 CSS가 글자를 줄이고, 목판 첩은 그림 칸 8개를 orn 안에 둔다.
+const hkMeta=(no,m,clock)=>[no===''?'':`NO.${no}`,m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',clock];
+const HK_WIDE=/[\u1100-\u11ff\u2e80-\u9fff\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\uff00-\uffef]|\p{Extended_Pictographic}/u;
+function hkHead(mes,th,name,meta){
+ const now=mes.querySelector(':scope > .ttk-now');if(!now)return;
+ const orn=now.querySelector(':scope > .ttk-now-orn'),panels=th==='hkprint'?8:0;
+ if(orn&&orn.childElementCount!==panels)orn.replaceChildren(...Array.from({length:panels},()=>document.createElement('i')));
+ if(!th){if(now.style.getPropertyValue('--ttk-nc')){now.style.removeProperty('--ttk-nc');now.style.removeProperty('--ttk-nl');}delete now.dataset.n;delete now.dataset.fit;delete now.dataset.latin;for(const s of now.querySelectorAll(':scope > [data-l]'))delete s.dataset.l;return;}
+ const e=now.querySelector(':scope > .ttk-now-meta');
+ if(e&&e.textContent&&!e.firstElementChild)e.replaceChildren(...meta.map(t=>{const i=document.createElement('i');i.textContent=t;return i;}));
+ const d=now.querySelector(':scope > .ttk-now-eyebrow');
+ if(th==='hkprint'&&d&&d.textContent&&!d.firstElementChild)d.replaceChildren(...d.textContent.split(/(\.)/).map(t=>{const i=document.createElement('i');i.textContent=t;return i;}));
+ // 티켓 숫자의 오른쪽 선: 끝 글자가 1이면 CSS가 빈 만큼 더 민다.
+ for(const k of ['eyebrow','tok','meta']){const s=now.querySelector(':scope > .ttk-now-'+k);dataSet(s,'l',th==='hkprint'?(s?.textContent||'').slice(-1):'');}
+ const chars=[...String(name||'').trim()],wide=chars.some(c=>HK_WIDE.test(c));
+ const em=t=>[...t].reduce((s,c)=>s+(HK_WIDE.test(c)?1:c===' '?.3:/[A-Z0-9mw]/.test(c)?.7:.56),0);
+ // 이름 폭(글자 크기의 몇 배인지)과, 두 줄로 나눌 때 긴 쪽 줄의 폭
+ const words=String(name||'').trim().split(/\s+/),nc=Math.max(1,em(words.join(' ')));
+ const nl=words.length>1?Math.min(...words.slice(1).map((_,i)=>Math.max(em(words.slice(0,i+1).join(' ')),em(words.slice(i+1).join(' '))))):em(chars.slice(0,Math.ceil(chars.length/2)).join(''));
+ for(const [k,v] of [['--ttk-nc',nc],['--ttk-nl',Math.max(1,nl)]])if(now.style.getPropertyValue(k)!==v.toFixed(2))now.style.setProperty(k,v.toFixed(2));
+ // 한글 8자 폭을 넘으면 두 줄로 나눈다.
+ dataSet(now,'fit',nc>8?'2':'');dataSet(now,'n',String(chars.length));dataSet(now,'latin',wide?'':'1');
 }
 function footer(mes){
  const block=mes.querySelector(':scope > .mes_block');if(!block)return;

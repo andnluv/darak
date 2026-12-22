@@ -3,6 +3,7 @@
 import {syncThemeCss} from './theme-css.js';
 import {setLayoutPin} from './layout-pin.js';
 import {syncHiresAvatars} from './hires-avatars.js';
+import {syncArtTint} from './art-tint.js';
 import {normalizeGradients,normalizeThemeGradient,defaultThemeGradient,gradientTargets} from './gradient.js';
 export const THEMES = Object.freeze({
   paper: {name:'페이퍼 · Paper', description:'이북 리더기처럼 읽는 종이 한 페이지', bg:'#F5F1E6', surface:'#FBF8EF', raised:'#EFEADB', text:'#2A2824', muted:'#6B675D', accent:'#7A5C44', border:'#E0DACB', user:'#F3EEDF', ai:'#FBF8EF', shadow:'rgba(59,40,26,.10)', font:'nanummyeongjo'},
@@ -19,7 +20,16 @@ export const THEMES = Object.freeze({
   journal: {name:'정크 저널 · Journal', description:'줄 노트와 폴라로이드, 크라프트 이름표를 겹친 콜라주', bg:'#F1EFE9', surface:'#FAF7EF', raised:'#EAE8E2', text:'#2F2B27', muted:'#6D6A65', accent:'#9C8763', border:'#DEDCD6', user:'#F8F6F0', ai:'#FAF7EF', shadow:'rgba(60,50,40,.12)', font:'gowunbatang'},
   mirror: {name:'거울 · Mirror', description:'금빛 천사와 붉은 악마, 가는 선의 거울 한 쌍', bg:'#141014', surface:'#1B151B', raised:'#292329', text:'#E9E2E4', muted:'#9C9699', accent:'#D9B867', border:'#9C2A36', user:'#24161D', ai:'#1B151B', shadow:'rgba(0,0,0,.5)', font:'nanummyeongjo'},
   veil: {name:'베일 · Veil', description:'사진 위로 내려앉은 얇은 베일과 은은한 양각 번호', bg:'#F0EBE3', surface:'#FBF8F3', raised:'#EAE5DD', text:'#3A332C', muted:'#756E67', accent:'#B59A6A', border:'#DED9D1', user:'#F7F2EA', ai:'#FBF8F3', shadow:'rgba(90,70,50,.10)', font:'gowunbatang'},
-  nightcap: {name:'나이트캡 · Nightcap', description:'네온 아치·전구 간판·네온 링 — 바 세 가지(칵테일 바·아메리칸 펍·심야 주점)', bg:'#100D15', surface:'#201823', raised:'#30202E', text:'#F1E6E9', muted:'#BFA9B6', accent:'#FF84AB', border:'#49303E', user:'#211922', ai:'#1A141D', shadow:'rgba(0,0,0,.40)', font:'gowunbatang'}
+  nightcap: {name:'나이트캡 · Nightcap', description:'네온 아치·전구 간판·네온 링 — 바 세 가지(칵테일 바·아메리칸 펍·심야 주점)', bg:'#100D15', surface:'#201823', raised:'#30202E', text:'#F1E6E9', muted:'#BFA9B6', accent:'#FF84AB', border:'#49303E', user:'#211922', ai:'#1A141D', shadow:'rgba(0,0,0,.40)', font:'gowunbatang'},
+  instant: {name:'즉석 사진 · Instant', description:'핑크 가죽 즉석카메라에서 막 나온 사진과 말풍선', bg:'#F9E7DA', surface:'#FBF1E9', raised:'#FFDDC2', text:'#4A3433', muted:'#8A6D67', accent:'#D34E72', border:'#EBCFC2', user:'#FDF5EF', ai:'#FBF1E9', shadow:'rgba(176,106,80,.18)', font:'pretendard'},
+  film: {name:'필름 한 통 · Film', description:'35mm 필름 칸에 담은 사진과 필름통, 빛바랜 크림 종이', bg:'#DDD2BD', surface:'#F2EADA', raised:'#E6DBC6', text:'#2A231D', muted:'#73675A', accent:'#B5301C', border:'#CFC2AA', user:'#F4EDDF', ai:'#F2EADA', shadow:'rgba(74,56,34,.20)', font:'hahmlet'},
+  digicam: {name:'디카 재생 화면 · Digicam', description:'은색 디카 뒷면 — 액정에 뜬 사진과 비즈 스트랩', bg:'#D3D7E0', surface:'#EDEFF4', raised:'#DDE1EA', text:'#2B2E38', muted:'#646977', accent:'#D83C74', border:'#C1C7D3', user:'#E8EBF2', ai:'#E4E7EE', shadow:'rgba(58,66,88,.20)', font:'pretendard'},
+  viewfinder: {name:'뷰파인더 · Viewfinder', description:'조준 원 한가운데 사진, 촬영 정보와 검은 이름 띠', bg:'#D9D9DA', surface:'#F1F1F1', raised:'#E2E2E3', text:'#111111', muted:'#66666A', accent:'#D8221B', border:'#C6C6C8', user:'#F6F6F6', ai:'#F1F1F1', shadow:'rgba(0,0,0,.14)', font:'pretendard'},
+  hkplate: {name:'접시와 티켓 · Kowloon Ticket', description:'붉은 식탁 위 초록 테 접시 사진과 구룡성채 판화가 찍힌 청록 티켓', bg:'#EBE3D4', surface:'#FBF8F1', raised:'#F2ECDF', text:'#1D1A17', muted:'#6B6359', accent:'#C8141F', border:'#1E9C82', user:'#F8F3E8', ai:'#FBF8F1', shadow:'rgba(60,20,15,.14)', font:'nanumgothic'},
+  hkprint: {name:'목판 첩과 티켓 · Kowloon Print', description:'검은 테 칸에 성채 그림·간판·티켓을 이어 붙인 목판 인쇄 첩', bg:'#E2D9C6', surface:'#F5EEDF', raised:'#EBE2CF', text:'#1D1A17', muted:'#686052', accent:'#BE3A32', border:'#1E9C82', user:'#F1E9D7', ai:'#F5EEDF', shadow:'rgba(50,40,25,.14)', font:'nanumgothic'},
+  advent: {name:'어드벤트 하우스 · Advent', description:'눈 쌓인 집의 창문 24개가 메시지 날짜만큼 열리는 달력', bg:'#EEF1F6', surface:'#FFF8F6', raised:'#F6ECEA', text:'#4A3A3C', muted:'#806F76', accent:'#C2586C', border:'#EBD9D8', user:'#FBF1EF', ai:'#FFF8F6', shadow:'rgba(120,80,90,.12)', font:'gowunbatang'},
+  xstitch: {name:'십자수 · Stitch', description:'아이다 천에 빨간 실로 수놓은 이름과 겨울 무늬 띠', bg:'#EFE7DA', surface:'#FBF6EC', raised:'#F2EADC', text:'#3A2E26', muted:'#7A6A5C', accent:'#B3232D', border:'#E2D6C2', user:'#F7F0E3', ai:'#FBF6EC', shadow:'rgba(80,50,30,.12)', font:'gowunbatang'},
+  xcard: {name:'크리스마스 카드 · Card', description:'체크 천 위에 놓은 금박 테 카드와 글자로 쌓은 트리', bg:'#E9E2D2', surface:'#FBF5E8', raised:'#F2EADA', text:'#2E2A24', muted:'#6E6658', accent:'#C2302B', border:'#DCD2BE', user:'#F6EEDD', ai:'#FBF5E8', shadow:'rgba(40,40,20,.12)', font:'gowunbatang'},
 });
 // v0.12.0: previous default palettes (exact values only) are upgraded to the new concept palettes; personalised ones are kept.
 const LEGACY_DEFAULTS=Object.freeze([
@@ -180,10 +190,10 @@ export function setUserFonts(list){
 const clamp = (v,min,max,fallback) => v!==undefined && v!==null && v!=='' && Number.isFinite(Number(v))? Math.min(max,Math.max(min,Number(v))): fallback;
 const safeHex=(v, fallback)=>typeof v==='string' && /^#[0-9a-fA-F]{6}$/.test(v)?v:fallback;
 const PALETTE_KEYS=['bg','surface','raised','text','muted','accent','border','user','ai'];
-export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon','yeobaek','stamp','journal','veil','nightcap']);
+export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon','yeobaek','stamp','journal','veil','nightcap','instant','film','digicam','viewfinder','hkplate','hkprint','advent','xstitch','xcard']);
 // v1.17.1: 대사 색 '따라가기'(null)일 때 실제로 쓰는 색. 네온은 어두운 바탕 위 대사가 본문보다 밝게 읽히도록 강조색을 흰색 쪽으로 70% 섞는다.
-// v1.21.0: 정크 저널·베일은 강조색이 옅은 종이색이라 대사는 강조색을 검은색 쪽으로 32%·36% 섞어 읽히게 한다.
-const FOLLOW_DARKEN={journal:.32,veil:.36};
+// v1.21.0: 정크 저널·베일은 강조색이 옅은 종이색이라 대사는 강조색을 검은색 쪽으로 32%·36% 섞어 읽히게 한다. 어드벤트 하우스는 10%.
+const FOLLOW_DARKEN={journal:.32,veil:.36,advent:.1};
 export function followDialogue(theme,accent){if(FOLLOW_DARKEN[theme]&&/^#[0-9a-f]{6}$/i.test(accent||'')){const k=1-FOLLOW_DARKEN[theme],m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*k).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}if(theme!=='neon'||!/^#[0-9a-f]{6}$/i.test(accent||''))return accent;const m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*.3+255*.7).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}
 const DEFAULT={theme:'paper',dialogueColors:{},font:'nanummyeongjo',dialogueFont:'nanummyeongjo',size:17,lineHeight:1.85,letterSpacing:0,paragraphSpacing:14,palettes:{},iconStyle:'outline',iconTone:'neutral'};
 // v1.1.0: 지문·대사 각각의 굵기(기본=테마 기본 그대로)·기울임·밑줄. 강조 서식은 기본 꺼짐.
@@ -266,8 +276,8 @@ export function normalizeDesign(raw={}){
  for(const [id,keys] of Object.entries(lowContrast))for(const [k,[from,to]] of Object.entries(keys))if(palettes[id][k].toLowerCase()===from.toLowerCase())palettes[id][k]=to;
  // v1.18.1: 여백 기본 바탕을 한지 미색에서 흰색 계열로 바꿨다. 바탕 6칸이 예전 기본값 그대로면(컬러칩으로 강조색만 바꾼 경우 포함) 한 번만 새 바탕으로 옮기고, 강조색·글자색은 그대로 둔다.
  if(raw.yeobaekBg!==2){const old={bg:'#F3EFE7',surface:'#FAF7F1',raised:'#EEEAE1',border:'#DDD7CB',user:'#F1EDE4',ai:'#F7F3EB'};if(sameHex(palettes.yeobaek,old))for(const k of Object.keys(old))palettes.yeobaek[k]=THEMES.yeobaek[k];}
- const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB'};
- const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB'};
+ const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB',instant:'#D34E72',film:'#B5301C',digicam:'#D83C74',viewfinder:'#D8221B',hkplate:'#C8141F',hkprint:'#BE3A32',advent:'#AF4F61',xstitch:'#B3232D',xcard:'#C2302B'};
+ const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB',instant:'#D34E72',film:'#B5301C',digicam:'#D83C74',viewfinder:'#D8221B',hkplate:'#C8141F',hkprint:'#BE3A32',advent:'#AF4F61',xstitch:'#B3232D',xcard:'#C2302B'};
  const dialogueColors={};for(const id of Object.keys(THEMES))dialogueColors[id]=raw.dialogueColors?.[id]===null?null:safeHex(raw.dialogueColors?.[id],dialogueDefaults[id]);
  // v0.3.14: the old Nocturne dialogue default was indistinguishable from body text (1.19:1). Move only that exact default.
  if(dialogueColors.nocturne?.toUpperCase()==='#CAD6F1')dialogueColors.nocturne=dialogueDefaults.nocturne;
@@ -351,7 +361,7 @@ function syncPearlTint(accent){
  if(!svg){const NS='http://www.w3.org/2000/svg';svg=document.createElementNS(NS,'svg');svg.id=`${NJ_TINT_ID}-svg`;svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';const f=document.createElementNS(NS,'filter');f.id=NJ_TINT_ID;f.setAttribute('color-interpolation-filters','sRGB');const m=document.createElementNS(NS,'feColorMatrix');m.setAttribute('type','matrix');f.append(m);svg.append(f);document.body.append(svg);}
  const m=svg.querySelector('feColorMatrix');if(m.getAttribute('values')!==values)m.setAttribute('values',values);
 }
-export function teardownDesign(){syncThemeCss(null);setLayoutPin(false);syncHiresAvatars(false);syncPearlTint(null);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
+export function teardownDesign(){syncThemeCss(null);setLayoutPin(false);syncHiresAvatars(false);syncPearlTint(null);syncArtTint(null);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
 export function applyDesign(enabled,raw){
  if(!enabled){teardownDesign();return;}
  const d=normalizeDesign(raw),p=d.custom;
@@ -362,7 +372,7 @@ export function applyDesign(enabled,raw){
  if(d.theme==='nightcap')root.dataset.ttkNightcap=d.nightcap;else root.removeAttribute('data-ttk-nightcap');
  if(d.replyPair&&d.replyPersonaFirst&&d.photoSize!=='off')root.setAttribute('data-ttk-persona-first','on');else root.removeAttribute('data-ttk-persona-first');
  // v1.17.0: 1비트(흑백/원본)·네온(색수차/원본) 사진 처리. 그 테마일 때만 속성을 둔다.
- syncHiresAvatars(['onebit','stamp','journal','mirror','veil','nightcap'].includes(d.theme));syncPearlTint(d.theme==='najeon'?p.accent:null);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:d.theme==='journal'?d.photoFx.journal:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
+ syncHiresAvatars(['onebit','stamp','journal','mirror','veil','nightcap','xstitch','advent','xcard','instant','film','digicam','viewfinder','hkplate','hkprint'].includes(d.theme));syncPearlTint(d.theme==='najeon'?p.accent:null);syncArtTint(d.theme,p.accent);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:d.theme==='journal'?d.photoFx.journal:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
  // v1.1.0: 지문·대사 서식. 값이 '기본'이면 속성을 두지 않아 기존 화면이 그대로 유지된다.
  const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),emph=emphasisOf(d.font,ns.weight);
  const flag=(name,on)=>{if(on)root.setAttribute(name,typeof on==='string'?on:'on');else root.removeAttribute(name);};
@@ -370,7 +380,7 @@ export function applyDesign(enabled,raw){
  flag('data-ttk-narr-u',ns.underline!=='none'&&ns.underline);flag('data-ttk-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-ttk-emph',d.emphasis&&emph.mode);flag('data-ttk-grain',d.grain);flag('data-ttk-vignette',d.vignette);flag('data-ttk-enter',d.entrance!=='off'&&d.entrance);flag('data-ttk-dlg-bg',!d.dialogueBg&&'off');syncEnter(d.entrance!=='off'&&d.entrance);syncFx('ttk-fx-grain',d.grain);syncFx('ttk-fx-vig',d.vignette);
  setOriginalThemeCss(true);setLayoutPin(true);
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
- syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['sanhayeop']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[]),...({stamp:['nanummyeongjo','specialelite'],journal:['gowunbatang','specialelite'],mirror:['nanummyeongjo','playfair','pirataone','cormorant'],veil:['gowunbatang','playfair','cormorant']}[d.theme]||[]),...(d.theme==='nightcap'?['gowunbatang']:[])]);
+ syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['sanhayeop']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[]),...({stamp:['nanummyeongjo','specialelite'],journal:['gowunbatang','specialelite'],mirror:['nanummyeongjo','playfair','pirataone','cormorant'],veil:['gowunbatang','playfair','cormorant'],advent:['gowunbatang']}[d.theme]||[]),...(d.theme==='nightcap'?['gowunbatang']:[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
  const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,markerPct:`${d.markerStrength[d.theme]??MARKER_PCT_DEFAULT}%`,markerDlgPct:`${Math.round((d.markerStrength[d.theme]??MARKER_PCT_DEFAULT)/2)}%`,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
  // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수는 그대로 두고 테두리 그라데이션도 별도 변수로 전달한다.
