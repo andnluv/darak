@@ -41,9 +41,21 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 | 마포다카포 (A) — v1.21.0 베일 · 나이트캡 심야 주점 이름 전용 | jsDelivr · `projectnoonnu/noonfonts_2001` | `1.1` |
 | 우아한 세리프 (Bold) — v1.21.0 나이트캡 칵테일 바 이름 전용 | jsDelivr · `projectnoonnu/2604-1` | `1.0` |
 | HS봄바람체 3.0 — v1.21.0 나이트캡 아메리칸 펍 이름 전용 | jsDelivr · `projectnoonnu/noonfonts_20-10` | `1.1` |
+| Bagel Fat One · 주아(Jua) — 즉석 사진 전용, 구기(Gugi) — 필름 한 통 이름 전용, 고딕 A1 — 뷰파인더 이름 전용, Share Tech Mono(영문 · 숫자) — 필름 한 통 · 뷰파인더 전용 | Google Fonts (`fonts.googleapis.com`) | Google Fonts 최신 |
+| 갈무리14 — 디카 재생 화면 이름 전용 | jsDelivr · `projectnoonnu/2506-1` | `1.0` |
+| 갈무리11 — 디카 재생 화면의 작은 글자 전용 | jsDelivr · npm `galmuri` (제작자 배포) | `2.40.3` |
+| DSEG7 Classic Mini(숫자) — 즉석 사진 · 필름 한 통 · 디카 재생 화면의 액정 숫자 전용 | jsDelivr · npm `dseg` (제작자 배포) | `0.46.0` |
+| 가석체 (Gasoek One) — 접시와 티켓 이름 전용 | jsDelivr · `@fontsource/gasoek-one` | `5.3.1` |
+| 검은고딕 (Black Han Sans) — 목판 첩과 티켓 이름 전용 | jsDelivr · `@fontsource/black-han-sans` | `5.3.1` |
+| Reggae One (숫자), Archivo (영문 작은 글자) — 접시와 티켓 · 목판 첩과 티켓 전용 | jsDelivr · `@fontsource/reggae-one`, `@fontsource/archivo` | `5.3.2`, `5.3.1` |
+| 갈무리11 Bold · 갈무리9 — v1.22.0 십자수 이름·날짜 전용 (SIL OFL 1.1) | jsDelivr · npm `galmuri` (제작자 배포) | `2.40.3` |
+| 송명(Song Myung) — v1.22.0 어드벤트 하우스 이름 전용, 검은고딕(Black Han Sans) · Great Vibes — v1.22.0 크리스마스 카드 전용 (모두 SIL OFL 1.1) | Google Fonts (`fonts.googleapis.com`) | Google Fonts 최신 |
 
 - 주소는 2026-11-10에 각 저장소의 파일 목록으로 존재를 확인했습니다. v0.23.0에 추가한 11종은 2026-11-25에 jsDelivr 파일 목록(마루 부리는 네이버 CSS)으로 확인했습니다. 11종 모두 OFL이며 웹 사용·임베딩이 허용됩니다. 실제 브라우저 로딩은 사용자 환경에서 확인이 필요합니다.
 - v1.21.0 테마 이름 전용 글꼴 6종은 글꼴 선택 목록에 넣지 않고 테마 CSS 안에서만 불러옵니다. 2026-12-21에 눈누 글꼴 페이지의 사용 범위 표에서 웹사이트·임베딩 「사용 가능」을 확인했고, 실제 브라우저에서 불러오는 것도 확인했습니다. 넥슨 워헤이븐과 마포다카포는 출처 표기를 권장하므로 README와 아래 표에 제작처를 적습니다. 모든 글꼴은 수정하거나 판매하지 않습니다.
+- 카메라 테마 네 가지(즉석 사진 · 필름 한 통 · 디카 재생 화면 · 뷰파인더)의 글꼴은 모두 SIL OFL 1.1입니다. 2026-12-22에 각 패키지의 라이선스 표기에서 확인했고, 실제 브라우저에서 불러오는 것도 확인했습니다. 글꼴 파일은 고치지 않았고, 디카 이름의 굵은 획과 필름 이름의 조금 두꺼운 획은 CSS로만 그립니다.
+- 가석체 · 검은고딕 · Reggae One · Archivo는 모두 SIL OFL 1.1입니다. 2026-12-22에 각 패키지의 LICENSE 파일에서 확인했고, 실제 브라우저에서 불러오는 것도 확인했습니다. 글꼴 선택 목록에 넣지 않고 테마 CSS 안에서만 불러옵니다.
+- 크리스마스 테마 세 가지(어드벤트 하우스 · 십자수 · 크리스마스 카드)의 글꼴도 모두 SIL OFL 1.1이고, 같은 방식으로 테마 CSS 안에서만 불러옵니다.
 - 나눔바른고딕 서브셋은 2,350자 밖의 드문 한글(예: 뷁, 똠)을 기기 기본 글꼴로 표시합니다.
 - 제3자가 운영하는 저장소(`moonspam`, `adrinerDP`, `innks`, `projectnoonnu`)는 저작권자의 공식 배포처가 아닙니다. 해당 저장소가 내려가면 그 글꼴은 기기 기본 글꼴로 대체됩니다.
 - 인터넷에 연결되지 않은 환경에서는 모든 웹폰트가 기기 기본 글꼴로 대체됩니다.
@@ -96,6 +108,9 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 | 마포다카포 | 마포구, https://noonnu.cc/font_page/379 | 미동봉 | 웹사이트·임베딩 사용 가능. 출처 표기 권장, 수정·판매 금지 |
 | 우아한 세리프 | 디스이즈페어웨이, https://noonnu.cc/font_page/1800 | 미동봉 | 웹사이트·임베딩 사용 가능. 글꼴 파일 판매 금지, 다른 소프트웨어와 배포할 때 출처 표기 권장 |
 | HS봄바람체 3.0 | 토끼네활자공장, https://noonnu.cc/font_page/466 | 미동봉 | 웹사이트·임베딩 사용 가능 |
+| 갈무리9 · 갈무리11 · 갈무리14 | quiple, https://github.com/quiple/galmuri | 미동봉 | SIL OFL 1.1 |
+| Bagel Fat One · 주아 · 구기 · 고딕 A1 · Share Tech Mono · 송명 · 검은고딕 · Great Vibes · 가석체 · Reggae One · Archivo | Google Fonts | 미동봉 | SIL OFL 1.1 |
+| DSEG7 Classic | keshikan, https://github.com/keshikan/DSEG | 미동봉 | SIL OFL 1.1 |
 | Special Elite · Pirata One · Cormorant Garamond | Google Fonts | 미동봉 | Special Elite는 Apache 2.0, 나머지는 SIL OFL 1.1 |
 
 ## 제외한 폰트

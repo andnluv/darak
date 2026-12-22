@@ -3,7 +3,7 @@
  *  (cover + name + a motif that belongs to the current theme). It disappears as soon as the real message shows up,
  *  or when generation is stopped / fails / the chat changes. It only listens to events and adds one temporary node
  *  to #chat; it never touches SillyTavern's own elements. */
-const EYEBROW={paper:'NOW WRITING',nocturne:'COMING UP',porcelain:'조판 중',studio:'IN PRODUCTION',mukun:'먹을 가는 중',yuanchuang:'붓을 드는 중',najeon:'자개를 붙이는 중',onebit:'WRITING…',neon:'INCOMING',yeobaek:'붓끝을 고르는 중',stamp:'편지를 쓰는 중',journal:'오려 붙이는 중',mirror:'거울이 비추는 중',veil:'베일을 여미는 중',nightcap:'NOW MIXING'};
+const EYEBROW={paper:'NOW WRITING',nocturne:'COMING UP',porcelain:'조판 중',studio:'IN PRODUCTION',mukun:'먹을 가는 중',yuanchuang:'붓을 드는 중',najeon:'자개를 붙이는 중',onebit:'WRITING…',neon:'INCOMING',yeobaek:'붓끝을 고르는 중',stamp:'편지를 쓰는 중',journal:'오려 붙이는 중',mirror:'거울이 비추는 중',veil:'베일을 여미는 중',nightcap:'NOW MIXING',instant:'사진을 현상하는 중',film:'필름을 감는 중',digicam:'사진을 저장하는 중',viewfinder:'초점을 맞추는 중',hkplate:'주문을 받는 중',hkprint:'목판을 찍는 중',advent:'오늘 창문을 여는 중',xstitch:'한 땀씩 놓는 중',xcard:'카드를 쓰는 중'};
 const SKIP=new Set(['quiet','impersonate']);
 let on=false,node=null,handlers=[],observer=null,failsafe=0;
 const ctx=()=>window.SillyTavern?.getContext?.();
