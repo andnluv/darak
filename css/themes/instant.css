@@ -77,6 +77,9 @@ html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot-btn{flex:1 1 aut
 html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot-btn > .ttk-bm{order:-1;margin-right:auto}
 html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot-btn > .ttk-bm::before{background:#fff}
 html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot-btn > .ttk-bm:hover{background:#ffffff33}
+/* 버튼 줄이 위(종이 위)일 때: 흰 북마크가 안 보여 옆 단추와 같은 색으로 */
+html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot.ttk-topbar > .ttk-foot-btn > .ttk-bm::before{background:var(--ttk-accent);transform:translateY(-1.5px)}
+html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot.ttk-topbar > .ttk-foot-btn > .ttk-bm:hover{background:var(--ttk-raised)}
 html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot :is(.mes_buttons,.extraMesButtons){gap:4px}
 html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot :is(.mes_button,.extraMesButtons > div,.ttk-more){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box!important;width:38px!important;height:40px!important;padding:0 0 3px!important;border-radius:14px!important;background:var(--i-btn) 50% 50%/100% 100% no-repeat!important;color:var(--ttk-accent)!important}
 html[data-ttk-theme=instant] body #chat#chat .mes.mes .ttk-foot .ttk-more{margin-right:-3px}
