@@ -66,7 +66,9 @@ html[data-ttk-theme=xstitch] body #chat#chat .mes.mes .ttk-foot::before{content:
 @media(max-width:600px){html[data-ttk-theme=xstitch][data-ttk-photo=off] body #chat#chat .mes.mes{--h:119px}}
 @media(max-width:600px){html[data-ttk-theme=xstitch][data-ttk-photo=off] body #chat#chat .mes.mes:not(#_):not(#_) .ttk-now > .ttk-now-orn{background:var(--x-co) 0 0/20px 20px no-repeat,var(--x-co2) 100% 0/20px 20px no-repeat,var(--x-co3) 0 100%/20px 20px no-repeat,var(--x-co4) 100% 100%/20px 20px no-repeat!important}}
 html[data-ttk-theme=xstitch] body #chat#chat .mes.mes .ttk-foot-nav > .swipe_left{flex-direction:row!important;justify-content:flex-start!important;align-items:center!important}
-html[data-ttk-theme=xstitch] body #chat#chat .mes.mes .ttk-foot-btn > :last-child{margin-right:-6px!important}
+/* ⋯의 점을 글 오른쪽 끝에 맞추려고 6px 내민다. 펼쳤을 때의 둥근 바탕이 잘리지 않게 본문 칸의 자르는 선도 6px 넓힌다(글 폭은 그대로) */
+html[data-ttk-theme=xstitch] body #chat#chat .mes.mes .ttk-foot .ttk-foot-btn{margin-right:-6px!important}
+html[data-ttk-theme=xstitch] body #chat#chat .mes.mes > .mes_block{box-sizing:border-box;width:calc(100% + 6px)!important;max-width:none!important;margin-right:-6px!important;padding-right:6px!important}
 @media(max-width:600px){html[data-ttk-theme=xstitch][data-ttk-photo=lg] body #chat#chat .mes.mes{--b:126px;--h:170px}}
 @media(max-width:600px){html[data-ttk-theme=xstitch][data-ttk-photo=lg] body #chat#chat .mes.mes .ttk-now > .ttk-now-meta{letter-spacing:-.045em}}
 html[data-ttk-theme=xstitch][data-ttk-photo=sm] body #chat#chat .mes.mes > .ttk-now{gap:7px}

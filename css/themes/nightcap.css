@@ -232,6 +232,8 @@ html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-foot{margin:10px 0 0!i
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-foot .swipes-counter{font-family:var(--nc-mono)}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-foot .mes_buttons{padding:2px 6px!important;border-radius:3px;background:var(--nc-enamel)!important;color:#fff2dc!important}
 html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-foot .mes_buttons .mes_button{color:#fff2dc!important}
+/* 밝은 법랑색(로제·블루문·민트 줄렙)에서는 크림색 그림이 묻혀 짙은 갈색으로. 어두운 법랑색(버번)은 그대로 크림색 */
+@supports(color:oklch(from red l c h)){html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-foot .mes_buttons,html[data-ttk-nightcap=pub] body #chat#chat .mes.mes .ttk-foot .mes_buttons .mes_button{color:oklch(from var(--nc-enamel) calc(.22 + .742*clamp(0,(.62 - l)*1000,1)) .0325 82)!important}}
 /* 사진 끔: 레터보드만 */
 html[data-ttk-nightcap=pub][data-ttk-photo=off] body #chat#chat .mes.mes > .ttk-now{padding:14px 18px!important}
 /* 모바일: 이름 위, 메뉴판 아래로 쌓고 화살표는 사진과 보드 사이에 걸친다. 날짜 줄은 뺀다. */
