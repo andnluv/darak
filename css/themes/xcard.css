@@ -68,7 +68,7 @@ html[data-ttk-theme=xcard] body #chat#chat .mes.mes .ttk-foot::before{content:""
 @media(max-width:600px){html[data-ttk-theme=xcard][data-ttk-photo=off] body #chat#chat .mes.mes .ttk-now > .ttk-now-name{font-size:32px!important;grid-column:1}}
 @media(max-width:600px){html[data-ttk-theme=xcard][data-ttk-photo=off] body #chat#chat .mes.mes .ttk-now > .ttk-now-orn{grid-row:1/4;width:auto;height:92px}}
 html[data-ttk-theme=xcard] body #chat#chat .mes.mes .ttk-foot-nav > .swipe_left{flex-direction:row!important;justify-content:flex-start!important;align-items:center!important}
-html[data-ttk-theme=xcard] body #chat#chat .mes.mes .ttk-foot-btn > :last-child{margin-right:-6px!important}
+html[data-ttk-theme=xcard] body #chat#chat .mes.mes .ttk-foot .ttk-foot-btn{margin-right:-6px!important}
 html[data-ttk-theme=xcard] body #chat#chat .mes.mes > .ttk-now{grid-template-rows:auto 1fr auto auto 1fr;row-gap:0}
 html[data-ttk-theme=xcard] body #chat#chat .mes.mes > .ttk-now::before{grid-column:1;grid-row:1;align-self:start;margin-top:-6px}
 html[data-ttk-theme=xcard] body #chat#chat .mes.mes .ttk-now > .ttk-now-name{grid-row:3;align-self:center;margin:0}
