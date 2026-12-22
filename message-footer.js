@@ -25,20 +25,43 @@ function hhmm(s){s=String(s||'');const t=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?
 const theme=()=>document.documentElement.dataset.ttkTheme||'';
 const ctx=()=>window.SillyTavern?.getContext?.();
 
+// ── message date ──
+// SillyTavern은 화면 언어의 형식으로 날짜를 적습니다. 한국어·중국어·일본어는 연도가 먼저(2026년 12월 22일 오후 3:25)지만
+// 영어 등은 연도가 뒤(December 22, 2026 3:25 PM)라서 숫자를 앞에서부터 읽으면 시각을 월·일로 잘못 읽습니다.
+const EN_MONTH=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+/** @returns {string[]|null} [전체, 연, 월, 일, 시각 글자] */
+export function whenParts(text,sendDate){
+ const t=String(text||'').trim();
+ const lead=t.match(/^\D{0,3}(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*?\s+(.+)$/);if(lead)return lead;
+ const clock=t.match(/\d{1,2}[:.]\d{2}(?:\s*[ap]\.?m\.?)?\s*$/i);if(!clock)return null;
+ const n=typeof sendDate==='number'||/^\d{12,}$/.test(sendDate||'')?Number(sendDate):sendDate,d=n?new Date(n):null;
+ if(d&&!isNaN(d))return [t,String(d.getFullYear()),String(d.getMonth()+1),String(d.getDate()),clock[0].trim()];
+ const en=t.match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i),mo=en?EN_MONTH.indexOf(en[1].toLowerCase()):-1;
+ return mo<0?null:[t,en[3],String(mo+1),en[2],clock[0].trim()];
+}
 // ── bookmarks (chat metadata) ──
-function keyOf(i){const m=ctx()?.chat?.[i];return m?String(m.send_date||`#${i}`):'';}
+const dateKey=(m,i)=>String(m?.send_date||`#${i}`);
+// 예전 채팅·가져온 채팅은 시각이 분 단위라 여러 메시지가 같은 값을 가집니다. 두 번째부터는 순번을 붙여 구분합니다.
+function keyOf(i){
+ const chat=ctx()?.chat,m=chat?.[i];if(!m)return '';
+ const d=dateKey(m,i);let n=0;for(let j=0;j<i;j++)if(chat[j]&&dateKey(chat[j],j)===d)n++;
+ return n?`${d}|${n}`:d;
+}
 function bmList(){const l=ctx()?.chatMetadata?.[BM_KEY];return Array.isArray(l)?l:[];}
 function bmSave(list){const c=ctx();if(!c?.chatMetadata)return;c.chatMetadata[BM_KEY]=list;try{c.saveMetadata?.();}catch{}}
 function firstWords(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/[*_`#>~\[\]|]/g,'').replace(/\s+/g,' ').trim().slice(0,12);}
 function books(){
  const chat=ctx()?.chat||[];const out=[];
- for(const b of bmList()){
-  const i=chat.findIndex((m,idx)=>String(m.send_date||`#${idx}`)===b.d);
+ const l=bmList();if(!l.length)return out;
+ const at=new Map(),seen=new Map();
+ chat.forEach((m,i)=>{const d=dateKey(m,i),n=seen.get(d)||0;seen.set(d,n+1);at.set(n?`${d}|${n}`:d,i);});
+ for(const b of l){
+  const i=at.get(b.d)??-1;
   if(i>=0)out.push({i,text:firstWords(chat[i].mes)});
  }
  return out.sort((a,b)=>a.i-b.i);
 }
-const marked=i=>bmList().some(b=>b.d===keyOf(i));
+const marked=i=>{const l=bmList();return l.length>0&&l.some(b=>b.d===keyOf(i));};
 function toggleBm(i){
  const k=keyOf(i);if(!k)return;
  const l=bmList().slice();const j=l.findIndex(b=>b.d===k);
@@ -199,7 +222,7 @@ function head(mes){
  replyDetails(mes,wrap,no);
  const name=txt(mes.querySelector('.ch_name .name_text'))||mes.getAttribute('ch_name')||'';
  const time=txt(mes.querySelector('.ch_name .timestamp'));
- const m=time.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D*?\s+(.+)$/);
+ const m=whenParts(time,no===''?'':ctx()?.chat?.[no]?.send_date);
  const when=m?`${m[1]}.${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')} ${m[4]}`:time;
  if(poster){const set=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v;};set(poster.children[0],'');set(poster.children[1],no===''?'':`S#${no}`);set(poster.children[2],'');}
  const c=ctx();const isUser=mes.getAttribute('is_user')==='true';

@@ -39,7 +39,10 @@ function describeUse(text, before, url) {
         // 선택자처럼 보이는 것만 사용(따옴표·쉼표만 남은 조각 등은 제외)
         if (sel && sel.length <= 140 && !/["\[\]]\s*:|^[,;)\]]|"/.test(sel)) return sel;
     }
-    const file = decodeURIComponent(url.split(/[?#]/)[0].split('/').pop() || '').slice(0, 40);
+    // 주소에 %가 그대로 들어 있으면(인코딩 안 된 SVG 등) decodeURIComponent가 예외를 내어 창 전체가 열리지 않습니다.
+    let file = url.startsWith('data:') ? '' : url.split(/[?#]/)[0].split('/').pop() || '';
+    try { file = decodeURIComponent(file); } catch { /* 주소 그대로 */ }
+    file = file.slice(0, 40);
     return file || '(알 수 없음)';
 }
 /** Every image url() in the css with the selectors that use it. Fonts, stylesheets and @import are skipped. */
@@ -118,13 +121,15 @@ export class ThemeImages {
     // ---- applying ----
     async apply() {
         if (!this.enabled) return;
-        const ta = this.css(); document.getElementById(STYLE_ID)?.remove(); if (!ta) return;
+        const ta = this.css(); if (!ta) { document.getElementById(STYLE_ID)?.remove(); return; }
         let ov; try { ov = await this.store.get(OVERRIDES, this.theme(), {}); } catch { return; }
         if (!this.enabled) return;
         const out = rewriteCss(ta.value, ov, url => (ov[url] instanceof Blob ? this.blobUrl(ov[url]) : String(ov[url])));
-        document.getElementById(STYLE_ID)?.remove();
-        if (out) {
-            const s = el('style'); s.id = STYLE_ID; s.textContent = `/* DARAK — 테마 이미지 교체 */\n${out}`;
+        // 설정이 저장될 때마다 불립니다. 바뀐 것이 없으면 그대로 두어 이미지가 깜박이지 않게 합니다.
+        const old = document.getElementById(STYLE_ID), css = out && `/* DARAK — 테마 이미지 교체 */\n${out}`;
+        if (old && old.textContent !== css) old.remove();
+        if (out && !(old && old.isConnected)) {
+            const s = el('style'); s.id = STYLE_ID; s.textContent = css;
             // Sit right behind the original custom-CSS style so the cascade order against the other styles stays what it was.
             const want = ta.value.trim(), src = document.getElementById('custom-style') || [...document.head.querySelectorAll('style')].find(n => n.id !== STYLE_ID && n.textContent.trim() === want);
             if (src?.parentNode) src.after(s); else document.head.append(s);

@@ -1,5 +1,6 @@
 /** DARAK: original full theme layer. Does not mutate SillyTavern native theme settings,
  *  except that layout-pin.js keeps the chat width the user last chose while the design is on (v1.10.1). */
+import {syncThemeCss} from './theme-css.js';
 import {setLayoutPin} from './layout-pin.js';
 import {syncHiresAvatars} from './hires-avatars.js';
 import {normalizeGradients,normalizeThemeGradient,defaultThemeGradient,gradientTargets} from './gradient.js';
@@ -350,11 +351,12 @@ function syncPearlTint(accent){
  if(!svg){const NS='http://www.w3.org/2000/svg';svg=document.createElementNS(NS,'svg');svg.id=`${NJ_TINT_ID}-svg`;svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';const f=document.createElementNS(NS,'filter');f.id=NJ_TINT_ID;f.setAttribute('color-interpolation-filters','sRGB');const m=document.createElementNS(NS,'feColorMatrix');m.setAttribute('type','matrix');f.append(m);svg.append(f);document.body.append(svg);}
  const m=svg.querySelector('feColorMatrix');if(m.getAttribute('values')!==values)m.setAttribute('values',values);
 }
-export function teardownDesign(){setLayoutPin(false);syncHiresAvatars(false);syncPearlTint(null);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
+export function teardownDesign(){syncThemeCss(null);setLayoutPin(false);syncHiresAvatars(false);syncPearlTint(null);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
 export function applyDesign(enabled,raw){
  if(!enabled){teardownDesign();return;}
  const d=normalizeDesign(raw),p=d.custom;
  const root=document.documentElement;
+ syncThemeCss(d.theme);
  root.dataset.ttkTheme=d.theme;root.dataset.ttkIconStyle=d.iconStyle;root.dataset.ttkIconTone=d.iconTone;root.dataset.ttkScheme=schemeOf(p);root.dataset.ttkDropcap=d.dropCap?'on':'off';root.dataset.ttkPhoto=d.photoSize;
  // v1.21.0: 나이트캡 바 스타일(칵테일 바·아메리칸 펍·심야 주점)과 두 장일 때 사진 좌우 바꾸기.
  if(d.theme==='nightcap')root.dataset.ttkNightcap=d.nightcap;else root.removeAttribute('data-ttk-nightcap');

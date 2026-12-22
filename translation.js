@@ -298,6 +298,9 @@ export function detectConflicts(selfFolder = '') {
 
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/** 연결 프로필 요청은 중단 오류를 다른 오류로 감싸 던지므로 cause까지 본다. */
+const isAbort = error => { for (let e = error, n = 0; e && n < 5; e = e.cause, n++) if (e.name === 'AbortError') return true; return false; };
+
 export class MessageTranslator {
     constructor({ getSettings, getGlossary, save, getProfiles, onStatus, onConflict, selfFolder } = {}) {
         Object.assign(this, { getSettings, getGlossary: getGlossary || (() => ''), save, getProfiles, onStatus: onStatus || (() => {}), onConflict: onConflict || (() => {}), selfFolder: selfFolder || '' });
@@ -369,7 +372,7 @@ export class MessageTranslator {
         removeComposerButton('ttk_input_translate');
         this.conflicts = []; this.onConflict([]);
     }
-    reset() { this.queue = []; this.controller?.abort(); this.controller = null; this.busy = false; this.pending = null; }
+    reset() { this.run = (this.run || 0) + 1; this.queue = []; this.controller?.abort(); this.controller = null; this.busy = false; this.current = null; this.pending = null; }
     refresh() { if (!this.enabled) return; this.mountInputButton(); this.renderAll(); }
 
     // ---- rendering -------------------------------------------------------------------------
@@ -497,21 +500,23 @@ export class MessageTranslator {
     async pump() {
         if (this.busy) return;
         this.busy = true;
+        const run = this.run; // 채팅이 바뀌면(reset) 이전 대기열은 새 대기열의 상태를 건드리지 않고 끝난다
         try {
-            while (this.enabled && this.queue.length) {
+            while (this.enabled && run === this.run && this.queue.length) {
                 const job = this.queue.shift();
                 this.current = job.id;
                 try { await this.translateMessage(job); }
                 catch (error) {
-                    if (error?.name === 'AbortError') break;
+                    if (run !== this.run || isAbort(error)) break;
                     console.warn('[DARAK] translation', error);
                     this.onStatus(`번역 실패 · #${job.id} · ${error.message || error}`);
                     if (job.manual) globalThis.toastr?.error?.(String(error.message || error), '번역 실패');
                 }
+                if (run !== this.run) break;
                 this.current = null;
                 this.render(job.id);
             }
-        } finally { this.busy = false; this.current = null; }
+        } finally { if (run === this.run) { this.busy = false; this.current = null; } }
     }
     async request(system, text, signal) {
         const service = await this.loadService();
