@@ -1,9 +1,9 @@
 /** DARAK: original full theme layer. Does not mutate SillyTavern native theme settings,
  *  except that layout-pin.js keeps the chat width the user last chose while the design is on (v1.10.1). */
-import {syncThemeCss} from './theme-css.js';
+import {themeReady,themeFailed,prepareTheme,keepThemeCss} from './theme-css.js';
 import {setLayoutPin} from './layout-pin.js';
 import {syncHiresAvatars} from './hires-avatars.js';
-import {syncArtTint} from './art-tint.js';
+import {syncArtTint,prepareArtTint} from './art-tint.js';
 import {normalizeGradients,normalizeThemeGradient,defaultThemeGradient,gradientTargets} from './gradient.js';
 export const THEMES = Object.freeze({
   paper: {name:'페이퍼 · Paper', description:'이북 리더기처럼 읽는 종이 한 페이지', bg:'#F5F1E6', surface:'#FBF8EF', raised:'#EFEADB', text:'#2A2824', muted:'#6B675D', accent:'#7A5C44', border:'#E0DACB', user:'#F3EEDF', ai:'#FBF8EF', shadow:'rgba(59,40,26,.10)', font:'nanummyeongjo'},
@@ -361,12 +361,38 @@ function syncPearlTint(accent){
  if(!svg){const NS='http://www.w3.org/2000/svg';svg=document.createElementNS(NS,'svg');svg.id=`${NJ_TINT_ID}-svg`;svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';const f=document.createElementNS(NS,'filter');f.id=NJ_TINT_ID;f.setAttribute('color-interpolation-filters','sRGB');const m=document.createElementNS(NS,'feColorMatrix');m.setAttribute('type','matrix');f.append(m);svg.append(f);document.body.append(svg);}
  const m=svg.querySelector('feColorMatrix');if(m.getAttribute('values')!==values)m.setAttribute('values',values);
 }
-export function teardownDesign(){syncThemeCss(null);setLayoutPin(false);syncHiresAvatars(false);syncPearlTint(null);syncArtTint(null);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
+export function teardownDesign(){shownTheme=null;keepThemeCss();setLayoutPin(false);syncHiresAvatars(false);syncPearlTint(null);syncArtTint(null);syncEnter(false);syncFx('ttk-fx-grain',false);syncFx('ttk-fx-vig',false);setOriginalThemeCss(false);clearFontPreviews();document.getElementById(STYLE_ID)?.remove();syncFontSources([]);for(const a of ROOT_ATTRS)document.documentElement.removeAttribute(a);}
+// v1.22.3: 새 테마의 CSS가 준비될 때까지 지금 테마(shownTheme)를 그대로 보여 주고, 준비되면 한 번에 바꾼다.
+// 그 사이에 바꾼 글자 크기 같은 값은 지금 테마에 바로 반영된다. 준비가 끝나면 hooks.ready()가 최신 설정으로 다시 적용한다.
+let shownTheme=null,swapToken=0,hooks={ready(){},failed(){}};
+const waiting=new Map();
+export const displayedTheme=()=>shownTheme;
+export function setThemeHooks(h){hooks={...hooks,...h};}
+const themeFonts=id=>[...(id==='studio'?['playfair']:[]),...(id==='nocturne'||id==='neon'?['oswald']:[]),...(id==='najeon'?['sanhayeop']:[]),...(id==='yeobaek'?['hahmlet','gowunbatang']:[]),...({stamp:['nanummyeongjo','specialelite'],journal:['gowunbatang','specialelite'],mirror:['nanummyeongjo','playfair','pirataone','cormorant'],veil:['gowunbatang','playfair','cormorant'],advent:['gowunbatang']}[id]||[]),...(id==='nightcap'?['gowunbatang']:[])];
+const NC_NAME_FONT={club:'NC Grace Serif',pub:'NC Bombaram',late:'NC Dacapo'};
+const EXTRA_WAIT=500; // 글꼴과 장식 그림 색을 기다리는 한도. 넘으면 먼저 바꾸고 나중에 채워진다.
+function warmUp(d,file){
+ if(!file)return;
+ const names=[...document.querySelectorAll('#chat .name_text')].slice(-8).map(n=>n.textContent).join('')||'가';
+ const fonts=file.webfonts.then(()=>Promise.all(file.fonts.filter(f=>!f.startsWith('NC ')||f===NC_NAME_FONT[d.nightcap]).map(f=>document.fonts.load(`400 20px "${f}"`,`${names}0123456789`).catch(()=>{}))));
+ return Promise.race([Promise.all([fonts,prepareArtTint(d.theme,d.custom.accent,file.text).catch(()=>{})]),new Promise(done=>setTimeout(done,EXTRA_WAIT))]);
+}
+function requestTheme(d){
+ const id=d.theme;if(themeFailed(id))return;
+ const job=prepareTheme(id,file=>warmUp(d,file));
+ if(waiting.get(id)===job)return;waiting.set(id,job);
+ const end=()=>{if(waiting.get(id)===job)waiting.delete(id);};
+ job.then(()=>{end();if(themeReady(id))hooks.ready(id);},error=>{end();console.warn('[DARAK] 테마 CSS를 받지 못했습니다',error);hooks.failed(id,shownTheme);});
+}
+// 바뀌는 순간에 SillyTavern의 전환 효과(사진 크기 등)가 이전 테마에서 새 테마로 늘어나는 것처럼 보이지 않게 한다.
+function holdTransitions(root){const token=++swapToken;root.setAttribute('data-ttk-swap','');setTimeout(()=>{if(token===swapToken)root.removeAttribute('data-ttk-swap');},120);}
 export function applyDesign(enabled,raw){
  if(!enabled){teardownDesign();return;}
- const d=normalizeDesign(raw),p=d.custom;
- const root=document.documentElement;
- syncThemeCss(d.theme);
+ let d=normalizeDesign(raw);const next=d.theme;
+ if(!themeReady(next)){requestTheme(d);if(shownTheme&&shownTheme!==next)d=normalizeDesign({...d,theme:shownTheme});}
+ const p=d.custom,root=document.documentElement;
+ if(root.dataset.ttkTheme&&(root.dataset.ttkTheme!==d.theme||d.theme==='nightcap'&&root.dataset.ttkNightcap!==d.nightcap))holdTransitions(root);
+ shownTheme=d.theme;keepThemeCss(d.theme,next);
  root.dataset.ttkTheme=d.theme;root.dataset.ttkIconStyle=d.iconStyle;root.dataset.ttkIconTone=d.iconTone;root.dataset.ttkScheme=schemeOf(p);root.dataset.ttkDropcap=d.dropCap?'on':'off';root.dataset.ttkPhoto=d.photoSize;
  // v1.21.0: 나이트캡 바 스타일(칵테일 바·아메리칸 펍·심야 주점)과 두 장일 때 사진 좌우 바꾸기.
  if(d.theme==='nightcap')root.dataset.ttkNightcap=d.nightcap;else root.removeAttribute('data-ttk-nightcap');
@@ -380,7 +406,7 @@ export function applyDesign(enabled,raw){
  flag('data-ttk-narr-u',ns.underline!=='none'&&ns.underline);flag('data-ttk-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-ttk-emph',d.emphasis&&emph.mode);flag('data-ttk-grain',d.grain);flag('data-ttk-vignette',d.vignette);flag('data-ttk-enter',d.entrance!=='off'&&d.entrance);flag('data-ttk-dlg-bg',!d.dialogueBg&&'off');syncEnter(d.entrance!=='off'&&d.entrance);syncFx('ttk-fx-grain',d.grain);syncFx('ttk-fx-vig',d.vignette);
  setOriginalThemeCss(true);setLayoutPin(true);
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
- syncFontSources([d.font,d.dialogueFont,...(d.theme==='studio'?['playfair']:[]),...(d.theme==='nocturne'||d.theme==='neon'?['oswald']:[]),...(d.theme==='najeon'?['sanhayeop']:[]),...(d.theme==='yeobaek'?['hahmlet','gowunbatang']:[]),...({stamp:['nanummyeongjo','specialelite'],journal:['gowunbatang','specialelite'],mirror:['nanummyeongjo','playfair','pirataone','cormorant'],veil:['gowunbatang','playfair','cormorant'],advent:['gowunbatang']}[d.theme]||[]),...(d.theme==='nightcap'?['gowunbatang']:[])]);
+ syncFontSources([d.font,d.dialogueFont,...themeFonts(d.theme),...(next!==d.theme?themeFonts(next):[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
  const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,markerPct:`${d.markerStrength[d.theme]??MARKER_PCT_DEFAULT}%`,markerDlgPct:`${Math.round((d.markerStrength[d.theme]??MARKER_PCT_DEFAULT)/2)}%`,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
  // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수는 그대로 두고 테두리 그라데이션도 별도 변수로 전달한다.

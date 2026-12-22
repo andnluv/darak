@@ -21,3 +21,6 @@ html[data-ttk-opt~=motion][data-ttk-enter] #chat .mes.ttk-enter{animation:none}
 #ttk-panel .ttk-marker-row{display:grid;gap:6px;padding:6px 0;border-top:1px solid var(--ttk-border,#bbb)}
 #ttk-panel .ttk-marker-row .ttk-color-field{justify-content:flex-start;gap:10px;font-size:inherit}
 #ttk-panel .ttk-marker-row input[type=color][data-follow=true]{opacity:.55}
+
+/* v1.22.3: 테마가 바뀌는 순간에는 전환 효과를 쉽니다(design.js가 0.12초 동안만 붙입니다). */
+html[data-ttk-swap] :is(#chat,#chat *,#chat *::before,#chat *::after,#top-bar,#form_sheld,#form_sheld *){transition:none!important}
