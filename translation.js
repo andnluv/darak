@@ -349,7 +349,7 @@ export class MessageTranslator {
             on(et.MESSAGE_UPDATED, id => this.render(Number(id)));
             on(et.CHAT_CHANGED, () => { this.reset(); setTimeout(() => this.renderAll(), 0); });
             on(et.MORE_MESSAGES_LOADED, () => this.renderAll());
-            on(et.MESSAGE_DELETED, () => this.renderAll());
+            on(et.MESSAGE_DELETED, () => { this.dropStale(); this.renderAll(); });
         }
         const chat = document.querySelector('#chat');
         if (chat) {
@@ -553,15 +553,43 @@ export class MessageTranslator {
     }
     onEdited(id) {
         const message = this.ctx()?.chat?.[id];
+        this.dropStale(message);
         this.render(id);
         if (message && !message.is_user && this.getSettings().autoOutput && this.autoAllowed() && !this.koreanFor(message)) this.enqueue(id, false);
     }
-    isQueued(id) { return this.queue.some(j => j.id === id) || this.current === id; }
+    // 대기열은 번호가 아니라 메시지 자체로 구분한다 (v1.24.1). 다시 생성하면 같은 번호에 새 메시지가 오고, 앞을 지우면 번호가 당겨진다.
+    isQueued(id) { const message = this.ctx()?.chat?.[id]; return !!message && this.has(message); }
+    has(message) { return this.queue.some(j => j.message === message) || (this.current?.message === message && !this.current.dropped); }
+    /** 맡을 때 보던 그 답변인지. 답변을 넘기거나 지우면 같은 메시지라도 다른 글이다. */
+    sameSwipe(job) { return (job.message.swipe_id ?? 0) === job.swipe && (job.message.swipes?.length || 1) === job.swipes; }
+    /** 번역 중인 글이 지워졌거나 `message`의 글이 바뀌었으면 요청을 멈춘다. 새 답변이 오면 넘긴 답변보다 새 답변을 먼저 번역한다. */
+    dropStale(message) {
+        const job = this.current; if (!job || job.dropped) return;
+        const gone = !this.ctx()?.chat?.includes(job.message), changed = job.message === message && job.source !== undefined && message.mes !== job.source;
+        if (gone || changed) { job.dropped = true; this.controller?.abort(); }
+    }
+    /** 번역하는 동안 글이 바뀌었으면 바뀐 글로 다시 맡는다. 알림 없이 바뀐 글은 한 번만 따라가고, 다른 답변으로 넘긴 글은 SillyTavern의 알림을 따른다. */
+    followUp(job) {
+        const { message } = job, ctx = this.ctx();
+        if ((job.again && !job.dropped) || job.source === undefined || (message.mes === job.source && !job.waited) || !this.sameSwipe(job)) return;
+        const id = ctx?.chat?.indexOf(message) ?? -1;
+        if (id < 0 || this.has(message) || this.koreanFor(message) || this.failures.get(message)?.hash === textHash(message.mes)) return;
+        if (!job.manual && !(this.getSettings().autoOutput && this.autoAllowed())) return;
+        // 이어 쓰는 중이거나 수정 칸이 열려 있으면(자동 저장은 쓰다 만 글도 넣는다) 끝난 뒤에 다시 본다.
+        if ((document.body.dataset.generating && id === ctx.chat.length - 1) || document.querySelector(`#chat .mes[mesid="${id}"] #curEditTextarea`)) {
+            job.waited = true; const run = this.run; setTimeout(() => { if (this.enabled && run === this.run) this.followUp(job); }, 1000); return;
+        }
+        this.queue.push({ message, manual: job.manual, redo: false, again: !job.dropped && !job.waited });
+        this.render(id); this.pump();
+    }
     enqueue(id, manual, redo = false) {
         if (!this.enabled) return;
         if (!this.profileReady()) { this.onStatus('번역용 연결 프로필을 골라 주세요.'); globalThis.toastr?.warning?.('다락방 설정에서 번역용 연결 프로필을 골라 주세요.', '번역'); return; }
-        if (this.isQueued(id)) return;
-        this.queue.push({ id, manual, redo });
+        const message = this.ctx()?.chat?.[id]; if (!message) return;
+        this.dropStale(message);
+        if (this.has(message)) return;
+        if (this.current?.dropped && this.current.message === message && this.sameSwipe(this.current)) manual ||= this.current.manual; // 직접 누른 번역은 글을 고쳐도 직접 누른 것으로 남는다
+        this.queue.push({ message, manual, redo });
         this.render(id);
         this.pump();
     }
@@ -572,29 +600,34 @@ export class MessageTranslator {
         const run = this.run; // 채팅이 바뀌면(reset) 이전 대기열은 새 대기열의 상태를 건드리지 않고 끝난다
         try {
             while (this.enabled && run === this.run && this.queue.length) {
-                const job = this.queue.shift();
-                this.current = job.id;
-                const target = this.ctx()?.chat?.[job.id];
-                if (target) this.failures.delete(target);
+                const job = this.queue.shift(), target = job.message, at = () => this.ctx()?.chat?.indexOf(target) ?? -1;
+                if (at() < 0) continue; // 기다리는 동안 지워졌다
+                this.current = job;
+                this.failures.delete(target); let halted = false;
                 try { await this.translateMessage(job); timeouts = 0; }
                 catch (error) {
-                    if (run !== this.run || isAbort(error)) break;
-                    if (target) this.failures.set(target, { hash: textHash(target.mes), why: reason(error) });
-                    console.warn('[DARAK] translation', error);
-                    this.onStatus(`번역 실패 · #${job.id} · ${error.message || error}`);
-                    if (job.manual) globalThis.toastr?.error?.(String(error.message || error), '번역 실패');
+                    if (run !== this.run || (isAbort(error) && !job.dropped)) break;
+                    if (job.dropped) error = null;
+                    if (error) this.reportFailure(job, at(), error);
                     // 연결이 멈춘 채로 대기열을 끝까지 기다리지 않는다.
-                    if (error.timeout && ++timeouts >= 2 && this.queue.length) {
-                        const left = this.queue.splice(0);
+                    if (error?.timeout && ++timeouts >= 2 && this.queue.length) {
+                        const left = this.queue.splice(0); halted = true;
                         this.onStatus(`응답이 계속 없어 남은 번역 ${left.length}개를 멈췄습니다. 연결을 확인해 주세요.`);
-                        left.forEach(j => this.render(j.id));
+                        left.forEach(j => this.render(this.ctx()?.chat?.indexOf(j.message) ?? -1));
                     }
                 }
                 if (run !== this.run) break;
                 this.current = null;
-                this.render(job.id);
+                if (!halted) this.followUp(job);
+                this.render(at());
             }
         } finally { if (run === this.run) { this.busy = false; this.current = null; } }
+    }
+    reportFailure(job, id, error) {
+        this.failures.set(job.message, { hash: textHash(job.source ?? job.message.mes), why: reason(error) });
+        console.warn('[DARAK] translation', error);
+        this.onStatus(`번역 실패 · #${id} · ${error.message || error}`);
+        if (job.manual) globalThis.toastr?.error?.(String(error.message || error), '번역 실패');
     }
     async request(system, text, signal, limit = OUTPUT_LIMIT) {
         const service = await this.loadService();
@@ -620,16 +653,18 @@ export class MessageTranslator {
     inputSystem(lang, beforeIndex) {
         return inputPrompt(INPUT_LANGUAGES[lang].prompt, this.getSettings()) + inputContext(this.ctx(), beforeIndex) + glossaryBlock(this.getGlossary(), false) + voiceBlock(this.ctx(), this.getSettings());
     }
-    async translateMessage({ id, manual, redo }) {
-        const ctx = this.ctx(), message = ctx?.chat?.[id], chatId = ctx?.getCurrentChatId?.();
-        if (!message || message.is_system || message.is_user) return;
+    async translateMessage(job) {
+        const { message, manual, redo } = job, ctx = this.ctx(), chatId = ctx?.getCurrentChatId?.();
+        if (message.is_system || message.is_user) return;
         const source = String(message.mes ?? '');
+        job.source = source; job.swipe = message.swipe_id ?? 0; job.swipes = message.swipes?.length || 1;
         if (!source.trim()) return;
         if (!redo && this.koreanFor(message)) return;
         // 상태창처럼 정규식으로 그려지는 부분은 형식을 지키고, 그 안의 값만 따로 번역한다.
         let guard = { text: source, blocks: [], values: [] };
         try { guard = protectStatus(source, await displayScripts(ctx)); } catch (error) { console.warn('[DARAK] status protect', error); }
-        if (!this.enabled || this.ctx()?.getCurrentChatId?.() !== chatId || this.ctx()?.chat?.[id] !== message || message.mes !== source) return;
+        const id = this.ctx()?.chat?.indexOf(message) ?? -1;
+        if (!this.enabled || job.dropped || this.ctx()?.getCurrentChatId?.() !== chatId || id < 0 || message.mes !== source) return;
         // 한국어 판정은 상태창을 뺀 본문으로 한다 (한국어 상태창 때문에 영어 응답을 건너뛰지 않게).
         if (!manual && hangulRatio(guard.text) > 0.5) return;
         this.onStatus(`#${id} 번역 중…`);
@@ -642,14 +677,24 @@ export class MessageTranslator {
         const korean = guard.blocks.length ? restoreStatus(raw, guard) : raw;
         const now = this.ctx();
         // The chat may have changed, or the message may have been edited or swiped while waiting.
-        if (!this.enabled || now?.getCurrentChatId?.() !== chatId || now.chat[id] !== message || message.mes !== source) return;
-        message.extra = message.extra || {};
-        const map = { ...(message.extra.ttk_translation || {}) };
-        map[textHash(source)] = korean;
-        const keys = Object.keys(map);
-        for (const k of keys.slice(0, Math.max(0, keys.length - 6))) delete map[k];
-        if (message.extra.ttk_translation_fixed) message.extra.ttk_translation_fixed = message.extra.ttk_translation_fixed.filter(h => h !== textHash(source));
-        message.extra.ttk_translation = map;
+        if (!this.enabled || now?.getCurrentChatId?.() !== chatId || !now.chat.includes(message)) return;
+        const hash = textHash(source), put = extra => {
+            const map = { ...(extra.ttk_translation || {}), [hash]: korean }, keys = Object.keys(map);
+            for (const k of keys.slice(0, Math.max(0, keys.length - 6))) delete map[k];
+            if (extra.ttk_translation_fixed) extra.ttk_translation_fixed = extra.ttk_translation_fixed.filter(h => h !== hash);
+            extra.ttk_translation = map;
+        };
+        // 그 사이 다른 답변으로 넘겼으면 원래 답변 쪽에도 남겨, 돌아왔을 때 번역이 보이게 한다.
+        const swipe = message.swipe_id ?? 0; let left = false;
+        (message.swipes || []).forEach((text, i) => {
+            if (i === swipe || text !== source || !message.swipe_info?.[i]) return;
+            left = true; const extra = message.swipe_info[i].extra ??= {};
+            if (!extra.ttk_translation_fixed?.includes(hash)) put(extra); // 직접 고친 번역은 그대로 둔다
+        });
+        // 새 답변을 기다리는 동안에는 저장하지 않는다. SillyTavern이 답변을 다 받고 저장한다.
+        if (left && swipe >= message.swipes.length) return;
+        if (message.mes !== source) { if (left && !document.body.dataset.generating) await now.saveChat?.(); return; }
+        put(message.extra ??= {});
         await now.saveChat?.();
         this.onStatus(`#${id} 번역 완료`);
     }
