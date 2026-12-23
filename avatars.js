@@ -25,7 +25,10 @@ export function normalizeAvatars(raw = {}) {
         if (!images.length) continue;
         owners[key] = { images, active: images.some(i => i.id === v?.active) ? v.active : null };
     }
-    return { owners };
+    // v1.23.0: 이름을 바꾼 봇의 옛 카드 파일 이름 → 새 이름. 지난 메시지에 적힌 옛 이름으로도 사진 목록을 찾는다.
+    const past = {};
+    for (const [from, to] of Object.entries(raw?.past && typeof raw.past === 'object' ? raw.past : {}).slice(-200)) if (typeof to === 'string' && to && from.length <= 300 && to.length <= 300) past[from] = to;
+    return { owners, past };
 }
 
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -84,7 +87,12 @@ export class Avatars {
         const file = msg?.original_avatar || c?.characters?.[c?.characterId]?.avatar;
         return file ? `char:${file}` : '';
     }
-    ownerOf(msg) { return msg?.is_user ? (msg.extra?.ttk_avatar?.key || this.personaKey()) : (msg.extra?.ttk_avatar?.key || this.charKey(msg)); }
+    ownerOf(msg) { return msg?.is_user ? (msg.extra?.ttk_avatar?.key || this.personaKey()) : (this.current(msg?.extra?.ttk_avatar?.key) || this.charKey(msg)); }
+    /** 메시지에 적힌 카드 파일 이름이 옛 이름이면 지금 이름으로 바꿔 읽는다. */
+    current(key) {
+        if (!key?.startsWith('char:') || this.S().owners[key]) return key;
+        const to = this.S().past?.[key.slice(5)]; return to ? `char:${to}` : key;
+    }
     ownerLabel(key) {
         const c = this.ctx();
         if (key.startsWith('char:')) return c?.characters?.find(x => x.avatar === key.slice(5))?.name || key.slice(5);
@@ -252,7 +260,7 @@ export class Avatars {
                 const photo = this.replyPhoto(i, true);
                 if (photo) (m.extra ||= {}).ttk_reply_persona = { key: photo.key, url: this.activeOf(photo.key)?.url || null };
             }
-            const key = m.extra?.ttk_avatar?.key || (m.is_user ? this.personaKey() : this.charKey(m)), pic = key && this.activeOf(key);
+            const key = this.ownerOf(m), pic = key && this.activeOf(key);
             if (!pic) return;
             m.extra = { ...(m.extra || {}), ttk_avatar: { key, url: pic.url } }; this.paint(this.mesEl(i), m); n++;
         });

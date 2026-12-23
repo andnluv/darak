@@ -47,6 +47,7 @@ export function buildUiTranslationPanel({el, btn, info, confirmAsk, translator, 
     const bStop = btn('중지', () => translator.abort());
     const bClear = btn('모두 지우기', async () => { if (await confirmAsk('저장된 화면 번역을 모두 지울까요? 화면은 원문으로 돌아갑니다. 직접 고친 줄도 함께 지워집니다.', {ok: '지우기', danger: true})) translator.clearAll(); });
     actions.append(bAll, bPending, bStop, bClear); body.append(actions);
+    body.append(el('p', 'ttk-note', '모델에게 받은 번역은 바로 저장됩니다. 도중에 설정 창을 닫거나 「취소」를 눌러도 남습니다.'));
     function paint() {
         const on = onBox.checked;
         for (const b of [bAll, bPending, bClear]) b.disabled = !on || translator.running;

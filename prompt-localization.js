@@ -114,7 +114,9 @@ export function parseBatch(raw,sources,same=null){
  return map;
 }
 export class PromptNameTranslator{
- constructor({getSettings,save,onStatus,onCacheChanged}={}){
+ constructor({getSettings,save,onStatus,onCacheChanged,getTargets,saveResults}={}){
+  // v1.22.5: 모델에게 받은 이름은 설정 창의 「취소」와 상관없이 남긴다.
+  this.getTargets=getTargets||(()=>[this.getSettings()]);this.saveResults=saveResults||(()=>this.save());
   this.getSettings=getSettings;this.save=save||(()=>{});this.onStatus=onStatus||(()=>{});this.onCacheChanged=onCacheChanged||(()=>{});
   this.enabled=false;this.observer=null;this.timer=null;this.controller=null;this.activeRun=null;this.runId=0;this.service=null;this.failures=new Map();
  }
@@ -171,8 +173,8 @@ export class PromptNameTranslator{
   const active=()=>this.enabled&&this.runId===generation&&!controller.signal.aborted&&this.getSettings().profileId===profile;
   const saveResults=map=>{
    if(!active())return;
-   for(const [source,value] of map){if(!this.getSettings().cache[source]){this.getSettings().cache[source]=value;translated++;}}
-   if(map.size){this.save();this.applyCached();this.onCacheChanged();}
+   for(const [source,value] of map){if(!this.getSettings().cache[source])translated++;for(const s of this.getTargets())if(!s.cache[source])s.cache[source]=value;}
+   if(map.size){this.saveResults();this.applyCached();this.onCacheChanged();}
   };
   try{
    const service=await this.loadService();
@@ -197,7 +199,7 @@ export class PromptNameTranslator{
      const same=new Set();
      const parsed=parseBatch(text,batch,same);
      saveResults(parsed);
-     if(same.size){const s=this.getSettings();s.kept=[...new Set([...(s.kept||[]),...same])].filter(x=>!s.cache[x]).slice(-MAX_ITEMS);same.forEach(x=>keptSet.add(x));this.save();}
+     if(same.size){for(const s of this.getTargets())s.kept=[...new Set([...(s.kept||[]),...same])].filter(x=>!s.cache[x]).slice(-MAX_ITEMS);same.forEach(x=>keptSet.add(x));this.saveResults();}
      for(const source of batch)if(!parsed.has(source)&&!same.has(source)){failed.add(source);this.failures.set(source,(this.failures.get(source)||0)+1);}
     }catch(error){
      if(!active())break;
