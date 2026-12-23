@@ -69,7 +69,6 @@ function books(){
  }
  return out.sort((a,b)=>a.i-b.i);
 }
-const marked=i=>{const l=bmList();return l.length>0&&l.some(b=>b.d===keyOf(i));};
 function toggleBm(i){
  const k=keyOf(i);if(!k)return;
  const l=bmList().slice();const j=l.findIndex(b=>b.d===k);
@@ -77,10 +76,13 @@ function toggleBm(i){
  bmSave(l);refresh();
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/** 북마크한 메시지 번호(앞에서부터). */
+export const bookmarkIds=()=>books().map(b=>b.i);
+export const jumpTo=i=>jump(i);
 async function jump(i){
  const find=()=>document.querySelector(`#chat .mes[mesid="${i}"]`);
  let el=find();
- if(!el){try{await ctx()?.executeSlashCommandsWithOptions?.(`/chat-jump ${i}`);}catch{}await sleep(450);el=find();}
+ if(!el){try{await ctx()?.executeSlashCommandsWithOptions?.(`/chat-jump ${i}`);}catch{}for(let n=0;n<20&&!(el=find());n++)await sleep(150);}
  if(!el)return;
  el.scrollIntoView({block:'start',behavior:'smooth'});
  el.classList.add('ttk-flash');setTimeout(()=>el.classList.remove('ttk-flash'),1800);
@@ -372,11 +374,11 @@ function restore(foot){
 // Bookmark states + the shelf (last message only). Cheap: runs after every layout pass.
 function refresh(){
  const all=document.querySelectorAll('#chat .mes');
- const list=books();
+ const list=books(),on=new Set(list.map(b=>b.i)); // v1.23.0: 북마크된 번호는 한 번만 센다
  for(const mes of all){
   const i=Number(mes.getAttribute('mesid'));
   const b=mes.querySelector(':scope > .mes_block .ttk-bm');
-  if(b){const on=marked(i);if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',String(on));}
+  if(b){const v=String(on.has(i));if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);}
   shelfBlock(mes,mes.classList.contains('last_mes')?list:[]);
  }
 }

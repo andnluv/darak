@@ -1,0 +1,20 @@
+/* v1.23.0 — 설정 검색 결과 표시 · 테마 지정 · 전체 백업 */
+.ttk-win-found{display:flex;align-items:center;gap:4px;flex:none;font-size:13px;color:var(--w-muted);white-space:nowrap}
+.ttk-win-found[hidden]{display:none}
+.ttk-win-found button{height:32px;padding:0 10px;border:1px solid var(--w-line);border-radius:4px;background:transparent;color:var(--w-text);font-size:13px;cursor:pointer}
+html .ttk-win #ttk-panel .ttk-win-hit{outline:1px dashed var(--w-gold)!important;outline-offset:3px;border-radius:3px}
+html .ttk-win #ttk-panel .ttk-win-hit-now{outline:2px solid var(--w-accent)!important}
+html .ttk-win #ttk-panel .ttk-scope-note{margin:0}
+html .ttk-win #ttk-panel .ttk-scope-list{display:grid;gap:6px}
+html .ttk-win #ttk-panel .ttk-scope-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+html .ttk-win #ttk-panel .ttk-scope-item span{min-width:0;overflow-wrap:anywhere}
+.ttk-backup{margin:22px 0 6px;padding:16px;border:1px solid var(--w-line);border-radius:4px;background:var(--w-surface)}
+.ttk-backup strong{font:700 16px/1.4 var(--w-serif);color:var(--w-text)}
+.ttk-backup p{margin:6px 0 12px;font-size:12px;line-height:1.65;color:var(--w-muted)}
+.ttk-backup-row{display:flex;flex-wrap:wrap;gap:8px}
+.ttk-win .ttk-backup .ttk-button{min-height:40px;padding:0 16px;border:1px solid var(--w-line)!important;border-radius:4px;background:transparent!important;color:var(--w-text)!important;font-size:14px;cursor:pointer}
+@media (max-width:600px){
+  .ttk-win-found{grid-area:search;justify-self:end;align-self:center;margin-right:16px}
+  .ttk-win-found button{height:44px;min-width:44px}
+  .ttk-win-search:has(+ .ttk-win-found:not([hidden])){margin-right:206px}
+}

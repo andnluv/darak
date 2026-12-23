@@ -6,6 +6,7 @@
 // 밝게/어둡게는 이 창에만 적용되며 이 기기(브라우저)에만 기억합니다.
 
 const MODE_KEY = 'darak-window-mode';
+const PLACE_KEY = 'darak-window-place'; // v1.23.0: 마지막에 보던 탭·스크롤·펼친 칸(이 기기에만)
 const FONT_ID = 'ttk-win-fonts';
 const FS = 'https://cdn.jsdelivr.net/npm/@fontsource';
 const FONT_FALLBACK = [`${FS}/gowun-batang@5/400.css`, `${FS}/gowun-batang@5/700.css`, `${FS}/ibm-plex-sans-kr@5/400.css`, `${FS}/ibm-plex-sans-kr@5/500.css`, `${FS}/ibm-plex-sans-kr@5/600.css`];
@@ -15,7 +16,7 @@ const MENU_ID = 'ttk_window_menu';
 const NAV_ICON = {
     design: 'w-palette', localization: 'w-globe', translation: 'w-languages', ghostwrite: 'w-pen-line',
     avatars: 'w-user-round', faces: 'smile', weather: 'w-cloud', themeImages: 'img',
-    optimization: 'w-smartphone', qr: 'w-qr-code', cssDrawer: 'w-braces', names: 'w-replace', snippets: 'code', inventory: 'clip-list', gallery: 'images',
+    optimization: 'w-smartphone', qr: 'w-qr-code', cssDrawer: 'w-braces', names: 'w-replace', snippets: 'code', inventory: 'clip-list', gallery: 'images', pages: 'w-search',
     'x:ttk-glossary-section': 'w-book-a',
 };
 
@@ -31,8 +32,9 @@ export class SettingsWindow {
      *  commit   [저장 후 닫기] 또는 변경 없이 닫을 때: 확정합니다.
      *  rollback [취소]: 열기 전 상태로 되돌립니다.
      */
-    constructor({ version, buildPanel, begin, commit, rollback, ask } = {}) {
-        Object.assign(this, { version, buildPanel, begin, commit, rollback, ask });
+    constructor({ version, buildPanel, begin, commit, rollback, ask, extra } = {}) {
+        Object.assign(this, { version, buildPanel, begin, commit, rollback, ask, extra }); // extra: 첫 화면 맨 아래에 놓을 칸을 만드는 함수
+        this.tops = {}; this.hits = []; this.hitAt = -1; this.unfolded = new Set();
         this.root = null; this.dirty = false; this.tab = 'all'; this.q = ''; this.groups = [];
     }
 
@@ -64,11 +66,13 @@ export class SettingsWindow {
         document.body.append(this.root);
         document.documentElement.classList.add('ttk-win-open');
         this.mountPanel();
+        this.recall();
         this.onKey = e => this.keydown(e);
         document.addEventListener('keydown', this.onKey, true);
         this.card.focus({ preventScroll: true });
     }
     teardown() {
+        this.remember();
         document.removeEventListener('keydown', this.onKey, true);
         this.mo?.disconnect(); this.mo = null;
         this.root?.remove(); this.root = null;
@@ -82,6 +86,33 @@ export class SettingsWindow {
         if (!this.dirty) { this.commit(); this.teardown(); return; }
         const ok = this.ask ? await this.ask('저장하지 않은 변경이 있습니다. 버리고 닫을까요?', { ok: '버리고 닫기', cancel: '계속 편집', danger: true }) : true;
         if (ok && this.root) { this.rollback(); this.teardown(); }
+    }
+    // ---- 마지막 자리 (v1.23.0) ----
+    /** 펼침 칸 하나를 가리키는 이름: 바깥 칸부터 제목을 이어 붙입니다. 패널을 새로 만들어도 같은 칸을 찾을 수 있습니다. */
+    foldName(d) {
+        const names = [];
+        for (let n = d; n && n !== this.body; n = n.parentElement) if (n.tagName === 'DETAILS') names.unshift(n.id || (n.querySelector(':scope > summary')?.textContent || '').trim().slice(0, 40));
+        return names.join(' > ');
+    }
+    remember() {
+        if (!this.body) return;
+        if (this.q.trim()) this.clearHits(); else this.tops[this.tab] = this.body.scrollTop;
+        const open = [...this.body.querySelectorAll('#ttk-panel details[open]')].map(d => this.foldName(d)).slice(0, 60);
+        try { localStorage.setItem(PLACE_KEY, JSON.stringify({ tab: this.tab, top: this.tops[this.tab] || 0, open })); } catch { /* 저장소 사용 불가 */ }
+    }
+    recall() {
+        let place = null; try { place = JSON.parse(localStorage.getItem(PLACE_KEY)); } catch { /* 처음이거나 읽을 수 없음 */ }
+        this.tops = {}; if (!place || typeof place.tab !== 'string') return;
+        const known = place.tab === 'all' || this.groups.some((g, i) => place.tab === `g:${i}` || g.items.some(it => place.tab === `m:${it.key}`));
+        if (!known) return;
+        this.go(place.tab);
+        const open = new Set(Array.isArray(place.open) ? place.open : []);
+        for (const d of this.body.querySelectorAll('#ttk-panel details:not([open])')) if (open.has(this.foldName(d))) d.open = true;
+        const top = Number(place.top) || 0; if (!top) return;
+        // 글꼴·목록이 뒤늦게 그려져 높이가 달라지므로 잠깐 동안 같은 자리를 다시 맞춘다. 사용자가 움직이면 그만둔다.
+        let moved = false; const stop = () => { moved = true; };
+        for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) this.root.addEventListener(t, stop, { once: true, passive: true });
+        for (const ms of [0, 120, 400]) setTimeout(() => { if (!moved && this.body && this.tab === place.tab) this.body.scrollTop = top; }, ms);
     }
     markDirty() { this.dirty = true; this.updateFoot(); }
     // 창 글꼴: Google Fonts를 먼저 쓰고, 받지 못하면(차단·오류·4초 안에 글자 없음) jsDelivr의 Fontsource 사본으로 다시 받습니다.
@@ -124,15 +155,26 @@ export class SettingsWindow {
         const search = el('label', 'ttk-win-search'); search.append(icon('w-search'));
         const input = el('input'); input.type = 'search'; input.placeholder = '설정 검색 · 예: 형광펜, 줄간격, 용어집'; input.setAttribute('aria-label', '설정 검색');
         input.autocomplete = 'off'; input.enterKeyHint = 'search'; input.spellcheck = false;
-        input.addEventListener('input', () => { this.q = input.value; this.apply(); });
+        input.addEventListener('input', () => {
+            if (!this.q.trim()) this.tops[this.tab] = this.body.scrollTop;
+            this.q = input.value; this.clearHits(); this.apply();
+            clearTimeout(this.hitTimer);
+            if (this.q.trim()) this.hitTimer = setTimeout(() => this.root && this.findHits(), 150); else this.body.scrollTop = this.tops[this.tab] || 0;
+        });
+        input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && this.hits.length) { e.preventDefault(); this.showHit(this.hitAt + (e.shiftKey ? -1 : 1)); } });
         search.append(input);
+        this.found = el('div', 'ttk-win-found'); this.found.hidden = true;
+        this.foundText = el('span'); this.foundText.setAttribute('role', 'status');
+        const prev = button('', '이전 결과', () => this.showHit(this.hitAt - 1)); prev.textContent = '이전';
+        const next = button('', '다음 결과', () => this.showHit(this.hitAt + 1)); next.textContent = '다음';
+        this.found.append(this.foundText, prev, next);
         const modeBox = el('div', 'ttk-win-mode'); modeBox.setAttribute('role', 'group'); modeBox.setAttribute('aria-label', '창 밝기');
         this.modeBtns = {};
         for (const [id, label, ic] of [['light', '밝게', 'w-sun'], ['dark', '어둡게', 'w-moon']]) {
             const b = button('ttk-win-mode-btn', label, () => this.setMode(id)); b.append(icon(ic), el('span', '', label)); this.modeBtns[id] = b; modeBox.append(b);
         }
         const close = button('ttk-win-close', '닫기', () => this.requestClose()); close.append(icon('x'));
-        top.append(brandM, search, modeBox, close);
+        top.append(brandM, search, this.found, modeBox, close);
 
         this.tabs = el('div', 'ttk-win-tabs'); this.tabs.setAttribute('role', 'tablist');
         this.body = el('div', 'ttk-win-body');
@@ -171,6 +213,7 @@ export class SettingsWindow {
             this.ovHead = el('div', 'ttk-win-ovhead'); this.ovTitle = el('h2', 'ttk-win-ovtitle', '다락방에 있는 것'); this.ovCount = el('span', 'ttk-win-ovcount');
             this.ovHead.append(this.ovTitle, this.ovCount);
             this.body.replaceChildren(this.ovHead, this.buildPanel(), this.empty);
+            this.ovFoot = this.extra?.() || null; if (this.ovFoot) this.body.append(this.ovFoot);
         }
         catch (e) { console.error('[DARAK] 설정 창을 만들지 못했습니다', e); this.body.replaceChildren(el('p', 'ttk-win-empty', '설정 화면을 만들지 못했습니다. 브라우저 콘솔(F12)의 [DARAK] 줄을 확인해 주세요. 모듈은 저장된 설정대로 동작합니다.')); }
         // 설정 가져오기처럼 패널이 통째로 바뀌면 목록·필터를 다시 맞춥니다.
@@ -239,13 +282,15 @@ export class SettingsWindow {
         return b;
     }
     go(id) {
+        if (this.q.trim()) { this.clearHits(); this.q = ''; const box = this.root.querySelector('.ttk-win-search input'); if (box) box.value = ''; } // 검색 중에 목록을 누르면 그 모듈로 간다
+        else if (this.body) this.tops[this.tab] = this.body.scrollTop; // 모듈에 들어갔다 나오면 목록의 보던 자리로 돌아온다
         this.tab = id;
         for (const b of this.root.querySelectorAll('[data-tab]')) {
             const on = b.dataset.tab === id;
             if (b.classList.contains('ttk-win-tab')) b.setAttribute('aria-selected', String(on));
             else if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
         }
-        this.apply(); this.body.scrollTop = 0;
+        this.apply(); this.body.scrollTop = id.startsWith('m:') ? 0 : this.tops[id] || 0;
     }
 
     // 탭과 검색어에 맞춰 보이는 모듈만 남깁니다.
@@ -267,7 +312,7 @@ export class SettingsWindow {
                 if (overview && !it.row) vis = false;              // 개요에는 모듈 카드만
                 if (it.row && vis) { total++; if (it.input?.checked) on++; const nb = it.row.querySelector(':scope > .ttk-win-no'); if (nb) nb.textContent = String(++no).padStart(2, '0'); }
                 for (const e of it.els) e.classList.toggle('ttk-win-hide', !vis || (overview && e !== it.row));
-                if (vis) { n++; if (solo || q) for (const d of it.sections) d.open = true; }
+                if (vis) { n++; if (solo || q) for (const d of it.sections) { if (q && !d.open) this.unfolded.add(d); d.open = true; } }
                 // 모듈 하나만 볼 때 카드 제목과 같은 접힘 칸 제목은 숨깁니다.
                 for (const d of it.sections) { const sm = d.querySelector(':scope > summary'); sm?.classList.toggle('ttk-win-dup', solo && vis && sm.textContent.trim() === it.label); }
             }
@@ -276,6 +321,7 @@ export class SettingsWindow {
         for (const note of p.querySelectorAll('.ttk-settings-body > .ttk-note')) note.classList.add('ttk-win-hide');
         for (const box of p.querySelectorAll('.ttk-settings-body > .ttk-failures')) box.classList.toggle('ttk-win-hide', !overview || this.tab !== 'all');
         this.empty.hidden = shown > 0;
+        this.ovFoot?.classList.toggle('ttk-win-hide', !overview || this.tab !== 'all');
         if (this.ovHead) {
             this.ovHead.classList.toggle('ttk-win-hide', !overview);
             const g = this.tab.startsWith('g:') ? this.groups[Number(this.tab.slice(2))] : null;
@@ -283,11 +329,51 @@ export class SettingsWindow {
             this.ovCount.textContent = `${on}개 켜짐 · 카드를 누르면 세부 설정으로 갑니다`;
         }
     }
+    // ---- 검색 결과 (v1.23.0) ----
+    /** 찾은 글자가 든 줄을 표시하고, 접힌 칸 안에 있으면 그 칸을 펼칩니다. */
+    findHits() {
+        const q = this.q.trim().toLowerCase(); if (!q || !this.panelEl) return;
+        const rows = new Set(), ROW = '.ttk-seg-btn,.ttk-field,.ttk-check-row,.ttk-slider,.ttk-style-check,.ttk-choice-row,.ttk-module-row,.ttk-color-field,.ttk-chip,.ttk-button,summary,p';
+        for (const g of this.groups) for (const it of g.items) {
+            if (it.els.every(e => e.classList.contains('ttk-win-hide'))) continue;
+            const before = rows.size;
+            for (const e of it.els) {
+                if (e.hidden) continue;
+                const w = this.walker(e); let n;
+                while ((n = w.nextNode())) {
+                    if (!n.nodeValue.toLowerCase().includes(q)) continue;
+                    const at = n.parentElement; if (at.closest('[hidden]')) continue;
+                    for (let d = at.closest('details'); d && this.panelEl.contains(d); d = d.parentElement?.closest('details')) if (!d.open && at.closest('summary')?.parentElement !== d) { d.open = true; this.unfolded.add(d); }
+                    rows.add(at.closest(ROW) || at);
+                }
+            }
+            if (rows.size === before && it.row) rows.add(it.row); // 꺼진 모듈 안에 있거나 여러 줄에 걸친 글자: 모듈 줄을 가리킨다
+        }
+        // 바깥 줄과 안쪽 줄이 함께 잡히면 안쪽만 남긴다
+        this.hits = [...rows].filter(r => ![...rows].some(o => o !== r && r.contains(o))).sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1);
+        for (const r of this.hits) r.classList.add('ttk-win-hit');
+        this.found.hidden = !this.hits.length; if (this.hits.length) this.showHit(0);
+    }
+    showHit(i) {
+        const n = this.hits.length; if (!n) return;
+        this.hits[this.hitAt]?.classList.remove('ttk-win-hit-now');
+        this.hitAt = (i + n) % n; const r = this.hits[this.hitAt]; r.classList.add('ttk-win-hit-now');
+        this.foundText.textContent = `${n}곳 중 ${this.hitAt + 1}`;
+        const box = this.body.getBoundingClientRect(), at = r.getBoundingClientRect();
+        this.body.scrollTop += at.top - box.top - Math.max(16, (box.height - at.height) / 3);
+    }
+    clearHits() {
+        clearTimeout(this.hitTimer);
+        for (const r of this.hits) r.classList.remove('ttk-win-hit', 'ttk-win-hit-now');
+        for (const d of this.unfolded) d.open = false;
+        this.hits = []; this.hitAt = -1; this.unfolded.clear(); if (this.found) this.found.hidden = true;
+    }
+    walker(e) { return document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement?.closest('option,script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); }
     // 설정 칸 안의 글자(드롭다운 항목·입력칸 제외)만 검색 대상으로 삼습니다.
     textOf(it) {
         const parts = [];
         for (const e of it.els) {
-            const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement?.closest('option,script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+            const w = this.walker(e);
             let n; while ((n = w.nextNode())) parts.push(n.nodeValue);
         }
         return parts.join(' ').replace(/\s+/g, ' ').toLowerCase();

@@ -154,7 +154,9 @@ const EXT_ROOTS = '#extensions_settings, #extensions_settings2';
 const TOAST = '#toast-container';
 
 export class UiTranslator {
-    constructor({getSettings, getGlossary, getProfiles, getFallbackProfile, save, loadService} = {}) {
+    constructor({getSettings, getGlossary, getProfiles, getFallbackProfile, save, loadService, getTargets, saveResults} = {}) {
+        // v1.22.5: 모델에게 받은 번역은 설정 창의 「취소」와 상관없이 남긴다(열린 편집본과 확정본 양쪽에 적고 바로 저장).
+        this.getTargets = getTargets || (() => [this.s]); this.saveResults = saveResults || (() => this.save());
         this.getSettings = getSettings; this.getGlossary = getGlossary || (() => '');
         this.getProfiles = getProfiles || (() => []);
         this.getFallbackProfile = getFallbackProfile || (() => '');
@@ -359,8 +361,8 @@ export class UiTranslator {
         if (mode === 'all') { this.pending.clear(); this.processRoot(document.body); }
         this.running = true;
         const controller = new AbortController(); this.controller = controller;
-        const s = this.s, fails = new Map();
-        const todo = () => [...this.pending].filter(([k]) => !s.cache[k] && !s.kept.includes(k) && !s.excluded.includes(k) && (fails.get(k) || 0) < 2);
+        const fails = new Map(); // 도는 동안 설정 창을 여닫으면 설정 객체가 바뀌므로 this.s를 붙잡아 두지 않는다
+        const todo = () => { const s = this.s; return [...this.pending].filter(([k]) => !s.cache[k] && !s.kept.includes(k) && !s.excluded.includes(k) && (fails.get(k) || 0) < 2); };
         let calls = 0, done = 0, errors = 0, stopped = false;
         const total0 = Math.ceil(todo().length / UI_BATCH);
         try {
@@ -369,7 +371,7 @@ export class UiTranslator {
             while (this.active && !controller.signal.aborted) {
                 const queue = todo();
                 if (!queue.length) break;
-                if (Object.keys(s.cache).length >= MAX_CACHE) { this.onStatus(`저장 한도(${MAX_CACHE}개)에 도달했습니다. 번역 수정 목록에서 정리해 주세요.`); break; }
+                if (Object.keys(this.s.cache).length >= MAX_CACHE) { this.onStatus(`저장 한도(${MAX_CACHE}개)에 도달했습니다. 번역 수정 목록에서 정리해 주세요.`); break; }
                 const slice = queue.slice(0, UI_BATCH);
                 const batch = slice.map(([text, ctx], i) => ({n: i + 1, t: text, where: ctx.where, kind: ctx.kind}));
                 calls++;
@@ -377,7 +379,7 @@ export class UiTranslator {
                 this.onStatus(`번역 중 ${calls}/${total} · 이번 ${batch.length}줄 · 남은 ${queue.length}줄`);
                 try {
                     const messages = [
-                        {role: 'system', content: buildSystemPrompt({terms: s.terms, glossary: this.getGlossary()})},
+                        {role: 'system', content: buildSystemPrompt({terms: this.s.terms, glossary: this.getGlossary()})},
                         {role: 'user', content: JSON.stringify(batch)},
                     ];
                     // 추론 모델은 생각에 출력 토큰을 먼저 쓰므로 넉넉하게 잡는다.
@@ -389,12 +391,14 @@ export class UiTranslator {
                         const raw = map.get(t);
                         const v = raw === undefined ? '' : cleanUi(raw, t);
                         if (!v) { fails.set(t, (fails.get(t) || 0) + 1); continue; }
-                        if (normKey(v) === t) { if (!s.kept.includes(t)) s.kept.push(t); }
-                        else if (!s.edited.includes(t) || !s.cache[t]) s.cache[t] = v;
+                        for (const s of this.getTargets()) {
+                            if (normKey(v) === t) { if (!s.kept.includes(t)) s.kept.push(t); }
+                            else if (!s.edited.includes(t) || !s.cache[t]) s.cache[t] = v;
+                        }
                         this.pending.delete(t); ok++;
                     }
                     done += ok; errors = 0;
-                    this.save(); this.applyAll(); this.emit();
+                    this.saveResults(); this.applyAll(); this.emit();
                 } catch (e) {
                     if (controller.signal.aborted) break;
                     console.warn('[DARAK] 화면 번역 묶음', e);

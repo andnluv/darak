@@ -8,9 +8,10 @@ let seq = 0;
  * @param {{ok?:string, cancel?:string, input?:string|null, danger?:boolean, multiline?:boolean, preview?:(value:string)=>string}} [opt]
  *   input이 문자열이면 입력칸이 붙고(기본값), 확인하면 입력한 글자를, 취소하면 null을 돌려줍니다.
  *   input이 없으면 확인=true, 취소=false.
+ *   checks([{id, label, note?, checked?}])를 주면 고르는 칸이 붙고, 확인하면 고른 id 배열을, 취소하면 null을 돌려줍니다.
  */
 export function ask(message, opt = {}) {
-    const { ok = '확인', cancel = '취소', input = null, danger = false } = opt;
+    const { ok = '확인', cancel = '취소', input = null, danger = false, checks = null } = opt;
     return new Promise(resolve => {
         const d = document.createElement('dialog');
         d.className = 'ttk-ask'; d.id = `ttk-ask-${++seq}`;
@@ -40,11 +41,19 @@ export function ask(message, opt = {}) {
             d.append(note);
             update();
         }
+        const boxes = (checks || []).map(c => {
+            const row = document.createElement('label'); row.className = 'ttk-ask-check';
+            const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: c.checked !== false }); box.dataset.id = c.id;
+            const text = document.createElement('span'); text.textContent = c.label;
+            if (c.note) { const small = document.createElement('small'); small.textContent = c.note; text.append(small); }
+            row.append(box, text); d.append(row); return box;
+        });
+        if (boxes.length) { const sync = () => { yes.disabled = !boxes.some(b => b.checked); }; boxes.forEach(b => b.addEventListener('change', sync)); sync(); }
         d.append(bar);
         let done = false;
         const finish = value => { if (done) return; done = true; try { d.close(); } catch { /* already closed */ } d.remove(); resolve(value); };
-        const accept = () => finish(field ? field.value : true);
-        const reject = () => finish(field ? null : false);
+        const accept = () => finish(checks ? boxes.filter(b => b.checked).map(b => b.dataset.id) : field ? field.value : true);
+        const reject = () => finish(field || checks ? null : false);
         yes.addEventListener('click', accept); no.addEventListener('click', reject);
         d.addEventListener('cancel', e => { e.preventDefault(); reject(); });          // Esc
         d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === field && !e.isComposing && (!opt.multiline || !e.shiftKey)) { e.preventDefault(); accept(); } });
@@ -56,5 +65,6 @@ export function ask(message, opt = {}) {
     });
 }
 
+export const pickAsk = (message, checks, opt) => ask(message, { ...opt, checks });
 export const confirmAsk = (message, opt) => ask(message, opt);
 export const inputAsk = (message, initial = '', opt) => ask(message, { ...opt, input: initial });

@@ -301,11 +301,19 @@ const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 /** 연결 프로필 요청은 중단 오류를 다른 오류로 감싸 던지므로 cause까지 본다. */
 const isAbort = error => { for (let e = error, n = 0; e && n < 5; e = e.cause, n++) if (e.name === 'AbortError') return true; return false; };
 
+/** v1.22.5: 이 시간 동안 답이 없으면 멈춘 것으로 본다. 입력 번역은 끝나야 RP 응답이 시작되므로 더 짧게 둔다. */
+const OUTPUT_LIMIT = 180000, INPUT_LIMIT = 90000, INPUT_NOTICE = 1200;
+/** 연결 프로필 요청은 실제 까닭을 cause에 담고 겉에는 'API request failed'만 적는다. */
+const reason = error => String(error?.cause?.message || error?.message || error).slice(0, 120);
+const aborted = () => new DOMException('중단했습니다.', 'AbortError');
+
 export class MessageTranslator {
-    constructor({ getSettings, getGlossary, save, getProfiles, onStatus, onConflict, selfFolder } = {}) {
+    constructor({ getSettings, getGlossary, save, getProfiles, onStatus, onConflict, selfFolder, addGlossary, confirm } = {}) {
+        this.addGlossary = addGlossary || null; this.confirm = confirm || (async () => true); // v1.24.0: 번역문 고치기
         Object.assign(this, { getSettings, getGlossary: getGlossary || (() => ''), save, getProfiles, onStatus: onStatus || (() => {}), onConflict: onConflict || (() => {}), selfFolder: selfFolder || '' });
         this.enabled = false; this.queue = []; this.busy = false; this.controller = null; this.handlers = [];
         this.observer = null; this.pending = null; this.conflicts = []; this.service = null; this.inputBusy = false;
+        this.inputController = null; this.failures = new WeakMap(); // 메시지 → {hash, why}: 자동 번역 실패를 그 메시지 아래에 보인다
         this.onChatClick = this.onChatClick.bind(this);
     }
     ctx() { return window.SillyTavern?.getContext?.(); }
@@ -367,12 +375,12 @@ export class MessageTranslator {
         this.reset();
         this.observer?.disconnect(); this.observer = null;
         document.querySelector('#chat')?.removeEventListener('click', this.onChatClick);
-        document.querySelectorAll('#chat .ttk-tr, #chat .ttk-tr-button').forEach(n => n.remove());
-        document.querySelectorAll('#chat .mes').forEach(m => m.classList.remove('ttk-tr-on', 'ttk-tr-replace', 'ttk-tr-below', 'ttk-tr-original', 'ttk-tr-folded', 'ttk-tr-busy'));
+        document.querySelectorAll('#chat .ttk-tr, #chat .ttk-tr-fail, #chat .ttk-tr-button').forEach(n => n.remove());
+        document.querySelectorAll('#chat .mes').forEach(m => m.classList.remove('ttk-tr-on', 'ttk-tr-replace', 'ttk-tr-below', 'ttk-tr-original', 'ttk-tr-folded', 'ttk-tr-busy', 'ttk-tr-editing'));
         removeComposerButton('ttk_input_translate');
         this.conflicts = []; this.onConflict([]);
     }
-    reset() { this.run = (this.run || 0) + 1; this.queue = []; this.controller?.abort(); this.controller = null; this.busy = false; this.current = null; this.pending = null; }
+    reset() { this.run = (this.run || 0) + 1; this.queue = []; this.controller?.abort(); this.inputController?.abort(); this.controller = null; this.busy = false; this.current = null; this.pending = null; }
     refresh() { if (!this.enabled) return; this.mountInputButton(); this.renderAll(); }
 
     // ---- rendering -------------------------------------------------------------------------
@@ -393,9 +401,10 @@ export class MessageTranslator {
         this.mountMessageButton(node, message, !!korean);
         let block = node.querySelector(':scope .ttk-tr');
         node.classList.toggle('ttk-tr-busy', this.isQueued(id));
+        this.renderFailure(node, message, korean);
         if (!korean) {
             block?.remove();
-            node.classList.remove('ttk-tr-on', 'ttk-tr-replace', 'ttk-tr-below', 'ttk-tr-original', 'ttk-tr-folded');
+            node.classList.remove('ttk-tr-on', 'ttk-tr-replace', 'ttk-tr-below', 'ttk-tr-original', 'ttk-tr-folded', 'ttk-tr-editing');
             return;
         }
         const text = node.querySelector('.mes_text');
@@ -403,7 +412,7 @@ export class MessageTranslator {
         if (!block) {
             block = document.createElement('div');
             block.className = 'ttk-tr';
-            block.innerHTML = '<div class="ttk-tr-text"></div><div class="ttk-tr-bar"><span class="ttk-tr-label"></span><span class="ttk-tr-actions"><button type="button" class="ttk-tr-toggle"></button><button type="button" class="ttk-tr-redo">다시 번역</button></span></div>';
+            block.innerHTML = '<div class="ttk-tr-text"></div><div class="ttk-tr-bar"><span class="ttk-tr-label"></span><span class="ttk-tr-actions"><button type="button" class="ttk-tr-toggle"></button><button type="button" class="ttk-tr-fix">고치기</button><button type="button" class="ttk-tr-redo">다시 번역</button></span></div>';
         }
         if (block.previousElementSibling !== text) text.after(block);
         const key = `${settings.display}|${textHash(korean)}`;
@@ -424,14 +433,30 @@ export class MessageTranslator {
         node.classList.toggle('ttk-tr-below', mode === 'below');
         if (mode === 'replace') node.classList.remove('ttk-tr-folded'); else node.classList.remove('ttk-tr-original');
         const showingOriginal = node.classList.contains('ttk-tr-original');
+        const fixed = !message.is_user && this.isFixed(message);
+        block.querySelector('.ttk-tr-fix').hidden = !!message.is_user || this.isQueued(id); // 다시 번역하는 동안 고친 글이 덮어써지지 않게
+        node.classList.toggle('ttk-tr-editing', !!block.querySelector('.ttk-tr-edit'));
         block.querySelector('.ttk-tr-label').textContent = message.is_user
             ? (mode === 'replace' ? (showingOriginal ? `보낸 문장 · ${INPUT_LANGUAGES[settings.inputLang].label}` : '내가 쓴 문장') : '내가 쓴 문장')
-            : (mode === 'replace' ? (showingOriginal ? '원문' : '번역') : '번역');
+            : (mode === 'replace' && showingOriginal ? '원문' : fixed ? '번역 · 직접 고침' : '번역');
         block.querySelector('.ttk-tr-toggle').textContent = mode === 'replace'
             ? (showingOriginal ? (message.is_user ? '내가 쓴 문장 보기' : '번역 보기') : (message.is_user ? '보낸 문장 보기' : '원문 보기'))
             : (node.classList.contains('ttk-tr-folded') ? '번역 펼치기' : '번역 접기');
         block.querySelector('.ttk-tr-redo').hidden = !!message.is_user;
         node.querySelector('.mes_text').dataset.ttkOriginalLabel = message.is_user ? '보낸 문장' : '원문';
+    }
+    /** v1.22.5: 번역하지 못한 응답에는 까닭과 [다시 번역]을 글로 남긴다. 글이 바뀌었거나 다시 도는 중이면 치운다. */
+    renderFailure(node, message, korean) {
+        const fail = this.failures.get(message), show = !!fail && !korean && fail.hash === textHash(message.mes) && !this.isQueued(Number(node.getAttribute('mesid')));
+        let bar = node.querySelector(':scope .ttk-tr-fail');
+        if (!show) { bar?.remove(); return; }
+        const text = node.querySelector('.mes_text'); if (!text) return;
+        if (!bar) {
+            bar = document.createElement('div'); bar.className = 'ttk-tr-bar ttk-tr-fail'; bar.setAttribute('role', 'status');
+            bar.innerHTML = '<span class="ttk-tr-label"></span><span class="ttk-tr-actions"><button type="button" class="ttk-tr-redo">다시 번역</button></span>';
+        }
+        bar.querySelector('.ttk-tr-label').textContent = `번역 실패 · ${fail.why}`;
+        if (bar.previousElementSibling !== text) text.after(bar);
     }
     mountMessageButton(node, message, has) {
         const host = node.querySelector('.mes_buttons');
@@ -467,7 +492,50 @@ export class MessageTranslator {
             event.stopPropagation();
             if (node.classList.contains('ttk-tr-on')) this.toggleView(node, id); else this.enqueue(id, true);
         } else if (t.closest('.ttk-tr-toggle')) this.toggleView(node, id);
-        else if (t.closest('.ttk-tr-redo')) this.enqueue(id, true, true);
+        else if (t.closest('.ttk-tr-fix')) this.openFix(node, id);
+        else if (t.closest('.ttk-tr-redo')) this.redo(id);
+    }
+    // ---- 번역문 고치기 (v1.24.0) -------------------------------------------------------------
+    isFixed(message) { return !!message?.extra?.ttk_translation_fixed?.includes(textHash(message.mes)); }
+    async redo(id) {
+        const message = this.ctx()?.chat?.[id]; if (!message) return;
+        if (this.isFixed(message) && !(await this.confirm('직접 고친 번역입니다. 다시 번역하면 고친 글이 지워집니다.', { ok: '다시 번역', danger: true }))) return;
+        if (this.ctx()?.chat?.[id] === message) this.enqueue(id, true, true);
+    }
+    /** 원문은 그대로 두고 저장된 번역문만 고친다. 고친 글은 다음 번역의 말투·용어 참고에도 쓰인다. */
+    openFix(node, id) {
+        const message = this.ctx()?.chat?.[id], block = node.querySelector('.ttk-tr'), korean = this.koreanFor(message);
+        if (!block || !korean || message.is_user || this.isQueued(id) || block.querySelector('.ttk-tr-edit')) return;
+        node.classList.remove('ttk-tr-original', 'ttk-tr-folded'); this.render(id); node.classList.add('ttk-tr-editing');
+        const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+        const button = (text, fn, cls = '') => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); fn(); }); return b; };
+        const box = el('div', 'ttk-tr-edit'), area = el('textarea', 'ttk-tr-area'), hash = textHash(message.mes);
+        area.value = korean; area.setAttribute('aria-label', '번역문'); area.spellcheck = false;
+        const grow = () => { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 4}px`; };
+        const close = () => { box.remove(); node.classList.remove('ttk-tr-editing'); };
+        const save = async () => {
+            const text = area.value.trim(), now = this.ctx();
+            if (!text) { globalThis.toastr?.warning?.('번역문이 비어 있습니다.', '번역'); return; }
+            const at = now?.chat?.indexOf(message) ?? -1; // 앞쪽 메시지를 지우면 번호가 당겨진다
+            if (at < 0 || textHash(message.mes) !== hash) { globalThis.toastr?.warning?.('고치는 동안 원문이 바뀌어 저장하지 않았습니다. 필요한 글은 복사해 두세요.', '번역'); return; }
+            close(); if (text === korean) return;
+            message.extra = message.extra || {}; message.extra.ttk_translation = { ...(message.extra.ttk_translation || {}), [hash]: text };
+            message.extra.ttk_translation_fixed = [...new Set([...(message.extra.ttk_translation_fixed || []), hash])].slice(-12);
+            this.render(at); await now.saveChat?.(); this.onStatus(`#${at} 번역문을 고쳤습니다.`);
+        };
+        const bar = el('div', 'ttk-tr-edit-bar'); bar.append(button('취소', close), button('저장', save, 'ttk-tr-save'));
+        box.append(area, bar);
+        if (this.addGlossary) {
+            const gl = el('div', 'ttk-tr-gloss'), from = el('input'), to = el('input'), note = el('span', 'ttk-tr-gloss-note', '다음부터 같은 표기를 쓰려면 용어집에 넣으세요.'); note.setAttribute('role', 'status');
+            for (const [i, label] of [[from, '원어'], [to, '한국어']]) { i.type = 'text'; i.maxLength = 80; i.placeholder = label; i.setAttribute('aria-label', label); }
+            gl.append(from, el('span', '', '='), to, button('용어집에 추가', () => {
+                const a = from.value.replace(/\s+/g, ' ').trim(), b = to.value.replace(/\s+/g, ' ').trim(); if (!a || !b) { note.textContent = '원어와 한국어를 모두 적어 주세요.'; return; }
+                try { note.textContent = `${this.addGlossary(`${a} = ${b}`)}에 넣었습니다.`; from.value = to.value = ''; } catch (e) { note.textContent = e.message; }
+            }), note); box.append(gl);
+        }
+        box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target === area) { e.preventDefault(); save(); } });
+        area.addEventListener('input', grow); box.querySelectorAll('textarea,input').forEach(i => i.setAttribute('data-swipe-ignore', 'true')); // 글자를 고르는 손짓이 답변 넘기기로 잡히지 않게
+        block.prepend(box); grow(); area.focus({ preventScroll: true });
     }
     toggleView(node, id) {
         node.classList.toggle(this.getSettings().display === 'replace' ? 'ttk-tr-original' : 'ttk-tr-folded');
@@ -500,17 +568,27 @@ export class MessageTranslator {
     async pump() {
         if (this.busy) return;
         this.busy = true;
+        let timeouts = 0;
         const run = this.run; // 채팅이 바뀌면(reset) 이전 대기열은 새 대기열의 상태를 건드리지 않고 끝난다
         try {
             while (this.enabled && run === this.run && this.queue.length) {
                 const job = this.queue.shift();
                 this.current = job.id;
-                try { await this.translateMessage(job); }
+                const target = this.ctx()?.chat?.[job.id];
+                if (target) this.failures.delete(target);
+                try { await this.translateMessage(job); timeouts = 0; }
                 catch (error) {
                     if (run !== this.run || isAbort(error)) break;
+                    if (target) this.failures.set(target, { hash: textHash(target.mes), why: reason(error) });
                     console.warn('[DARAK] translation', error);
                     this.onStatus(`번역 실패 · #${job.id} · ${error.message || error}`);
                     if (job.manual) globalThis.toastr?.error?.(String(error.message || error), '번역 실패');
+                    // 연결이 멈춘 채로 대기열을 끝까지 기다리지 않는다.
+                    if (error.timeout && ++timeouts >= 2 && this.queue.length) {
+                        const left = this.queue.splice(0);
+                        this.onStatus(`응답이 계속 없어 남은 번역 ${left.length}개를 멈췄습니다. 연결을 확인해 주세요.`);
+                        left.forEach(j => this.render(j.id));
+                    }
                 }
                 if (run !== this.run) break;
                 this.current = null;
@@ -518,12 +596,22 @@ export class MessageTranslator {
             }
         } finally { if (run === this.run) { this.busy = false; this.current = null; } }
     }
-    async request(system, text, signal) {
+    async request(system, text, signal, limit = OUTPUT_LIMIT) {
         const service = await this.loadService();
+        if (signal?.aborted) throw aborted();
         const settings = this.getSettings();
         const tokens = Math.min(16000, Math.max(1200, Math.ceil(text.length * 2.4), settings.minTokens || 0));
-        const response = await service.sendRequest(settings.profileId, [{ role: 'system', content: system }, { role: 'user', content: text }], tokens,
-            { stream: false, signal, includePreset: false, includeInstruct: false }, settings.noReasoning ? NO_REASONING_PAYLOAD : {});
+        // 연결이 중단 신호를 무시해도 빠져나올 수 있게, 요청과 별도로 시간 제한·중단을 함께 기다린다.
+        const inner = new AbortController(); let timer = null, stop = null, response;
+        const gate = new Promise((_, reject) => {
+            timer = setTimeout(() => { reject(Object.assign(Error(`${Math.round(limit / 1000)}초 동안 응답이 없어 멈췄습니다.`), { timeout: true })); inner.abort(); }, limit);
+            stop = () => { reject(aborted()); inner.abort(); };
+            signal?.addEventListener('abort', stop, { once: true });
+        });
+        try {
+            response = await Promise.race([gate, service.sendRequest(settings.profileId, [{ role: 'system', content: system }, { role: 'user', content: text }], tokens,
+                { stream: false, signal: inner.signal, includePreset: false, includeInstruct: false }, settings.noReasoning ? NO_REASONING_PAYLOAD : {})]);
+        } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
         const out = cleanOutput(extractText(response), text);
         if (!out) throw Error('빈 응답을 받았습니다. 추론 모델이면 설정에서 최소 출력 토큰을 늘려 보세요.');
         return out;
@@ -560,6 +648,7 @@ export class MessageTranslator {
         map[textHash(source)] = korean;
         const keys = Object.keys(map);
         for (const k of keys.slice(0, Math.max(0, keys.length - 6))) delete map[k];
+        if (message.extra.ttk_translation_fixed) message.extra.ttk_translation_fixed = message.extra.ttk_translation_fixed.filter(h => h !== textHash(source));
         message.extra.ttk_translation = map;
         await now.saveChat?.();
         this.onStatus(`#${id} 번역 완료`);
@@ -574,7 +663,7 @@ export class MessageTranslator {
     }
     clearChat() {
         const ctx = this.ctx();
-        for (const m of ctx?.chat || []) if (m?.extra) { delete m.extra.ttk_translation; delete m.extra.ttk_input; }
+        for (const m of ctx?.chat || []) if (m?.extra) { delete m.extra.ttk_translation; delete m.extra.ttk_translation_fixed; delete m.extra.ttk_input; }
         ctx?.saveChat?.();
         this.renderAll();
         this.onStatus('이 채팅의 번역 기록을 지웠습니다.');
@@ -592,7 +681,7 @@ export class MessageTranslator {
         const chatId = ctxNow.getCurrentChatId?.();
         this.inputBusy = true; button?.classList.add('ttk-tr-spin');
         try {
-            const translated = await this.request(this.inputSystem(this.getSettings().inputLang, ctxNow.chat.length), original);
+            const translated = await this.request(this.inputSystem(this.getSettings().inputLang, ctxNow.chat.length), original, undefined, INPUT_LIMIT);
             if (area.value !== original || this.ctx()?.getCurrentChatId?.() !== chatId) return;
             area.value = translated;
             area.dispatchEvent(new Event('input', { bubbles: true }));
@@ -622,8 +711,10 @@ export class MessageTranslator {
         const button = document.getElementById('ttk_input_translate');
         button?.classList.add('ttk-tr-spin');
         this.onStatus('입력 번역 중…');
+        const controller = new AbortController(); this.inputController = controller;
+        const unwait = this.showInputWait(() => controller.abort());
         try {
-            const translated = await this.request(this.inputSystem(settings.inputLang, id), sent);
+            const translated = await this.request(this.inputSystem(settings.inputLang, id), sent, controller.signal, INPUT_LIMIT);
             if (this.ctx()?.chat?.[id] !== message || message.mes !== sent) return;
             message.mes = translated;
             message.extra = message.extra || {};
@@ -632,8 +723,22 @@ export class MessageTranslator {
             await ctx.saveChat?.();
             this.onStatus('입력 번역 완료');
         } catch (error) {
+            if (isAbort(error)) { this.onStatus('입력 번역을 멈추고 원문을 그대로 보냈습니다.'); return; }
             console.warn('[DARAK] input translation', error);
             globalThis.toastr?.warning?.(`번역하지 못해 원래 문장을 그대로 보냈습니다. ${error.message || error}`, '입력 번역 실패');
-        } finally { button?.classList.remove('ttk-tr-spin'); }
+        } finally { unwait(); if (this.inputController === controller) this.inputController = null; button?.classList.remove('ttk-tr-spin'); }
+    }
+    /** v1.22.5: 입력 번역이 길어지면 입력창 위에 [원문 그대로 보내기]를 띄운다. 돌려준 함수를 부르면 치운다. */
+    showInputWait(onSkip) {
+        let bar = null;
+        const timer = setTimeout(() => {
+            const form = document.getElementById('send_form'); if (!form) return;
+            bar = document.createElement('div'); bar.id = 'ttk_input_wait'; bar.setAttribute('role', 'status');
+            const text = document.createElement('span'); text.textContent = '입력을 번역하고 있습니다. 끝나면 응답이 시작됩니다.';
+            const skip = document.createElement('button'); skip.type = 'button'; skip.textContent = '원문 그대로 보내기';
+            skip.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); skip.disabled = true; onSkip(); });
+            bar.append(text, skip); form.prepend(bar);
+        }, INPUT_NOTICE);
+        return () => { clearTimeout(timer); bar?.remove(); };
     }
 }

@@ -195,7 +195,10 @@ export function splitMoodName(file) {
 export const defaultMood = moods => NEUTRAL_ORDER.find(k => moods.includes(k)) || moods[0] || '';
 
 export class Faces {
-    constructor({ getSettings, save } = {}) { this.getSettings = getSettings; this.save = save; this.enabled = false; this.pop = null; }
+    constructor({ getSettings, save, isHeld } = {}) {
+        this.getSettings = getSettings; this.save = save; this.isHeld = isHeld || (() => false); this.enabled = false; this.pop = null;
+        this.loose = new Set(); this.uploading = 0; // v1.22.5: 확정할 때 쓰는 곳이 없으면 지울 사진 주소
+    }
     ctx() { return window.SillyTavern?.getContext?.(); }
     S() { return this.getSettings(); }
     applySize() { const i = Math.max(0, FACE_SIZES.findIndex(x => x[0] === this.S().size)), v = (FACE_SIZES[i] || FACE_SIZES[1])[2]; const r = document.documentElement; r.style.setProperty('--ttk-face-size', v); r.dataset.ttkFaceHang = i >= 2 ? 'on' : 'off'; }
@@ -365,7 +368,7 @@ export class Faces {
         const r = await fetch('/api/files/upload', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ name, data: await toBase64(blob) }) });
         if (!r.ok) throw Error(String(r.status));
         const { path } = await r.json(); if (!path) throw Error('경로 없음');
-        return `/${String(path).replace(/^\/+/, '')}`;
+        const url = `/${String(path).replace(/^\/+/, '')}`; this.loose.add(url); return url;
     }
     addEntry(name, url, aliases = []) {
         const key = this.key(); if (!key) return false;
@@ -397,12 +400,20 @@ export class Faces {
     async removeEntry(id) {
         const key = this.key(), card = this.S().cards[key]; const e = card?.entries.find(x => x.id === id); if (!e) return;
         card.entries = card.entries.filter(x => x.id !== id); if (!card.entries.length) delete this.S().cards[key];
-        this.save(); this.refresh();
-        for (const u of [e.url, ...(e.moods || []).map(m => m.url)]) {
-            const used = Object.values(this.S().cards).some(cd => cd.entries.some(x => x.url === u || x.moods?.some(m => m.url === u)));
-            if (!used) { try { await fetch('/api/files/delete', { method: 'POST', headers: this.ctx().getRequestHeaders(), body: JSON.stringify({ path: u.replace(/^\//, '') }) }); } catch { /* best effort */ } }
-        }
+        for (const u of [e.url, ...(e.moods || []).map(m => m.url)]) this.loose.add(u);
+        this.save(); this.refresh(); await this.settle();
     }
+    /** v1.22.5: 지운 인물의 사진과 새로 올린 사진 가운데 지금 설정에서 쓰지 않는 파일만 서버에서 지운다.
+     *  설정 창이 열려 있는 동안에는 미뤄 두었다가 저장·취소가 끝난 뒤에 부른다. 취소하면 되살아난 인물의 사진은 쓰는 중이라 남고,
+     *  취소된 새 사진은 쓰는 곳이 없어 지워진다. */
+    async settle() {
+        if (this.isHeld() || this.uploading || !this.loose.size) return;
+        const used = new Set(Object.values(this.S().cards).flatMap(cd => cd.entries.flatMap(x => [x.url, ...(x.moods || []).map(m => m.url)])));
+        const drop = [...this.loose].filter(u => !used.has(u)); this.loose.clear();
+        for (const u of drop) { try { await fetch('/api/files/delete', { method: 'POST', headers: this.ctx().getRequestHeaders(), body: JSON.stringify({ path: u.replace(/^\//, '') }) }); } catch { /* best effort */ } }
+    }
+    /** 사진을 올리는 동안 창이 닫혀도 아직 목록에 넣지 않은 파일을 지우지 않게 한다. */
+    async upload(fn) { this.uploading++; try { return await fn(); } finally { this.uploading--; await this.settle(); } }
 
     // ---- move/zoom the face inside its circle (non-destructive) ----
     async openCrop(entry, done) {
@@ -455,7 +466,7 @@ export class Faces {
         const r = await fetch('/api/files/upload', { method: 'POST', headers: c.getRequestHeaders(), body: JSON.stringify({ name, data: await toBase64(blob) }) });
         if (!r.ok) throw Error(String(r.status));
         const { path } = await r.json(); if (!path) throw Error('경로 없음');
-        return `/${String(path).replace(/^\/+/, '')}`;
+        const url = `/${String(path).replace(/^\/+/, '')}`; this.loose.add(url); return url;
     }
     openZip(done) {
         document.getElementById('ttk-face-import')?.remove();
@@ -510,8 +521,8 @@ export class Faces {
                 card.entries.push({ id: uid(), name: g.name, aliases: g.aliases, url: urls.get(def), fit: crop.checked && dims ? presetFit(dims[0], dims[1]) : null, moods: moods.map(f => ({ k: f.mood, url: urls.get(f) })) });
             };
             const work = async () => { while (i < picks.length) { const g = picks[i++]; try { await one(g); ok++; } catch (e) { fail++; console.warn('[DARAK] zip import failed', g.name, e); } status.textContent = `가져오는 중… ${++n}/${picks.length}`; } };
-            await Promise.all([work(), work(), work()]);
-            this.save(); this.refresh(); status.textContent = `${ok}명을 가져왔습니다.${fail ? ` ${fail}명은 실패했습니다.` : ''}`;
+            await this.upload(async () => { await Promise.all([work(), work(), work()]); this.save(); });
+            this.refresh(); status.textContent = `${ok}명을 가져왔습니다.${fail ? ` ${fail}명은 실패했습니다.` : ''}`;
             for (const g of groups) if (have().has(norm(g.name))) { g.cb.checked = false; g.cb.disabled = true; }
             go.disabled = pickBtn.disabled = false; count(); this.onChange?.();
         });
@@ -572,8 +583,8 @@ export class Faces {
         go.addEventListener('click', async () => {
             const picks = chosen(); if (!picks.length) return; go.disabled = read.disabled = true; let ok = 0, fail = 0, n = 0, i = 0;
             const work = async () => { while (i < picks.length) { const it = picks[i++]; try { const url = await this.fetchPicture(it.url); if (this.addEntry(it.name, url, it.aliases)) ok++; } catch (e) { fail++; console.warn('[DARAK] face import failed', it.url, e); } status.textContent = `가져오는 중… ${++n}/${picks.length}`; } };
-            await Promise.all([work(), work(), work(), work()]);
-            this.save(); this.refresh(); status.textContent = `${ok}명을 가져왔습니다.${fail ? ` ${fail}명은 실패했습니다(사이트가 사진 가져오기를 막았을 수 있습니다).` : ''}`;
+            await this.upload(async () => { await Promise.all([work(), work(), work(), work()]); this.save(); });
+            this.refresh(); status.textContent = `${ok}명을 가져왔습니다.${fail ? ` ${fail}명은 실패했습니다(사이트가 사진 가져오기를 막았을 수 있습니다).` : ''}`;
             for (const it of items) if (it.cb) { it.cb.checked = false; if (have().has(norm(it.name))) it.cb.disabled = true; }
             go.disabled = read.disabled = false; refreshCount(); this.onChange?.();
         });
@@ -616,8 +627,8 @@ export class Faces {
         const where = el('p', 'ttk-note ttk-face-where'), list = el('div', 'ttk-face-list'), actions = el('div', 'ttk-actions');
         root.append(where, list, actions);
         const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
-        file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; if (!fs.length) return; await this.addFiles(fs); render(); });
-        const run = async fn => { try { await fn(); } catch (e) { window.toastr?.error?.(e?.message || String(e)); } render(); };
+        file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; if (!fs.length) return; await this.upload(() => this.addFiles(fs)); render(); });
+        const run = async fn => { try { await this.upload(fn); } catch (e) { window.toastr?.error?.(e?.message || String(e)); } render(); };
         actions.append(btn('사진 올리기 (파일 이름이 인물 이름)', () => { if (!self.key()) return window.toastr?.warning?.('봇을 먼저 골라 주세요.'); file.click(); }), file,
             btn('주소로 추가', () => run(async () => {
                 if (!self.key()) throw Error('봇을 먼저 골라 주세요.');
@@ -646,7 +657,7 @@ export class Faces {
             const al = el('input'); al.type = 'text'; al.value = (e.aliases || []).join(', '); al.placeholder = '다른 이름 (쉼표로 구분)'; al.setAttribute('aria-label', '다른 이름');
             const apply = () => { e.name = name.value.trim().slice(0, 20) || e.name; e.aliases = al.value.split(/[,，、]/).map(s => s.trim().slice(0, 20)).filter(Boolean).slice(0, 6); self.save(); self.refresh(); };
             name.addEventListener('change', apply); al.addEventListener('change', apply);
-            const del = btn('', async () => { if (!(await confirmAsk(`“${e.name}” 인물을 목록에서 지웁니다.`))) return; await self.removeEntry(e.id); render(); }, 'ttk-button-danger ttk-ib'); del.setAttribute('aria-label', `${e.name} 삭제`); del.append(ic('trash'));
+            const del = btn('', async () => { if (!(await confirmAsk(`“${e.name}” 인물을 지웁니다.\n「저장 후 닫기」를 누르면 서버에 올린 사진도 함께 지워지고, 「취소」를 누르면 그대로 남습니다.`, { ok: '지우기', danger: true }))) return; await self.removeEntry(e.id); render(); }, 'ttk-button-danger ttk-ib'); del.setAttribute('aria-label', `${e.name} 삭제`); del.append(ic('trash'));
             const fields = el('div', 'ttk-face-fields'); fields.append(name, al); const crop = btn('', () => self.openCrop(e, render), 'ttk-ib'); crop.setAttribute('aria-label', `${e.name} 위치 조정`); crop.append(ic('crop')); r.append(fields, crop, del); return r;
         }
         function render() {

@@ -1,4 +1,4 @@
-import { translationGlossary, INPUT_STYLE } from './translation-voice.js';
+import { translationGlossary, translationScope, INPUT_STYLE } from './translation-voice.js';
 import { buildVoicePanel } from './translation-voice-panel.js';
 import {PromptNameTranslator,normalizePromptTranslation} from './prompt-localization.js';
 import {normalizeLocalization,startReasoningLocalization,stopReasoningLocalization} from './localization.js';
@@ -15,9 +15,13 @@ import {ThemeImages,normalizeThemeImages} from './theme-images.js';
 import {Gallery,normalizeGallery} from './gallery.js';
 import {Weather,normalizeWeather} from './weather.js';
 import {fxDiagRow} from './fx-diag.js';
-import {confirmAsk,inputAsk,ask} from './dialogs.js';
+import {confirmAsk,inputAsk,ask,pickAsk} from './dialogs.js';
 import {SettingsWindow} from './settings-window.js';
 import {CssDrawer,normalizeCssDrawer} from './css-drawer.js';
+import {botKey,botLabel,normalizeBotThemes,lookOf,withLook,withBaseLook} from './bot-theme.js';
+import {renameBot,renamePersona,renameChat,renameInMessages} from './renames.js';
+import {buildBackupBox} from './backup.js';
+import {Pages} from './pages.js';
 import {Snippets,normalizeSnippets} from './snippets.js';
 import {Names,normalizeNames} from './names.js';
 import {syncMessageFooters} from './message-footer.js';
@@ -46,32 +50,58 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.22.4';
+const VERSION = '1.24.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
-const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false};
-let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
+const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false,pages:false};
+let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,pages,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
 // v0.23: 확장 목록 제목의 작은 다락창(지붕 + 십자 창) 아이콘.
 const ATTIC_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3.5 21 11"/><path d="M5.5 9v11.5h13V9"/><rect x="9" y="10.5" width="6" height="6" rx=".6"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
 const btn=(label,action,cls='')=>{const n=el('button',`ttk-button ${cls}`,label);n.type='button';n.addEventListener('click',action);return n;};
-function merge(raw){const userFonts=normalizeUserFonts(raw?.userFonts);setUserFonts(userFonts);const modules={...DEFAULT_MODULES,...(raw?.modules||{})};const old=raw?.design||{};const migrated=old.theme==='midnight'?'nocturne':old.theme==='sage'?'studio':old.theme;return {modules,userFonts,design:normalizeDesign({...old,theme:migrated}),localization:normalizeLocalization(raw?.localization),promptTranslation:normalizePromptTranslation(raw?.promptTranslation),uiTranslation:normalizeUiTranslation(raw?.uiTranslation),translation:normalizeTranslation(raw?.translation),glossary:normalizeGlossary(raw?.glossary),glossaryPresets:normalizeGlossaryPresets(raw?.glossaryPresets),ghostwrite:normalizeGhostwrite(raw?.ghostwrite),qr:normalizeQrVault(raw?.qr),optimization:normalizeOptimization(raw?.optimization),avatars:normalizeAvatars(raw?.avatars),faces:normalizeFaces(raw?.faces),themeImages:normalizeThemeImages(raw?.themeImages),gallery:normalizeGallery(raw?.gallery),weather:normalizeWeather(raw?.weather),msgButtons:normalizeMsgButtons(raw?.msgButtons),composerButtons:normalizeComposerButtons(raw?.composerButtons),cssDrawer:normalizeCssDrawer(raw?.cssDrawer),names:normalizeNames(raw?.names),snippets:normalizeSnippets(raw?.snippets)};}
+function merge(raw){const userFonts=normalizeUserFonts(raw?.userFonts);setUserFonts(userFonts);const modules={...DEFAULT_MODULES,...(raw?.modules||{})};const old=raw?.design||{};const migrated=old.theme==='midnight'?'nocturne':old.theme==='sage'?'studio':old.theme;return {modules,userFonts,design:normalizeDesign({...old,theme:migrated}),localization:normalizeLocalization(raw?.localization),promptTranslation:normalizePromptTranslation(raw?.promptTranslation),uiTranslation:normalizeUiTranslation(raw?.uiTranslation),translation:normalizeTranslation(raw?.translation),glossary:normalizeGlossary(raw?.glossary),glossaryPresets:normalizeGlossaryPresets(raw?.glossaryPresets),ghostwrite:normalizeGhostwrite(raw?.ghostwrite),qr:normalizeQrVault(raw?.qr),optimization:normalizeOptimization(raw?.optimization),avatars:normalizeAvatars(raw?.avatars),faces:normalizeFaces(raw?.faces),themeImages:normalizeThemeImages(raw?.themeImages),gallery:normalizeGallery(raw?.gallery),weather:normalizeWeather(raw?.weather),msgButtons:normalizeMsgButtons(raw?.msgButtons),composerButtons:normalizeComposerButtons(raw?.composerButtons),cssDrawer:normalizeCssDrawer(raw?.cssDrawer),names:normalizeNames(raw?.names),snippets:normalizeSnippets(raw?.snippets),botThemes:normalizeBotThemes(raw?.botThemes)};}
 // One module failing must never stop the others: every module start/stop/apply runs inside guard().
 const failed=new Map();
 function guard(name,fn,cleanup){try{return fn();}catch(e){console.error(`[DARAK] ${name} 오류`,e);try{cleanup?.();}catch{}if(!failed.has(name)){failed.set(name,String(e?.message||e).slice(0,160));globalThis.toastr?.error?.(`${name}에서 오류가 나 이 모듈만 멈췄습니다. 다른 모듈은 계속 동작합니다. 자세한 내용은 다락방 설정 맨 위에 있습니다.`,'다락방',{timeOut:9000});}showFailures();}}
 function showFailures(){const lf=document.getElementById('ttk-launcher-fail');if(lf){lf.hidden=!failed.size;lf.textContent=failed.size?`멈춘 모듈 ${failed.size}개. 설정 창을 열면 맨 위에 자세한 내용이 있습니다.`:'';}const box=document.getElementById('ttk-failures');if(!box)return;box.hidden=!failed.size;if(!failed.size)return;box.replaceChildren(el('strong','','멈춘 모듈이 있습니다'),...[...failed].map(([n,m])=>el('p','',`${n}: ${m}`)),el('p','','나머지 모듈은 그대로 동작합니다. 브라우저 콘솔(F12)의 [DARAK] 줄에 자세한 오류가 있습니다. 페이지를 새로고침하면 다시 시도합니다.'));}
+// v1.23.0: 봇에 저장한 테마가 있으면 공통 디자인 위에 겹쳐 보여 준다. 설정 창이 열려 있을 때는 편집 중인 디자인을 그대로 보여 준다.
+let shownEntry=null;
+const nowCtx=()=>window.SillyTavern?.getContext?.();
+function shownDesign(){if(hold)return settings.design;shownEntry=settings.botThemes.cards[botKey(nowCtx())]||null;return withLook(settings.design,shownEntry);}
+function followBot(){if(hold||!settings.modules.design)return;if((settings.botThemes.cards[botKey(nowCtx())]||null)===shownEntry)return;guard('디자인',()=>applyDesign(true,shownDesign()));if(settings.modules.cssDrawer)guard('CSS 서랍',syncCssDrawer);}
 const pairEnabled=()=>settings.modules.design&&settings.design.replyPair&&settings.design.photoSize!=='off';
 const footerHooks={
  duration:()=>settings.design.replyDuration,
  persona:id=>pairEnabled()&&avatars?.replyPhoto(id,settings.modules.avatars),
  shelf:id=>(settings?.modules?.avatars&&avatars)?avatars.shelfFor(id):null,btnPos:()=>settings?.msgButtons?.position==='top'?'top':'bottom'};
-function applyModules(){guard('디자인',()=>{applyDesign(settings.modules.design,settings.design);syncDialogueHighlights(settings.modules.design||!!settings.modules.faces);syncStyleMarks();syncMessageFooters(settings.modules.design,footerHooks);syncMessageButtons(settings.modules.design,settings.msgButtons);syncEditRow(settings.modules.design,settings.msgButtons);syncComposerFit(settings.modules.design,settings.composerButtons);syncTyping(settings.modules.design&&settings.design.typing!==false);syncComposerIcons(settings.modules.design);},()=>{teardownDesign();syncMessageFooters(false);syncMessageButtons(false);syncEditRow(false);syncComposerFit(false);syncTyping(false);syncComposerIcons(false);});guard('한글화',syncLocalization);guard('화면 전체 한국어',syncUiTranslation);guard('번역',syncTranslation);guard('대필',syncGhostwrite);guard('QR 보관함',syncQr);guard('통합 조회',syncInventory);guard('모바일 최적화',syncOptimization);guard('프로필 사진',syncAvatars);guard('인물 프로필',syncFaces);guard('테마 이미지 교체',syncThemeImages);guard('이미지 모아보기',syncGallery);guard('날씨·분위기',syncWeather);guard('CSS 서랍',syncCssDrawer);guard('이름 치환',syncNames);guard('조각 프롬프트',syncSnippets);}
+function applyModules(){guard('디자인',()=>{applyDesign(settings.modules.design,shownDesign());syncDialogueHighlights(settings.modules.design||!!settings.modules.faces);syncStyleMarks();syncMessageFooters(settings.modules.design,footerHooks);syncMessageButtons(settings.modules.design,settings.msgButtons);syncEditRow(settings.modules.design,settings.msgButtons);syncComposerFit(settings.modules.design,settings.composerButtons);syncTyping(settings.modules.design&&settings.design.typing!==false);syncComposerIcons(settings.modules.design);},()=>{teardownDesign();syncMessageFooters(false);syncMessageButtons(false);syncEditRow(false);syncComposerFit(false);syncTyping(false);syncComposerIcons(false);});guard('한글화',syncLocalization);guard('화면 전체 한국어',syncUiTranslation);guard('번역',syncTranslation);guard('대필',syncGhostwrite);guard('QR 보관함',syncQr);guard('통합 조회',syncInventory);guard('모바일 최적화',syncOptimization);guard('프로필 사진',syncAvatars);guard('인물 프로필',syncFaces);guard('테마 이미지 교체',syncThemeImages);guard('이미지 모아보기',syncGallery);guard('날씨·분위기',syncWeather);guard('CSS 서랍',syncCssDrawer);guard('이름 치환',syncNames);guard('조각 프롬프트',syncSnippets);guard('찾기 · 발췌',syncPages);}
 function changed(){applyModules();save();}
+// v1.22.5: 디자인 파일 가져오기. 파일에 든 항목을 보여 주고 고른 것만 넣는다. 인물 목록은 남의 파일일 수 있어 처음에는 꺼 둔다.
+const IMPORT_MAX=10*1024*1024;
+const faceCount=f=>Object.values(f.cards).reduce((n,c)=>n+c.entries.length,0);
+function designFileParts(value){
+ const parts=[{id:'design',label:'디자인',note:'테마 · 색 · 글꼴 선택 · 본문 서식 · 화면 효과'}];
+ const fonts=normalizeUserFonts(value.userFonts);if(fonts.length)parts.push({id:'fonts',label:`내 글꼴 ${fonts.length}개`,note:'지금 목록에 더합니다.'});
+ if(value.msgButtons||value.composerButtons)parts.push({id:'buttons',label:'메시지 버튼 · 입력창 버튼'});
+ const f=normalizeFaces(value.faces),n=faceCount(f);if(n)parts.push({id:'faces',label:`인물 목록 · 봇 ${Object.keys(f.cards).length}개, 인물 ${n}명`,note:'지금 목록에 더합니다. 사진 파일은 들어 있지 않아 다른 서버에서 만든 파일이면 사진이 보이지 않습니다.',checked:false});
+ return parts;}
+/** @returns {string} 한도를 넘어 넣지 못한 것(없으면 빈 문자열) */
+function applyDesignFile(value,parts){
+ const lost=[],alias=new Map(); // alias: 이미 있는 글꼴이면 파일의 글꼴 번호를 내 번호로 바꿔 읽는다
+ if(parts.has('fonts')){const mine=settings.userFonts,body=u=>JSON.stringify([u.kind,u.family,u.url,u.code]),add=[];for(const u of normalizeUserFonts(value.userFonts)){const same=mine.find(m=>m.id===u.id||body(m)===body(u));if(same)alias.set(userFontId(u),userFontId(same));else add.push(u);}settings.userFonts=normalizeUserFonts([...mine,...add]);const miss=mine.length+add.length-settings.userFonts.length;if(miss>0)lost.push(`글꼴 ${miss}개`);setUserFonts(settings.userFonts);}
+ if(parts.has('buttons')){if(value.msgButtons&&typeof value.msgButtons==='object')settings.msgButtons=normalizeMsgButtons(value.msgButtons);if(value.composerButtons&&typeof value.composerButtons==='object')settings.composerButtons=normalizeComposerButtons(value.composerButtons);}
+ if(parts.has('faces')){const theirs=normalizeFaces(value.faces),cards={...settings.faces.cards};let want=0;
+  for(const [key,card] of Object.entries(theirs.cards)){const mine=cards[key]?.entries||[],fresh=card.entries.filter(e=>!mine.some(m=>m.id===e.id));cards[key]={entries:[...mine,...fresh]};}
+  want=faceCount({cards});settings.faces=normalizeFaces({...settings.faces,cards});const miss=want-faceCount(settings.faces);if(miss>0)lost.push(`인물 ${miss}명`);}
+ if(parts.has('design')){const keep=settings.design.savedPalettes||[],next=normalizeDesign({...value.design,font:alias.get(value.design.font)||value.design.font,dialogueFont:alias.get(value.design.dialogueFont)||value.design.dialogueFont});next.savedPalettes=normalizeSavedPalettes([...next.savedPalettes,...keep.filter(p=>!next.savedPalettes.some(q=>samePreset(q,p)))]);
+  if(botEdit){const look=lookOf(settings.design);settings.design=withLook(next,look);globalThis.toastr?.info?.('이 봇에는 따로 저장한 테마가 있어 화면의 테마는 그대로입니다. 가져온 테마는 다른 채팅에 쓰입니다.','다락방',{timeOut:7000});}else settings.design=next;
+  editBase=JSON.parse(JSON.stringify(next));}
+ return lost.join(', ');}
 // v1.22.3: 새 테마 파일이 준비되면 최신 설정으로 다시 적용하고, 못 받으면 지금 테마를 그대로 둔다.
 let themeRetries=0;
 setThemeHooks({
  ready:()=>{themeRetries=0;if(settings)applyModules();prefetchSoon();},
  failed:(id,shown)=>{
-  if(!settings?.modules.design||settings.design.theme!==id)return;
+  if(!settings?.modules.design||shownDesign().theme!==id)return;
   if(shown===id){if(themeRetries++<3)setTimeout(()=>applyModules(),6000);return;} // 접속 직후라 돌아갈 테마가 없으면 조금 뒤 다시 받는다.
   globalThis.toastr?.warning?.(`「${THEMES[id].name.split(' · ')[0]}」 테마를 받지 못해 지금 테마를 그대로 둡니다. 연결을 확인하고 잠시 뒤 다시 골라 주세요.`,'다락방',{timeOut:7000});
  }});
@@ -85,6 +115,13 @@ function prefetchSoon(){
 }
 function syncCssDrawer(){if(!cssDrawer)return;if(settings.modules.cssDrawer)cssDrawer.start();else cssDrawer.stop();}
 function syncSnippets(){if(!snippets)return;if(settings.modules.snippets)snippets.start();else snippets.stop();}
+function syncPages(){if(!pages)return;if(settings.modules.pages)pages.start();else pages.stop();}
+// v1.24.0: 번역문을 고치며 찾은 표기를 지금 봇에 적용되는 용어집에 한 줄 더한다.
+function addGlossaryLine(line){
+ const preset=settings.glossaryPresets.find(p=>p.id===settings.translation.voices.links[translationScope(nowCtx()).bot]),cur=preset?preset.text:settings.glossary,where=preset?`용어집 「${preset.name}」`:'공용 용어집';
+ if(cur.split('\n').some(l=>l.trim()===line))throw Error(`이미 ${where}에 있습니다.`);
+ const next=(cur.trim()?cur.trimEnd()+'\n':'')+line;if(next.length>GLOSSARY_MAX)throw Error(`${where}이 가득 찼습니다(최대 ${GLOSSARY_MAX}자).`);
+ if(preset)preset.text=next;else settings.glossary=next;save();return where;}
 function syncNames(){if(!names)return;if(settings.modules.names)names.start();else names.stop();}
 function syncWeather(){if(!weather)return;if(settings.modules.weather)weather.start();else weather.stop();}
 function syncFaces(){if(!faces)return;if(settings.modules.faces)faces.start();else faces.stop();}
@@ -200,14 +237,14 @@ function info(label,detail){const n=el('span','ttk-option-label');n.append(el('s
 function checkRow(label,desc,cls=''){const row=el('label',`ttk-field ttk-check-row${cls?' '+cls:''}`);const box=el('input');box.type='checkbox';const text=info(label,desc);row.append(box,text);return {row,box,text};}
 function openDrawer(r){r.classList.add('open');const c=r.querySelector(':scope > .inline-drawer-content');if(c)c.style.display='block';const i=r.querySelector('.inline-drawer-icon');if(i){i.classList.remove('down','fa-circle-chevron-down');i.classList.add('up','fa-circle-chevron-up');}}
 function syncGlossaryVisibility(){const g=document.getElementById('ttk-glossary-section');if(g)g.hidden=!(settings.modules.translation||settings.modules.ghostwrite);}
-function switchRow(parent,label,desc,key,disabled=false){const row=el('label','ttk-module-row');row.dataset.module=key;row.append(info(label,desc));const check=el('input');check.type='checkbox';check.checked=!!settings.modules[key];check.disabled=disabled;check.addEventListener('change',()=>{settings.modules[key]=check.checked;changed();if(key==='design')document.getElementById('ttk-theme-section').hidden=!check.checked;if(key==='localization')document.getElementById('ttk-localization-section').hidden=!check.checked;if(key==='translation')document.getElementById('ttk-translation-section').hidden=!check.checked;if(key==='ghostwrite')document.getElementById('ttk-ghostwrite-section').hidden=!check.checked;if(key==='qr')document.getElementById('ttk-qr-section').hidden=!check.checked;if(key==='faces')document.getElementById('ttk-faces-section').hidden=!check.checked;if(key==='inventory')document.getElementById('ttk-inventory-section').hidden=!check.checked;if(key==='optimization')document.getElementById('ttk-optimization-section').hidden=!check.checked;if(key==='avatars')document.getElementById('ttk-avatars-section').hidden=!check.checked;if(key==='themeImages')document.getElementById('ttk-themeimg-section').hidden=!check.checked;if(key==='gallery')document.getElementById('ttk-gallery-section').hidden=!check.checked;if(key==='weather')document.getElementById('ttk-weather-section').hidden=!check.checked;if(key==='cssDrawer')document.getElementById('ttk-cssdrawer-section').hidden=!check.checked;if(key==='names')document.getElementById('ttk-names-section').hidden=!check.checked;if(key==='snippets')document.getElementById('ttk-snippets-section').hidden=!check.checked;if(key==='translation'||key==='ghostwrite')syncGlossaryVisibility();});row.append(check);parent.append(row);return row;}
+function switchRow(parent,label,desc,key,disabled=false){const row=el('label','ttk-module-row');row.dataset.module=key;row.append(info(label,desc));const check=el('input');check.type='checkbox';check.checked=!!settings.modules[key];check.disabled=disabled;check.addEventListener('change',()=>{settings.modules[key]=check.checked;changed();if(key==='design')document.getElementById('ttk-theme-section').hidden=!check.checked;if(key==='pages')document.getElementById('ttk-pages-section').hidden=!check.checked;if(key==='localization')document.getElementById('ttk-localization-section').hidden=!check.checked;if(key==='translation')document.getElementById('ttk-translation-section').hidden=!check.checked;if(key==='ghostwrite')document.getElementById('ttk-ghostwrite-section').hidden=!check.checked;if(key==='qr')document.getElementById('ttk-qr-section').hidden=!check.checked;if(key==='faces')document.getElementById('ttk-faces-section').hidden=!check.checked;if(key==='inventory')document.getElementById('ttk-inventory-section').hidden=!check.checked;if(key==='optimization')document.getElementById('ttk-optimization-section').hidden=!check.checked;if(key==='avatars')document.getElementById('ttk-avatars-section').hidden=!check.checked;if(key==='themeImages')document.getElementById('ttk-themeimg-section').hidden=!check.checked;if(key==='gallery')document.getElementById('ttk-gallery-section').hidden=!check.checked;if(key==='weather')document.getElementById('ttk-weather-section').hidden=!check.checked;if(key==='cssDrawer')document.getElementById('ttk-cssdrawer-section').hidden=!check.checked;if(key==='names')document.getElementById('ttk-names-section').hidden=!check.checked;if(key==='snippets')document.getElementById('ttk-snippets-section').hidden=!check.checked;if(key==='translation'||key==='ghostwrite')syncGlossaryVisibility();});row.append(check);parent.append(row);return row;}
 function slider(parent,label,key,min,max,step,fmt,onUpdate){const row=el('label','ttk-slider');const line=el('span','ttk-slider-label');const out=el('output','',fmt(settings.design[key]));line.append(el('strong','',label),out);const input=el('input');input.type='range';Object.assign(input,{min,max,step,value:settings.design[key]});input.addEventListener('input',()=>{settings.design[key]=Number(input.value);out.textContent=fmt(settings.design[key]);onUpdate?.();changed();});row.append(line,input);parent.append(row);}
 function build(){
  const root=el('div','inline-drawer ttk-settings');root.id='ttk-panel';if(inWindow)root.classList.add('ttk-in-window');const sum=el('div','inline-drawer-toggle inline-drawer-header');const title=el('b','ttk-panel-title');const mark=el('span','ttk-panel-mark');mark.setAttribute('aria-hidden','true');mark.innerHTML=ATTIC_SVG;title.append(mark,el('span','ttk-panel-name','다락방'),el('small','ttk-panel-version',`v${VERSION}`));sum.append(title,el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));root.append(sum);
  const drawer=el('div','inline-drawer-content');root.append(drawer);const body=el('div','ttk-settings-body');drawer.append(body);
  const failBox=el('div','ttk-failures');failBox.id='ttk-failures';failBox.hidden=true;failBox.setAttribute('role','alert');body.append(failBox);
  body.append(el('p','ttk-note','모듈별 ON/OFF를 지원합니다. 디자인을 끄면 확장 스타일이 제거되고 원래 SillyTavern 테마가 표시됩니다.'));
- const modules=el('section','ttk-module-list');const rowOf={};const addModule=(...a)=>{rowOf[a[a.length-1]]=switchRow(modules,...a);};addModule('디자인','테마 26종 · 글꼴 · 색 · 화면 효과','design');addModule('한글화','추론 제목 · 프롬프트 토글 표시명 · 화면 전체 한국어','localization');addModule('번역','AI 응답 한국어 번역 · 입력 번역 · 다른 번역 확장과는 하나만 켜기','translation');addModule('QR 보관함','버튼 하나로 여는 서랍에서 QR 실행 · 세트 켜기/가져오기/내보내기/백업','qr');addModule('통합 조회','테마·프롬프트·확장을 한 창에서 확인하고 오류·충돌을 점검합니다','inventory');addModule('유저 인풋 대필','현재 RP 연결로 내 다음 메시지를 입력창에 써 줍니다','ghostwrite');addModule('프로필 사진','봇·내 페르소나에 사진을 여러 장 등록하고 메시지마다 고릅니다','avatars');addModule('인물 프로필','여러 인물이 나오는 봇에서 대사 옆에 말한 인물의 사진을 보여 줍니다','faces');addModule('테마 이미지 교체','테마 CSS 속 이미지와 다락방 아이콘을 내 파일로 바꾸고 프리셋으로 저장합니다','themeImages');addModule('이미지 모아보기','이 채팅과 서버 폴더의 생성 이미지를 한 창에서 봅니다','gallery');addModule('날씨·분위기','비·눈·안개와 꽃잎·반딧불 같은 효과를 채팅 내용에 맞춰 띄웁니다','weather');addModule('CSS 서랍','내 CSS를 여러 개 넣어 두고 전체 · SillyTavern 테마 · 다락방 테마 · 봇별로 켜고 끕니다','cssDrawer');addModule('이름 치환','채팅 화면에 보이는 이름만 바꿉니다 · 원문과 AI에 보내는 내용은 그대로','names');addModule('조각 프롬프트','짧은 지시문을 여러 개 넣어 두고 켜고 끕니다 · RP 응답과 대필에 함께 보냅니다','snippets');addModule('모바일 최적화','독립 성능 모듈 · 긴 채팅과 무거운 효과의 부담을 줄입니다','optimization');
+ const modules=el('section','ttk-module-list');const rowOf={};const addModule=(...a)=>{rowOf[a[a.length-1]]=switchRow(modules,...a);};addModule('디자인','테마 26종 · 글꼴 · 색 · 화면 효과','design');addModule('한글화','추론 제목 · 프롬프트 토글 표시명 · 화면 전체 한국어','localization');addModule('번역','AI 응답 한국어 번역 · 입력 번역 · 다른 번역 확장과는 하나만 켜기','translation');addModule('QR 보관함','버튼 하나로 여는 서랍에서 QR 실행 · 세트 켜기/가져오기/내보내기/백업','qr');addModule('통합 조회','테마·프롬프트·확장을 한 창에서 확인하고 오류·충돌을 점검합니다','inventory');addModule('유저 인풋 대필','현재 RP 연결로 내 다음 메시지를 입력창에 써 줍니다','ghostwrite');addModule('프로필 사진','봇·내 페르소나에 사진을 여러 장 등록하고 메시지마다 고릅니다','avatars');addModule('인물 프로필','여러 인물이 나오는 봇에서 대사 옆에 말한 인물의 사진을 보여 줍니다','faces');addModule('테마 이미지 교체','테마 CSS 속 이미지와 다락방 아이콘을 내 파일로 바꾸고 프리셋으로 저장합니다','themeImages');addModule('이미지 모아보기','이 채팅과 서버 폴더의 생성 이미지를 한 창에서 봅니다','gallery');addModule('날씨·분위기','비·눈·안개와 꽃잎·반딧불 같은 효과를 채팅 내용에 맞춰 띄웁니다','weather');addModule('CSS 서랍','내 CSS를 여러 개 넣어 두고 전체 · SillyTavern 테마 · 다락방 테마 · 봇별로 켜고 끕니다','cssDrawer');addModule('이름 치환','채팅 화면에 보이는 이름만 바꿉니다 · 원문과 AI에 보내는 내용은 그대로','names');addModule('조각 프롬프트','짧은 지시문을 여러 개 넣어 두고 켜고 끕니다 · RP 응답과 대필에 함께 보냅니다','snippets');addModule('찾기 · 발췌','채팅에서 원문과 번역문을 함께 찾고, 고른 메시지를 테마 그대로 이미지나 코드로 만듭니다','pages');addModule('모바일 최적화','독립 성능 모듈 · 긴 채팅과 무거운 효과의 부담을 줄입니다','optimization');
  const locPanel=el('details','ttk-section');locPanel.id='ttk-localization-section';locPanel.append(el('summary','ttk-section-summary','한글화 · 추론 제목 / 토글 이름 / 화면 전체'));
  const locBody=el('div','ttk-controls');locPanel.append(locBody);
  locBody.append(el('p','ttk-note','추론(Thought) 제목만 화면에서 변경합니다. 접기·펼치기 상태, 추론 원문, 채팅 저장 데이터는 변경하지 않습니다.'));
@@ -432,6 +469,14 @@ function build(){
  const tiActions=el('div','ttk-actions');tiActions.append(btn('테마 이미지 교체 열기',()=>themeImages.open()));tiBody.append(tiActions);
  body.append(tiPanel);
 
+ // ---- v1.24.0: 찾기 · 발췌 ----
+ const pgPanel=el('details','ttk-section');pgPanel.id='ttk-pages-section';pgPanel.hidden=!settings.modules.pages;pgPanel.append(el('summary','ttk-section-summary','찾기 · 발췌'));
+ {const pgBody=el('div','ttk-controls');pgPanel.append(pgBody);
+  pgBody.append(el('p','ttk-note','요술봉 메뉴에 「채팅에서 찾기」와 「지면 발췌」가 생깁니다. 설정 창을 닫은 뒤 채팅을 열고 쓰세요. 자주 쓰면 디자인의 「입력창 버튼」에서 입력창 옆으로 꺼낼 수 있습니다.'),
+   el('p','ttk-note','채팅에서 찾기: 이 채팅 전체의 원문과 저장된 번역문을 함께 찾고, 누르면 그 메시지로 갑니다. 모델을 부르지 않습니다.'),
+   el('p','ttk-note','지면 발췌: 고른 메시지를 지금 테마 그대로 이미지나 HTML 코드로 만듭니다. 이름을 바꿔 넣을 수 있고, 채팅 파일은 바뀌지 않습니다. 코드에는 사진과 장식 그림이 들어가 크기가 커질 수 있습니다.'));}
+ body.append(pgPanel);
+
  // ---- 이미지 모아보기 ----
  const galPanel=el('details','ttk-section');galPanel.id='ttk-gallery-section';galPanel.hidden=!settings.modules.gallery;galPanel.append(el('summary','ttk-section-summary','이미지 모아보기'));
  const galBody=el('div','ttk-controls');galPanel.append(galBody);
@@ -499,7 +544,20 @@ function build(){
    b.append(sw,el('strong','',t.name.split(' · ')[0]));themes.append(b);themeButtons.push([id,b]);
  }
  const themeDesc=el('p','ttk-theme-desc');
- controls.append(themes,themeDesc);
+ // v1.23.0: 테마 지정. 「이 봇만」으로 저장한 봇만 따로 보이고 나머지는 공통 테마를 쓴다.
+ const scopeBox=el('div','ttk-field ttk-theme-scope');
+ {const ctx=nowCtx(),key=botKey(ctx),name=botLabel(ctx);
+  const seg=el('div','ttk-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','테마 지정');
+  const note=el('p','ttk-note ttk-scope-note');const saved=el('details','ttk-subsection');const savedSum=el('summary'),savedBody=el('div','ttk-controls ttk-scope-list');saved.append(savedSum,savedBody);
+  const pick=on=>{setBotOnly(on);syncControls();changed();paint();};
+  const bAll=el('button','ttk-seg-btn','모든 채팅'),bBot=el('button','ttk-seg-btn',key?`이 봇만 · ${name}`:'이 봇만');for(const b of [bAll,bBot])b.type='button';
+  bAll.addEventListener('click',()=>pick(false));bBot.addEventListener('click',()=>pick(true));bBot.disabled=!key;seg.append(bAll,bBot);
+  const paint=()=>{const on=!!botEdit;bAll.setAttribute('aria-pressed',String(!on));bBot.setAttribute('aria-pressed',String(on));
+   note.textContent=!key?'봇의 채팅을 연 뒤 설정 창을 열면 그 봇에만 쓸 테마를 저장할 수 있습니다.':on?`아래에서 고르는 테마와 색은 「저장 후 닫기」를 누르면 ${name}에만 저장됩니다. 다른 채팅의 테마는 바뀌지 않습니다. 글꼴 · 글자 크기 · 사진 크기는 모든 채팅에 함께 적용됩니다.`:'고르는 테마를 모든 채팅에 씁니다. 따로 저장한 봇은 그 봇의 테마로 보입니다.';
+   const cards=Object.entries(settings.botThemes.cards).filter(([k])=>k!==key);saved.hidden=!cards.length;savedSum.textContent=`따로 저장한 다른 봇 ${cards.length}개`;
+   savedBody.replaceChildren(...cards.map(([k,v])=>{const row=el('div','ttk-scope-item');const t=v.look.theme==='nightcap'?{club:'칵테일 바',pub:'아메리칸 펍',late:'심야 주점'}[v.nightcap]:THEMES[v.look.theme].name.split(' · ')[0];row.append(el('span','',`${v.label||k.replace(/^\w+:/,'')} · ${t}`),btn('공통 테마로',()=>{delete settings.botThemes.cards[k];changed();paint();}));return row;}));};
+  paint();scopeBox.append(el('strong','','테마 지정'),seg,note,saved);}
+ controls.append(scopeBox,themes,themeDesc);
  // v1.21.0 나이트캡: 바 스타일 세 가지를 테마 칩 줄에 각각 칩으로 둔다(테마는 나이트캡 하나, 스타일만 다름).
  // 팔레트가 나이트캡 기본 컬러칩 그대로면 스타일에 맞는 칩으로 같이 바꾸고, 직접 고친 색은 그대로 둔다.
  const NC_STYLES=[['club','칵테일 바','로제'],['pub','아메리칸 펍','버번'],['late','심야 주점','블루문']];const ncBtns={};
@@ -868,11 +926,15 @@ function build(){
   narrStyle?.paint();dlgStyle?.paint();emphPaint?.();}
  
  const actions=el('div','ttk-actions');actions.append(btn('현재 테마 초기화',()=>{settings.design=resetPalette(settings.design,settings.design.theme);syncControls();changed();}));
- actions.append(btn('설정 내보내기',()=>{const payload={format:'darak-design',version:7,design:settings.design,userFonts:settings.userFonts,msgButtons:settings.msgButtons,composerButtons:settings.composerButtons,faces:settings.faces};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='darak-design-v7.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}));
- const upload=el('input');upload.type='file';upload.accept='.json,application/json';upload.hidden=true;actions.append(btn('설정 가져오기',()=>upload.click()),upload);upload.addEventListener('change',async()=>{const file=upload.files?.[0];if(!file)return;try{if(file.size>300000)throw Error('300KB 이하 JSON만 지원합니다.');const value=JSON.parse(await file.text());if(!['darak-design','tavern-toolkit-design'].includes(value.format)||![1,2,3,4,5,6,7].includes(value.version)||typeof value.design!=='object')throw Error('호환되지 않는 형식입니다.');if(Array.isArray(value.userFonts)){settings.userFonts=normalizeUserFonts(value.userFonts);setUserFonts(settings.userFonts);}if(value.msgButtons&&typeof value.msgButtons==='object')settings.msgButtons=normalizeMsgButtons(value.msgButtons);if(value.composerButtons&&typeof value.composerButtons==='object')settings.composerButtons=normalizeComposerButtons(value.composerButtons);if(value.faces&&typeof value.faces==='object')settings.faces=normalizeFaces(value.faces);{const keep=settings.design.savedPalettes||[];const next=normalizeDesign(value.design);next.savedPalettes=normalizeSavedPalettes([...next.savedPalettes,...keep.filter(p=>!next.savedPalettes.some(q=>samePreset(q,p)))]);settings.design=next;}changed();const replacement=build();openDrawer(replacement);replacement.querySelector('#ttk-theme-section').open=true;root.replaceWith(replacement);}catch(error){globalThis.toastr?.error?.(`설정 가져오기 실패: ${error.message}`,'다락방');}finally{upload.value='';}});controls.append(actions);
+ const exportDesign=withFaces=>{const payload={format:'darak-design',version:7,design:settings.design,userFonts:settings.userFonts,msgButtons:settings.msgButtons,composerButtons:settings.composerButtons,...(withFaces?{faces:settings.faces}:{})};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download=withFaces?'darak-design-faces-v7.json':'darak-design-v7.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);};
+ actions.append(btn('디자인 내보내기 · 공유용',()=>exportDesign(false)),btn('인물 목록까지 내보내기 · 내 보관용',()=>exportDesign(true)));
+ const upload=el('input');upload.type='file';upload.accept='.json,application/json';upload.hidden=true;actions.append(btn('설정 가져오기',()=>upload.click()),upload);upload.addEventListener('change',async()=>{const file=upload.files?.[0];if(!file)return;try{if(file.size>IMPORT_MAX)throw Error('10MB 이하 JSON만 지원합니다.');const value=JSON.parse(await file.text());if(!['darak-design','tavern-toolkit-design'].includes(value.format)||![1,2,3,4,5,6,7].includes(value.version)||!value.design||typeof value.design!=='object')throw Error('호환되지 않는 형식입니다.');
+  const parts=await pickAsk('가져올 항목을 골라 주세요.\n내 글꼴과 인물 목록은 지금 것에 더하고, 나머지는 파일의 값으로 바꿉니다. 저장하기 전까지는 「취소」로 되돌릴 수 있습니다.',designFileParts(value),{ok:'가져오기'});if(!parts)return;
+  const dropped=applyDesignFile(value,new Set(parts));if(dropped)globalThis.toastr?.warning?.(`한도를 넘어 ${dropped}은 넣지 못했습니다.`,'다락방');
+  changed();const replacement=build();openDrawer(replacement);replacement.querySelector('#ttk-theme-section').open=true;root.replaceWith(replacement);}catch(error){globalThis.toastr?.error?.(`설정 가져오기 실패: ${error.message}`,'다락방');}finally{upload.value='';}});controls.append(actions);
  function syncControls(){syncPhoto();for(const [id,b] of themeButtons)b.setAttribute('aria-pressed',String(id===settings.design.theme));themeDesc.textContent=`${THEMES[settings.design.theme].name} · ${THEMES[settings.design.theme].description}`;font.value=settings.design.font;dialogueFont.value=settings.design.dialogueFont;dialoguePaint();markerPaint();font.updateStatus();dialogueFont.updateStatus();for(const [key,input] of Object.entries(colorInputs))input.value=settings.design.custom[key];iconStyle.value=settings.design.iconStyle;iconTone.value=settings.design.iconTone;dropCap.checked=settings.design.dropCap!==false;dlgBgBox.checked=settings.design.dialogueBg!==false;pfxPaint();grainBox.checked=settings.design.grain===true;vigBox.checked=settings.design.vignette===true;enterSel.value=settings.design.entrance||'off';typeBox.checked=settings.design.typing!==false;renderPaletteChips();renderMyPalettes();gradPaint?.();sliders.replaceChildren();slider(sliders,'글자 크기','size',10,23,1,v=>`${v}px`,syncPreview);slider(sliders,'줄간격','lineHeight',1.4,2.4,.05,v=>Number(v).toFixed(2),syncPreview);slider(sliders,'자간','letterSpacing',-.6,1.8,.1,v=>`${Number(v).toFixed(1)}px`,syncPreview);slider(sliders,'문단 간격','paragraphSpacing',0,32,1,v=>`${v}px`,syncPreview);syncPreview();}
  // ---- 묶음: 채팅 보조 / 화면 / 도구 ----
- {const groups=[['채팅 보조','번역 · 대필 · 프로필 사진 · 인물 프로필 · 이름 치환 · 조각 프롬프트',[['translation','ttk-translation-section'],['ghostwrite','ttk-ghostwrite-section'],['avatars','ttk-avatars-section'],['faces','ttk-faces-section'],['names','ttk-names-section'],['snippets','ttk-snippets-section']],['ttk-glossary-section']],['화면','디자인 · 한글화 · 날씨 · 테마 이미지 · CSS 서랍 · 모바일 최적화',[['design','ttk-theme-section'],['localization','ttk-localization-section'],['weather','ttk-weather-section'],['themeImages','ttk-themeimg-section'],['cssDrawer','ttk-cssdrawer-section'],['optimization','ttk-optimization-section']],[]],['도구','QR 보관함 · 통합 조회 · 이미지 모아보기',[['qr','ttk-qr-section'],['inventory','ttk-inventory-section'],['gallery','ttk-gallery-section']],[]]];
+ {const groups=[['채팅 보조','번역 · 대필 · 프로필 사진 · 인물 프로필 · 이름 치환 · 조각 프롬프트',[['translation','ttk-translation-section'],['ghostwrite','ttk-ghostwrite-section'],['avatars','ttk-avatars-section'],['faces','ttk-faces-section'],['names','ttk-names-section'],['snippets','ttk-snippets-section']],['ttk-glossary-section']],['화면','디자인 · 한글화 · 날씨 · 테마 이미지 · CSS 서랍 · 모바일 최적화',[['design','ttk-theme-section'],['localization','ttk-localization-section'],['weather','ttk-weather-section'],['themeImages','ttk-themeimg-section'],['cssDrawer','ttk-cssdrawer-section'],['optimization','ttk-optimization-section']],[]],['도구','찾기 · 발췌 · QR 보관함 · 통합 조회 · 이미지 모아보기',[['pages','ttk-pages-section'],['qr','ttk-qr-section'],['inventory','ttk-inventory-section'],['gallery','ttk-gallery-section']],[]]];
   const holder=el('div','ttk-groups');
   for(const [name,sub,items,extra] of groups){const g=el('section','ttk-group');const h=el('div','ttk-group-head');h.append(el('strong','',name),el('small','',sub));g.append(h);
    for(const [key,secId] of items){const row=rowOf[key],sec=root.querySelector('#'+secId);if(row)g.append(row);if(sec){sec.dataset.module=key;g.append(sec);}}
@@ -885,9 +947,22 @@ function build(){
 // 창을 여는 동안 설정은 복사본으로 편집합니다. 화면에는 바로 반영되지만 저장(확장 설정 파일 쓰기)은 [저장 후 닫기]에서만 합니다.
 // 프로필 사진은 서버 파일과 채팅 기록을 바로 바꾸므로, 설정 창이 열려 있어도 「취소」 대상에서 빼고 즉시 저장합니다.
 function saveAvatars(){if(hold&&committed){committed.avatars=settings.avatars;ctxRef?.saveSettingsDebounced?.();return;}save();}
-function beginEdit(){if(hold)return;committed=settings;settings=merge(JSON.parse(JSON.stringify(committed)));hold=true;pending=false;inWindow=true;}
-function commitEdit(){if(!hold)return;hold=false;inWindow=false;const had=pending;pending=false;committed=null;ctxRef.extensionSettings[KEY]=settings;if(had)ctxRef.saveSettingsDebounced();}
-function rollbackEdit(){if(!hold)return;hold=false;inWindow=false;pending=false;settings=committed;committed=null;setUserFonts(settings.userFonts);ctxRef.extensionSettings[KEY]=settings;applyModules();}
+// v1.23.0: 봇에 저장한 테마가 있는 채팅에서 창을 열면 그 테마를 편집한다(botEdit). 확정할 때 테마와 색은 그 봇에, 나머지는 공통 디자인에 넣는다.
+let botEdit=null,editBase=null; // editBase: 봇만 바꿀 때 다른 채팅에 남길 공통 테마
+function openBotEdit(){editBase=JSON.parse(JSON.stringify(settings.design));const ctx=nowCtx(),key=botKey(ctx),entry=settings.botThemes.cards[key];botEdit=entry?{key,label:botLabel(ctx)}:null;if(entry)settings.design=withLook(settings.design,entry);}
+function closeBotEdit(s){if(!botEdit)return;s.botThemes.cards[botEdit.key]=lookOf(s.design,botEdit.label);s.design=withBaseLook(s.design,editBase);}
+function setBotOnly(on){const ctx=nowCtx(),key=botKey(ctx);if(on===!!botEdit||on&&!key)return;
+ if(on)botEdit={key,label:botLabel(ctx)};
+ else{delete settings.botThemes.cards[botEdit.key];botEdit=null;settings.design=withBaseLook(settings.design,editBase);}}
+/** 지금 편집 중인 내용을 저장한 모습 그대로의 복사본 */
+function snapshot(){const s=JSON.parse(JSON.stringify(settings));closeBotEdit(s);return s;}
+function restoreBackup(raw,keys){const from=merge(raw);closeBotEdit(settings);for(const k of keys)settings[k]=from[k];setUserFonts(settings.userFonts);settings.design=normalizeDesign(settings.design);openBotEdit();changed();const old=document.getElementById('ttk-panel');if(old){const r=build();openDrawer(r);old.replaceWith(r);}}
+function beginEdit(){if(hold)return;committed=settings;settings=merge(JSON.parse(JSON.stringify(committed)));hold=true;pending=false;inWindow=true;openBotEdit();}
+// v1.22.5: 모델에게 받은 화면 번역도 비용이 든 결과라 「취소」 대상에서 뺀다. 편집본과 확정본에 함께 적고 바로 저장한다.
+const resultTargets=key=>hold&&committed?[settings[key],committed[key]]:[settings[key]];
+const saveResults=()=>ctxRef?.saveSettingsDebounced?.();
+function commitEdit(){if(!hold)return;closeBotEdit(settings);botEdit=null;hold=false;inWindow=false;const had=pending;pending=false;committed=null;ctxRef.extensionSettings[KEY]=settings;if(settings.modules.design)guard('디자인',()=>applyDesign(true,shownDesign()));if(had)ctxRef.saveSettingsDebounced();faces?.settle();}
+function rollbackEdit(){if(!hold)return;botEdit=null;hold=false;inWindow=false;pending=false;settings=committed;committed=null;setUserFonts(settings.userFonts);ctxRef.extensionSettings[KEY]=settings;applyModules();faces?.settle();}
 // 확장 설정 목록에는 시작 버튼만 둡니다. 설정 자체는 요술봉 메뉴의 「다락방」 또는 이 버튼으로 연 창에서 바꿉니다.
 function buildLauncher(){
  const root=el('div','ttk-launcher');root.id='ttk-launcher';
@@ -902,25 +977,34 @@ async function main(){
  if(!ctx?.extensionSettings||!ctx?.saveSettingsDebounced){console.error('[DARAK] Initialization failed: SillyTavern context unavailable');return;}
  try{settings=merge(ctx.extensionSettings[KEY]??ctx.extensionSettings[LEGACY_KEY]);}catch(e){console.error('[DARAK] 저장된 설정을 읽지 못했습니다. 기본값으로 시작합니다.',e);settings=merge({});}
  ctx.extensionSettings[KEY]=settings;ctxRef=ctx;save=()=>{if(hold){pending=true;settingsWindow?.markDirty();return;}ctx.saveSettingsDebounced();};
- guard('프롬프트 이름 번역',()=>{promptTranslator=new PromptNameTranslator({getSettings:()=>settings.promptTranslation,save});});
- guard('화면 전체 한국어',()=>{uiTranslator=new UiTranslator({getSettings:()=>settings.uiTranslation,getGlossary:()=>settings.glossary,getProfiles:()=>promptTranslator.getProfiles(),getFallbackProfile:()=>settings.translation.profileId||settings.promptTranslation.profileId,save:()=>save()});});
- guard('번역',()=>{messageTranslator=new MessageTranslator({getSettings:()=>hold?{...settings.translation,voices:committed.translation.voices}:settings.translation,getGlossary:()=>translationGlossary(window.SillyTavern?.getContext?.(),hold?committed:settings),save,getProfiles:()=>promptTranslator.getProfiles(),selfFolder:SELF_FOLDER});});
+ guard('프롬프트 이름 번역',()=>{promptTranslator=new PromptNameTranslator({getSettings:()=>settings.promptTranslation,save,getTargets:()=>resultTargets('promptTranslation'),saveResults});});
+ guard('화면 전체 한국어',()=>{uiTranslator=new UiTranslator({getSettings:()=>settings.uiTranslation,getGlossary:()=>settings.glossary,getProfiles:()=>promptTranslator.getProfiles(),getFallbackProfile:()=>settings.translation.profileId||settings.promptTranslation.profileId,save:()=>save(),getTargets:()=>resultTargets('uiTranslation'),saveResults});});
+ guard('번역',()=>{messageTranslator=new MessageTranslator({getSettings:()=>hold?{...settings.translation,voices:committed.translation.voices}:settings.translation,getGlossary:()=>translationGlossary(window.SillyTavern?.getContext?.(),hold?committed:settings),save,getProfiles:()=>promptTranslator.getProfiles(),selfFolder:SELF_FOLDER,addGlossary:addGlossaryLine,confirm:confirmAsk});});
+ guard('찾기 · 발췌',()=>{pages=new Pages({koreanFor:m=>messageTranslator?.koreanFor(m)||'',decorate:host=>{if(settings.modules.design)highlightDialogue(host);if(settings.modules.names)names?.apply(host);}});});
  guard('조각 프롬프트',()=>{snippets=new Snippets({getSettings:()=>settings.snippets,save:()=>save()});});
- guard('대필',()=>{ghostwriter=new Ghostwriter({getSettings:()=>settings.ghostwrite,getGlossary:()=>settings.glossary,onBusy:b=>snippets?.setGhostwriting(b)});});
+ guard('대필',()=>{ghostwriter=new Ghostwriter({getSettings:()=>settings.ghostwrite,getGlossary:()=>translationGlossary(window.SillyTavern?.getContext?.(),hold?committed:settings),onBusy:b=>snippets?.setGhostwriting(b)});});
  guard('QR 보관함',()=>{qrVault=new QrVault({getSettings:()=>settings.qr,save:()=>save()});});
  guard('모바일 최적화',()=>{optimizer=new MobileOptimizer({getSettings:()=>settings.optimization});});
  guard('프로필 사진',()=>{avatars=new Avatars({pairEnabled,getSettings:()=>settings.avatars,save:saveAvatars});});
- guard('인물 프로필',()=>{faces=new Faces({getSettings:()=>settings.faces,save:()=>save()});});
+ guard('인물 프로필',()=>{faces=new Faces({getSettings:()=>settings.faces,save:()=>save(),isHeld:()=>hold});});
  guard('테마 이미지 교체',()=>{themeImages=new ThemeImages({getSettings:()=>settings.themeImages,save:()=>save()});});
  guard('이미지 모아보기',()=>{gallery=new Gallery({getSettings:()=>settings.gallery,save:()=>save()});});
  guard('날씨·분위기',()=>{weather=new Weather({getSettings:()=>settings.weather,save:()=>save()});});
- guard('CSS 서랍',()=>{cssDrawer=new CssDrawer({getSettings:()=>settings.cssDrawer,save:()=>save(),getDarakTheme:()=>settings.modules.design?displayedTheme()||settings.design.theme:null,darakThemeNames:THEMES});});
+ guard('CSS 서랍',()=>{cssDrawer=new CssDrawer({getSettings:()=>settings.cssDrawer,save:()=>save(),getDarakTheme:()=>settings.modules.design?displayedTheme()||shownDesign().theme:null,darakThemeNames:THEMES});});
  guard('이름 치환',()=>{names=new Names({getSettings:()=>settings.names,save:()=>save()});});
  guard('통합 조회',()=>{inventory=new Inventory({getToolkit:()=>({design:settings.modules.design,translation:settings.modules.translation}),selfFolder:SELF_FOLDER});});
  const target=document.querySelector('#extensions_settings2')||document.querySelector('#extensions_settings');
- guard('설정 창',()=>{settingsWindow=new SettingsWindow({version:VERSION,buildPanel:build,begin:beginEdit,commit:commitEdit,rollback:rollbackEdit,ask:confirmAsk});settingsWindow.registerMenu();},()=>settingsWindow?.unregister());
+ guard('설정 창',()=>{settingsWindow=new SettingsWindow({version:VERSION,buildPanel:build,begin:beginEdit,commit:commitEdit,rollback:rollbackEdit,ask:confirmAsk,extra:()=>buildBackupBox({el,btn,pickAsk,version:VERSION,snapshot,restore:restoreBackup,toast:globalThis.toastr})});settingsWindow.registerMenu();},()=>settingsWindow?.unregister());
  if(target)guard('설정 패널',()=>{document.getElementById('ttk-launcher')?.remove();document.getElementById('ttk-panel')?.remove();target.append(buildLauncher());},()=>document.getElementById('ttk-launcher')?.remove());
  else console.error('[DARAK] 확장 설정 목록을 찾을 수 없습니다. 요술봉 메뉴의 「다락방」으로 설정 창을 열 수 있습니다.');
+ // v1.23.0: 채팅을 옮기면 그 봇의 테마로, 이름을 바꾸면 저장한 설정도 새 이름으로 옮긴다.
+ guard('봇 따라가기',()=>{const bus=ctx.eventSource,T=ctx.eventTypes||ctx.event_types||{};const on=(t,f)=>{if(t)bus?.on?.(t,(...a)=>guard('봇 따라가기',()=>f(...a)));};
+  const move=fn=>{let n=0;for(const s of new Set([settings,committed]))if(s)n+=fn(s)||0;if(botEdit&&hold)botEdit.key=botKey(nowCtx())||botEdit.key;ctx.saveSettingsDebounced();if(n&&!hold)applyModules();};
+  on(T.CHAT_CHANGED,followBot);
+  on(T.CHARACTER_RENAMED,(from,to)=>move(s=>renameBot(s,from,to)));
+  on(T.CHARACTER_RENAMED_IN_PAST_CHAT,(chat,from,to)=>renameInMessages(chat,from,to));
+  on(T.PERSONA_RENAMED,e=>move(s=>renamePersona(s,e?.avatarId,e?.oldName,e?.newName)));
+  on(T.CHAT_RENAMED,e=>move(s=>renameChat(s,e?.oldFileName,e?.newFileName)));});
  applyModules();showFailures();prefetchSoon();
  console.info(`[DARAK] v${VERSION} ready`);
 }

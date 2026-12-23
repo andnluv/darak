@@ -12,7 +12,7 @@ export function buildVoicePanel({ el, btn, settings, ctx, change, confirmAsk }) 
     row.append(original, el('span', '', '응답 번역에 직전 한국어 입력 참고 · 최대 1,200자'));
     box.append(row);
     if (!bot) {
-        box.append(el('small', 'ttk-note', '채팅을 연 뒤 설정을 다시 열면 말투와 번역용 용어집을 지정할 수 있어요.'));
+        box.append(el('small', 'ttk-note', '채팅을 연 뒤 설정을 다시 열면 말투와 이 봇의 용어집을 지정할 수 있어요.'));
         return box;
     }
     const glossary = el('label', 'ttk-field');
@@ -36,8 +36,8 @@ export function buildVoicePanel({ el, btn, settings, ctx, change, confirmAsk }) 
         change();
     });
     fill();
-    glossary.append(el('strong', '', label + ' · 번역용 용어집'), select,
-        el('small', 'ttk-note', '이 봇의 번역에만 자동 적용합니다. 대필과 화면 번역은 공용 용어집을 씁니다.'));
+    glossary.append(el('strong', '', label + ' · 이 봇의 용어집'), select,
+        el('small', 'ttk-note', '이 봇의 번역과 대필에 자동 적용합니다. 화면 번역은 공용 용어집을 씁니다.'));
     box.append(glossary);
     if (!pair) return box;
 
