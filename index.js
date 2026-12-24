@@ -50,7 +50,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.24.1';
+const VERSION = '1.25.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false,pages:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,pages,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -438,7 +438,7 @@ function build(){
  // ---- 통합 조회 ----
  const invPanel=el('details','ttk-section');invPanel.id='ttk-inventory-section';invPanel.hidden=!settings.modules.inventory;invPanel.append(el('summary','ttk-section-summary','통합 조회 · 테마 / 프롬프트 / 확장 점검'));
  const invBody=el('div','ttk-controls');invPanel.append(invBody);
- invBody.append(el('p','ttk-note','설치된 UI 테마, 채팅 완성 프리셋(프롬프트), 확장을 한 창에서 확인하고 오류와 충돌을 점검합니다. 읽기만 하며 아무것도 바꾸지 않습니다. 확장의 스크립트 오류는 이 모듈을 켠 뒤에 발생한 것만 기록됩니다.'));
+ invBody.append(el('p','ttk-note','설치된 UI 테마, 채팅 완성 프리셋(프롬프트), 확장을 한 창에서 확인하고 오류와 충돌을 점검합니다. 점검은 읽기만 합니다. 프롬프트 탭에서는 프리셋을 골라 한 번에 지울 수 있습니다. 확장의 스크립트 오류는 이 모듈을 켠 뒤에 발생한 것만 기록됩니다.'));
  const invActions=el('div','ttk-actions');invActions.append(btn('통합 조회 열기',()=>inventory.open()));invBody.append(invActions);
  body.append(invPanel);
 
