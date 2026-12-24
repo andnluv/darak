@@ -8,6 +8,17 @@
 #ttk-inventory .ttk-inv-bulk-info {font-weight:600}
 #ttk-inventory .ttk-inv-bulk-note {flex-basis:100%;color:var(--i-muted);font-size:12px}
 #ttk-inventory .ttk-inv-btn-primary {border-color:var(--i-accent);color:var(--i-accent)}
+#ttk-inventory .ttk-inv-btn-danger {border-color:var(--i-error);color:var(--i-error)}
+#ttk-inventory .ttk-inv-btn-danger:hover:not(:disabled) {border-color:var(--i-error);background:color-mix(in srgb,var(--i-error) 12%,transparent)}
+/* v1.25.0 — 프리셋 골라 지우기: 목록이 길어도 버튼이 보이게 스크롤 밖 아래에 둔다 */
+#ttk-inventory .ttk-inv-dock {flex:none;padding:10px 16px 12px;border-width:1px 0 0;border-radius:0}
+#ttk-inventory .ttk-inv-dock .ttk-inv-bulk-info {margin-right:auto}
+#ttk-inventory .ttk-inv-dock .ttk-inv-btn {min-height:38px}
+#ttk-inventory .ttk-inv-dock .ttk-inv-btn:disabled {cursor:default}
+#ttk-inventory .ttk-inv-dock .ttk-inv-bulk-note {max-height:5.2em;overflow-y:auto;overflow-wrap:anywhere}
+#ttk-inventory label.ttk-inv-row-main {margin:0;cursor:pointer}
+#ttk-inventory .ttk-inv-pick:disabled {opacity:.35;cursor:default}
+#ttk-inventory .ttk-inv-pick:disabled + label.ttk-inv-row-main {cursor:default}
 #ttk-inventory .ttk-inv-row:has(.ttk-inv-pick) {grid-template-columns:auto minmax(0,1fr) auto}
 #ttk-inventory .ttk-inv-pick {width:20px;height:20px;margin:0 2px 0 0;accent-color:var(--i-accent);cursor:pointer}
 @media (max-width:1000px) {#ttk-inventory .ttk-inv-row:has(.ttk-inv-pick) {grid-template-columns:auto minmax(0,1fr)} #ttk-inventory .ttk-inv-row:has(.ttk-inv-pick) .ttk-inv-badges {grid-column:2}}

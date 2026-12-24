@@ -1,7 +1,8 @@
 /** DARAK — 통합 조회 (inventory).
  *
  * One window that lists what is installed — UI themes, chat-completion presets (prompts) and
- * extensions — and runs read-only checks for errors and conflicts. Nothing is modified here.
+ * extensions — and runs read-only checks for errors and conflicts. The only things that change
+ * anything are the two actions the user picks and confirms: updating extensions, deleting presets.
  */
 import { detectConflicts } from './translation.js';
 import { confirmAsk } from './dialogs.js';
@@ -110,12 +111,19 @@ export function analyzeThemes(themes, current, toolkitDesignOn) {
     return { list, issues };
 }
 
+/**
+ * 서버는 지우기 전에 이름에서 파일에 못 쓰는 글자와 끝의 점·공백을 떼고 255바이트에서 자릅니다. 그러면 「A 」를 지우려다 「A」가
+ * 지워질 수 있으므로, 그렇게 달라지는 이름은 여기서 지우지 않습니다.
+ */
+export const isDeletableName = name => typeof name === 'string' && !!name && !/[/?<>\\:*|"\x00-\x1f\x80-\x9f]|[. ]$/.test(name) && !/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i.test(name) && new TextEncoder().encode(name).length <= 255;
+
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const LEVEL = { error: ['오류', 0], warn: ['주의', 1], info: ['참고', 2] };
 
 export class Inventory {
     constructor({ getToolkit, selfFolder } = {}) {
         this.getToolkit = getToolkit; this.self = selfFolder ? `third-party/${selfFolder}` : ''; this.enabled = false; this.errors = []; this.tab = 'check'; this.query = ''; this.data = null; this.updates = new Map(); this.failWhy = new Map(); this.picked = new Set(); this.results = new Map();
+        this.presetPicked = new Set(); this.presetNote = ''; this.noteUnseen = false; this.deleting = false;
         this.onError = e => this.record(e?.filename, e?.error?.stack, e?.message || e?.error?.message);
         this.onReject = e => this.record('', e?.reason?.stack, e?.reason?.message || String(e?.reason ?? ''));
     }
@@ -163,7 +171,7 @@ export class Inventory {
         const issues = [
             ...analyzeExtensions(exts, { stVersion: version.pkgVersion || '', sessionErrors: this.errors, self: this.self, toolkit: tk }),
             ...themes.issues,
-            ...presets.flatMap(p => p.current || p.broken ? p.issues : p.issues.filter(i => i.level === 'error')),
+            ...presets.flatMap(p => (p.current || p.broken ? p.issues : p.issues.filter(i => i.level === 'error')).map(i => ({ ...i, preset: p.name }))),
             ...analyzeRegexScripts(ctx?.extensionSettings?.regex, '전역 정규식'),
         ];
         if (tk.translation) for (const c of detectConflicts(this.self.replace(/^third-party\//, ''))) if (!issues.some(i => i.title.startsWith('번역 확장이'))) issues.push({ level: 'warn', area: '충돌', title: '다른 번역 기능이 켜져 있음', detail: `${c}. 다락방 번역 모듈과 함께 켜면 같은 메시지를 두 번 번역합니다.` });
@@ -178,7 +186,9 @@ export class Inventory {
             document.body.append(this.dialog);
         }
         if (!this.dialog.open) this.dialog.showModal();
+        if (this.deleting && this.data) { this.render(); return; } // 지우는 중에 다시 읽으면 반쯤 지운 목록이 남는다
         this.dialog.replaceChildren(el('p', 'ttk-inv-loading', '불러오는 중…'));
+        this.presetPicked.clear(); if (!this.noteUnseen) this.presetNote = '';
         try { await this.load(); } catch (e) { console.warn('[DARAK] inventory', e); this.data = { themes: [], presets: [], exts: [], issues: [], notes: [`불러오지 못했습니다 (${e.message})`], version: '', loadedAt: new Date() }; }
         this.render();
     }
@@ -194,15 +204,17 @@ export class Inventory {
         const tabs = el('div', 'ttk-inv-tabs'); tabs.setAttribute('role', 'tablist');
         const defs = [['check', '점검', count('error') + count('warn')], ['themes', '테마', d.themes.length], ['presets', '프롬프트', d.presets.length], ['exts', '확장', d.exts.length]];
         for (const [id, label, n] of defs) {
-            const b = el('button', 'ttk-inv-tab'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(this.tab === id));
+            const b = el('button', 'ttk-inv-tab'); b.type = 'button'; b.dataset.tab = id; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(this.tab === id));
             b.append(el('span', '', label), el('span', `ttk-inv-num${id === 'check' && n ? ' ttk-inv-num-alert' : ''}`, String(n)));
-            b.addEventListener('click', () => { this.tab = id; this.query = ''; this.render(); });
+            b.addEventListener('click', () => { if (!this.deleting && this.tab === 'presets') this.presetNote = ''; this.tab = id; this.query = ''; this.render(); });
             tabs.append(b);
         }
         const body = el('div', 'ttk-inv-body');
         for (const n of d.notes) body.append(el('p', 'ttk-inv-note', n));
+        this.syncBulk = this.refill = () => {}; this.dock = null;
         if (this.tab === 'check') this.renderCheck(body, count); else this.renderList(body);
         dlg.replaceChildren(head, tabs, body);
+        if (this.dock) { dlg.append(this.dock); if (dlg.open) this.noteUnseen = false; }
     }
     renderCheck(body, count) {
         const d = this.data;
@@ -215,7 +227,7 @@ export class Inventory {
             const top = el('div', 'ttk-inv-issue-top'); top.append(el('span', 'ttk-inv-level', LEVEL[i.level][0]), el('span', 'ttk-inv-area', i.area), el('strong', '', i.title));
             row.append(top, el('p', '', i.detail)); body.append(row);
         }
-        body.append(el('p', 'ttk-inv-foot', '점검 범위: 확장의 설치 상태·필요 조건·중복·이번 접속 중 스크립트 오류(다락방이 켜진 뒤 발생한 것), 번역·화면 확장의 중복, 현재 테마의 사용자 CSS, 현재 프리셋의 프롬프트 구성(다른 프리셋은 오류만), 정규식 패턴. 확장끼리의 세부 동작 충돌이나 모델 응답 품질은 확인하지 않으며, 여기서 아무것도 바꾸지 않습니다.'));
+        body.append(el('p', 'ttk-inv-foot', '점검 범위: 확장의 설치 상태·필요 조건·중복·이번 접속 중 스크립트 오류(다락방이 켜진 뒤 발생한 것), 번역·화면 확장의 중복, 현재 테마의 사용자 CSS, 현재 프리셋의 프롬프트 구성(다른 프리셋은 오류만), 정규식 패턴. 확장끼리의 세부 동작 충돌이나 모델 응답 품질은 확인하지 않으며, 점검만으로는 아무것도 바뀌지 않습니다.'));
     }
     renderList(body) {
         const d = this.data, q = this.query.trim().toLowerCase();
@@ -223,22 +235,26 @@ export class Inventory {
         const search = el('input', 'ttk-inv-search'); search.type = 'search'; search.placeholder = '이름으로 찾기'; search.value = this.query; search.setAttribute('aria-label', '검색');
         const list = el('div', 'ttk-inv-list');
         const fill = () => { list.replaceChildren(...this.rows(this.query.trim().toLowerCase())); if (!list.children.length) list.append(el('p', 'ttk-inv-ok', '해당하는 항목이 없습니다.')); };
-        search.addEventListener('input', () => { this.query = search.value; fill(); });
+        this.refill = fill;
+        search.addEventListener('input', () => { this.query = search.value; fill(); this.syncBulk?.(); });
         tools.append(search);
         if (this.tab === 'exts') { const up = el('button', 'ttk-inv-btn', '업데이트 확인'); up.type = 'button'; up.addEventListener('click', async () => { up.disabled = true; up.textContent = '확인 중…'; await this.checkUpdates((n, total) => { up.textContent = `확인 중… ${n}/${total}`; if (n === total || n % 8 === 0) fill(); }); fill(); this.syncBulk?.(); up.disabled = false; up.textContent = '업데이트 확인'; }); tools.append(up); }
         body.append(tools);
         if (this.tab === 'exts') body.append(this.bulkBar(fill));
+        if (this.tab === 'presets' && (d.presets.length || this.presetNote)) this.dock = this.presetBar(fill);
         body.append(list); fill();
     }
     rows(q) {
         const d = this.data, out = [];
-        const row = (name, meta, badges = [], dim = false, lead = null) => { const r = el('div', `ttk-inv-row${dim ? ' ttk-inv-dim' : ''}`); if (lead) r.append(lead); const main = el('div', 'ttk-inv-row-main'); main.append(el('strong', '', name)); if (meta) main.append(el('small', '', meta)); const b = el('div', 'ttk-inv-badges'); for (const [text, kind, why] of badges) { const bd = el('span', `ttk-inv-badge${kind ? ` ttk-inv-badge-${kind}` : ''}`, text); if (why) bd.setAttribute('aria-label', why); b.append(bd); } r.append(main, b); return r; };
+        const row = (name, meta, badges = [], dim = false, lead = null, nameTag = 'div') => { const r = el('div', `ttk-inv-row${dim ? ' ttk-inv-dim' : ''}`); if (lead) r.append(lead); const main = el(nameTag, 'ttk-inv-row-main'); if (lead?.id) main.htmlFor = lead.id; main.append(el('strong', '', name)); if (meta) main.append(el('small', '', meta)); const b = el('div', 'ttk-inv-badges'); for (const [text, kind, why] of badges) { const bd = el('span', `ttk-inv-badge${kind ? ` ttk-inv-badge-${kind}` : ''}`, text); if (why) bd.setAttribute('aria-label', why); b.append(bd); } r.append(main, b); return r; };
         if (this.tab === 'themes') for (const t of d.themes) { if (q && !t.name.toLowerCase().includes(q)) continue; out.push(row(t.name, t.css ? `사용자 CSS ${t.css.toLocaleString()}자` : '사용자 CSS 없음', t.current ? [['사용 중', 'on']] : [])); }
-        if (this.tab === 'presets') for (const p of [...d.presets].sort((a, b) => b.current - a.current)) {
-            if (q && !p.name.toLowerCase().includes(q)) continue;
+        if (this.tab === 'presets') for (const [n, p] of this.shownPresets(q).entries()) {
+            const why = this.keepReason(p), inUse = p.name === this.currentPreset(), pick = el('input', 'ttk-inv-pick'); pick.type = 'checkbox'; pick.id = `ttk-inv-preset-${n}`;
+            pick.disabled = !!why || this.deleting; pick.checked = !why && this.presetPicked.has(p.name); pick.setAttribute('aria-label', why ? `${p.name} · ${why}` : `${p.name} 삭제 선택`);
+            pick.addEventListener('change', () => { this.presetNote = ''; if (pick.checked) this.presetPicked.add(p.name); else this.presetPicked.delete(p.name); this.syncBulk?.(); });
             const errs = p.issues.filter(i => i.level === 'error').length, warns = p.issues.filter(i => i.level === 'warn').length;
             const meta = p.broken ? '파일을 읽을 수 없음' : `프롬프트 ${p.prompts}개 · 켜짐 ${p.enabled}개${p.regex ? ` · 내장 정규식 ${p.regex}개` : ''}${p.extras.filter(k => k !== 'regex_scripts').length ? ` · 내장 데이터: ${p.extras.filter(k => k !== 'regex_scripts').join(', ')}` : ''}`;
-            const r = row(p.name, meta, [p.current && ['사용 중', 'on'], errs && [`오류 ${errs}`, 'error'], warns && [`주의 ${warns}`, 'warn']].filter(Boolean));
+            const r = row(p.name, meta, [inUse && ['사용 중', 'on'], errs && [`오류 ${errs}`, 'error'], warns && [`주의 ${warns}`, 'warn'], why && !inUse && ['삭제 불가', '', why]].filter(Boolean), false, pick, 'label');
             if (p.issues.length) { const ul = el('ul', 'ttk-inv-sub'); for (const i of p.issues) ul.append(el('li', `ttk-inv-${i.level}`, `${LEVEL[i.level][0]} · ${i.title.replace(`프리셋 "${p.name}" · `, '')}`)); r.append(ul); }
             out.push(r);
         }
@@ -258,6 +274,96 @@ export class Inventory {
         }
         return out;
     }
+    // ---- 프리셋 골라 지우기 (v1.25.0) ----
+    currentPreset() { return this.ctx()?.chatCompletionSettings?.preset_settings_openai; }
+    /** 지울 수 없는 이유. 지울 수 있으면 ''. 목록을 연 뒤 프리셋을 바꿨을 수 있어 지금 값을 봅니다. */
+    keepReason(p) {
+        const now = this.currentPreset();
+        if (typeof now !== 'string') return '사용 중인 프리셋을 확인할 수 없음';
+        if (p.name === now) return '사용 중이라 지울 수 없음';
+        const shown = document.getElementById('settings_preset_openai')?.selectedOptions?.[0]; // 저장된 이름의 프리셋이 없어졌으면 칸에는 다른 것이 골라져 있다
+        if (shown && shown.textContent.trim() === p.name.trim()) return '사용 중이라 지울 수 없음';
+        return isDeletableName(p.name) ? '' : '이름에 서버가 지울 수 없는 글자가 있음';
+    }
+    shownPresets(q) { const now = this.currentPreset(); return [...this.data.presets].sort((a, b) => (b.name === now) - (a.name === now)).filter(p => !q || p.name.toLowerCase().includes(q)); }
+    /** 이 프리셋을 쓰는 연결 프로필 이름들 */
+    profilesUsing(name) { const list = this.ctx()?.extensionSettings?.connectionManager?.profiles; return (Array.isArray(list) ? list : []).filter(p => p?.preset === name && (!p.mode || p.mode === 'cc')).map(p => p.name || '(이름 없음)'); }
+    presetBar(fill) {
+        const bar = el('div', 'ttk-inv-bulk ttk-inv-dock');
+        const info = el('span', 'ttk-inv-bulk-info'), all = el('button', 'ttk-inv-btn'), go = el('button', 'ttk-inv-btn ttk-inv-btn-danger'), note = el('small', 'ttk-inv-bulk-note');
+        all.type = go.type = 'button'; note.setAttribute('role', 'status'); note.tabIndex = -1;
+        const query = () => this.query.trim().toLowerCase(), shown = () => this.shownPresets(query()).filter(p => !this.keepReason(p));
+        this.syncBulk = () => {
+            const here = shown(), k = this.presetPicked.size, hidden = k - here.filter(p => this.presetPicked.has(p.name)).length;
+            info.textContent = `선택 ${k}개${hidden ? ` (검색에 가려진 ${hidden}개 포함)` : ''}`;
+            all.textContent = here.length && here.every(p => this.presetPicked.has(p.name)) ? '선택 해제' : query() ? '찾은 항목 선택' : '전체 선택';
+            all.disabled = !here.length || this.deleting; go.disabled = !k || this.deleting; go.textContent = this.deleting ? '지우는 중…' : '선택 항목 삭제';
+            note.textContent = this.presetNote || '사용 중인 프리셋은 고를 수 없습니다. 지운 프리셋은 되돌릴 수 없습니다.';
+        };
+        all.addEventListener('click', () => { this.presetNote = ''; const here = shown(), every = here.every(p => this.presetPicked.has(p.name)); for (const p of here) if (every) this.presetPicked.delete(p.name); else this.presetPicked.add(p.name); fill(); this.syncBulk(); });
+        go.addEventListener('click', () => this.confirmDelete());
+        this.syncBulk(); return bar.append(info, all, go, note), bar;
+    }
+    async confirmDelete() {
+        const names = this.data.presets.filter(p => this.presetPicked.has(p.name) && !this.keepReason(p)).map(p => p.name);
+        if (this.deleting) return;
+        if (!names.length) { this.presetPicked.clear(); this.presetNote = '고른 프리셋이 지금 사용 중이라 지울 수 없습니다.'; this.render(); return; }
+        const linked = names.map(n => [n, this.profilesUsing(n)]).filter(([, list]) => list.length);
+        const warn = linked.length ? `\n\n연결 프로필이 쓰는 프리셋이 있습니다. 지우면 그 프로필은 이 프리셋을 불러오지 못합니다.\n${linked.map(([n, list]) => `· ${n} ← ${list.join(', ')}`).join('\n')}` : '';
+        if (!(await confirmAsk(`프리셋 ${names.length}개를 지웁니다. 되돌릴 수 없습니다.${warn}\n\n${names.map(n => `· ${n}`).join('\n')}`, { ok: `${names.length}개 삭제`, danger: true }))) return;
+        if (this.deleting) return;
+        // 다시 그리면 누른 버튼이 사라지므로 안내 줄에 초점을 둔다
+        const redraw = () => { const typing = document.activeElement?.closest?.('#ttk-inventory .ttk-inv-search'), at = typing?.selectionStart; const top = this.dialog?.querySelector('.ttk-inv-body')?.scrollTop || 0; this.render(); const now = this.dialog?.querySelector('.ttk-inv-body'); if (now) now.scrollTop = top; if (!this.dialog?.open) return; const box = typing && this.dialog.querySelector('.ttk-inv-search'); if (box) { box.focus({ preventScroll: true }); box.setSelectionRange(at, at); } else this.dialog.querySelector('.ttk-inv-dock .ttk-inv-bulk-note')?.focus({ preventScroll: true }); };
+        this.deleting = true; this.presetNote = ''; redraw();
+        let res;
+        try { res = await this.deletePresets(names); } finally { this.deleting = false; }
+        for (const n of res.done) this.presetPicked.delete(n);
+        this.presetNote = [res.done.length && `${res.done.length}개를 지웠습니다.`, res.failed.length && `${res.failed.length}개는 지우지 못했습니다: ${res.failed.map(f => `${f.name}(${f.why})`).join(', ')}`, res.inUse.length && `${res.inUse.join(', ')}: 지우는 사이에 사용 중이 되어 프리셋 목록에는 남겨 두었습니다. 계속 쓰려면 다시 저장하세요.`].filter(Boolean).join(' ');
+        this.noteUnseen = !(this.dialog?.open && this.tab === 'presets');
+        if (this.noteUnseen && !this.dialog?.open) window.toastr?.[res.failed.length || res.inUse.length ? 'warning' : 'success']?.(this.presetNote, '프리셋 지우기', { escapeHtml: true });
+        if (this.data) { const gone = new Set(res.done); this.data.presets = this.data.presets.filter(p => !gone.has(p.name)); this.data.issues = this.data.issues.filter(i => !gone.has(i.preset)); }
+        // 확장·테마 탭을 보고 있으면 그 탭에서 하던 일(업데이트 확인 등)이 끊기지 않게 숫자만 고친다
+        if (this.tab === 'presets' || this.tab === 'check') redraw(); else this.syncCounts();
+        if (this.noteUnseen && this.dialog?.open) { const line = el('p', 'ttk-inv-note', `프리셋 지우기: ${this.presetNote}`); line.setAttribute('role', 'status'); this.dialog.querySelector('.ttk-inv-body')?.prepend(line); } // 알림은 이 창 뒤에 가려진다
+    }
+    syncCounts() {
+        const d = this.data; if (!d) return;
+        const n = { check: d.issues.filter(i => i.level !== 'info').length, presets: d.presets.length };
+        for (const [id, v] of Object.entries(n)) { const num = this.dialog?.querySelector(`.ttk-inv-tab[data-tab="${id}"] .ttk-inv-num`); if (num) { num.textContent = String(v); if (id === 'check') num.classList.toggle('ttk-inv-num-alert', v > 0); } }
+    }
+    /** 서버에서 하나씩 지운 뒤 목록을 다시 읽어, 정말 사라진 것만 화면의 프리셋 목록에서도 뺍니다. */
+    async deletePresets(names) {
+        const ctx = this.ctx(), headers = ctx?.getRequestHeaders?.() || { 'Content-Type': 'application/json' }, why = new Map(), forgotten = new Set(), inUse = [];
+        const forget = async name => { if (forgotten.has(name)) return; forgotten.add(name); if (name === this.currentPreset()) inUse.push(name); else await this.forgetPreset(name, ctx); };
+        for (const name of names) {
+            if (this.keepReason({ name })) { why.set(name, '사용 중'); continue; }
+            let ok = false;
+            try { const r = await fetch('/api/presets/delete', { method: 'POST', headers, body: JSON.stringify({ apiId: 'openai', name }) }); ok = r.ok; if (!ok) why.set(name, failReason(r.status).short); }
+            catch { why.set(name, failReason('network').short); }
+            if (ok) await forget(name); // 바로 빼야 이미 지운 프리셋을 그 사이에 고르지 못한다
+        }
+        let gone = names.filter(n => !why.has(n));
+        try {
+            const r = await fetch('/api/settings/get', { method: 'POST', headers, body: '{}' }), list = r.ok ? (await r.json()).openai_setting_names : null;
+            if (Array.isArray(list)) { const left = new Set(list); gone = names.filter(n => !left.has(n)); }
+        } catch { /* 목록을 못 읽으면 서버의 응답을 따른다 */ }
+        for (const name of gone) await forget(name);
+        const done = new Set(gone);
+        return { done: gone, inUse, failed: names.filter(n => !done.has(n)).map(name => ({ name, why: why.get(name) || '서버에 남아 있음' })) };
+    }
+    /** SillyTavern의 프리셋 고르는 칸과 목록에서도 뺀다. 남겨 두면 새로 고칠 때까지 지운 프리셋을 고를 수 있다. */
+    async forgetPreset(name, ctx) {
+        try {
+            const map = ctx?.getPresetManager?.('openai')?.getPresetList?.()?.preset_names;
+            if (map && Object.prototype.hasOwnProperty.call(map, name)) {
+                const value = String(map[name]);
+                for (const o of [...(document.getElementById('settings_preset_openai')?.options || [])]) if (o.value === value) o.remove();
+                delete map[name];
+            }
+            const type = (ctx?.eventTypes || ctx?.event_types)?.PRESET_DELETED;
+            if (type) await ctx.eventSource?.emit?.(type, { apiId: 'openai', name });
+        } catch (e) { console.warn('[DARAK] preset list', e); }
+    }
     pending() { return this.data.exts.filter(e => e.type !== 'system' && this.updates.get(e.id) === 'new' && !this.results.has(e.id)); }
     bulkBar(fill) {
         const bar = el('div', 'ttk-inv-bulk'); bar.hidden = true;
@@ -269,8 +375,8 @@ export class Inventory {
             const targets = this.pending().filter(e => this.picked.has(e.id)); if (!targets.length) return;
             if (!(await confirmAsk(`확장 ${targets.length}개를 업데이트합니다.\n${targets.map(e => `· ${e.manifest?.display_name || e.id.replace(/^third-party\//, '')}`).join('\n')}\n\n계속할까요?`, { ok: '업데이트' }))) return;
             this.busy = true; go.textContent = '업데이트 중…'; this.syncBulk();
-            await this.updateSelected(targets, () => { fill(); this.syncBulk(); });
-            this.busy = false; go.textContent = '선택 항목 업데이트'; this.picked.clear(); fill(); this.syncBulk();
+            try { await this.updateSelected(targets, () => { this.refill(); this.syncBulk(); }); } finally { this.busy = false; }
+            go.textContent = '선택 항목 업데이트'; this.picked.clear(); this.refill(); this.syncBulk();
         });
         bar.append(info, all, go, note); this.syncBulk(); return bar;
     }
