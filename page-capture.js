@@ -79,6 +79,12 @@ const URLS = /url\((?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)"']*))\)/g;
 // 안쪽까지 고정하면 붙인 곳에 글꼴이 없을 때 상태창처럼 칸이 좁은 글이 줄바꿈되고 잘린다.
 const FIXED = '.mes,.mes_block,.mes_text,.ttk-tr,.ttk-tr-text,#chat,#sheld';
 const SIZES = ['width', 'height', 'top', 'left', 'right', 'bottom', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'grid-template-columns', 'grid-template-rows', 'transform-origin'];
+// 코드를 붙인 사이트가 태그 이름으로 거는 규칙(사진 여백, 문단 간격, 표 테두리 등)을 막는다.
+// 바꿔도 모양이 같은 태그는 div·span으로 옮기고, 바꿀 수 없는 사진과 표는 기본값과 같아도 적는다.
+const KEEP_TAG = /^(?:div|span|img|br|table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|ruby|rt|rp|rb|rtc|wbr|canvas)$/;
+const HELD_TAG = /^(?:img|table|thead|tbody|tfoot|tr|td|th|caption|colgroup|col|rt)$/;
+const HELD = /^(?:display|float|clear|position|opacity|box-sizing|box-shadow|vertical-align|table-layout|object-fit|object-position|filter|transform|aspect-ratio|(?:min|max)-(?:width|height)|(?:margin|padding)-(?:top|right|bottom|left)|border-(?:top|right|bottom|left)-(?:style|width)|border-(?:top|bottom)-(?:left|right)-radius|border-collapse|border-spacing|background-(?:color|image)|color|font-(?:family|size|style|weight)|letter-spacing|line-height|text-(?:align|indent|transform|decoration-line)|white-space(?:-collapse)?|word-break|overflow-wrap)$/;
+const HELD_IMG = /^(?!color|font|letter|line|text|white|word|overflow-wrap|border-(?:collapse|spacing)|table)/;
 
 class Inliner {
     constructor(doc, { code, art }) {
@@ -114,7 +120,7 @@ class Inliner {
     }
     /** @param size 스타일에 적힌 크기. 없으면 화면에서 잰 크기로 고정한다. */
     css(cs, tag, parent, box, grows, size) {
-        const plain = this.plain(tag), out = [], has = k => { const v = cs.getPropertyValue(k); return v && v !== 'none'; };
+        const plain = this.plain(tag), held = this.code && HELD_TAG.test(tag) ? p => HELD.test(p) && (tag !== 'img' || HELD_IMG.test(p)) : () => false, out = [], has = k => { const v = cs.getPropertyValue(k); return v && v !== 'none'; };
         // 쓰이지 않는 색(선이 없는 테두리의 색 등)은 적지 않는다
         const idle = p => { const m = /^border-(top|right|bottom|left)-color$/.exec(p); return m ? !has(`border-${m[1]}-style`) : p === 'outline-color' ? !has('outline-style') : p === 'column-rule-color' ? !has('column-rule-style') : p === 'text-decoration-color' ? !has('text-decoration-line') : p === 'text-emphasis-color' ? !has('text-emphasis-style') : /^(?:fill|stroke)/.test(p) && tag !== 'svg'; };
         for (const p of cs) {
@@ -124,10 +130,12 @@ class Inliner {
             let v = size?.[p] === 'auto' ? 'auto' : cs.getPropertyValue(p);
             const ref = INHERIT.test(p) ? (parent ? parent.getPropertyValue(p) : null) : plain.get(p);
             // 태그 자체가 바꾸는 상속 값(제목의 굵기 등)은 부모와 같아도 적어야 한다
-            if (v === ref && !(INHERIT.test(p) && this.tagSets(tag, p))) continue;
+            if (v === ref && !(INHERIT.test(p) && this.tagSets(tag, p)) && !held(p)) continue;
             if (v.includes('url(')) v = this.noteUrls(v, p);
             if (v) out.push(`${p}:${v}`);
         }
+        // 모든 태그의 크기 계산 방식을 바꾸는 사이트가 많다. 안쪽 여백이나 선이 있으면 기본값도 적는다.
+        if (this.code && !HELD_TAG.test(tag) && cs.boxSizing === 'content-box' && ['top', 'right', 'bottom', 'left'].some(k => cs.getPropertyValue(`padding-${k}`) !== '0px' || cs.getPropertyValue(`border-${k}-width`) !== '0px')) out.push('box-sizing:content-box');
         // 테두리 그림은 네 변의 굵기를 모두 적어야 없는 변까지 번지지 않는다
         if (has('border-image-source')) for (const k of ['top', 'right', 'bottom', 'left']) { const none = !has(`border-${k}-style`); out.push(`border-${k}-width:${none ? '0px' : cs.getPropertyValue(`border-${k}-width`)}`); }
         const pos = cs.position, inline = cs.display === 'inline', px = v => /px$/.test(v), turned = ['transform', 'rotate', 'scale'].some(k => cs[k] && cs[k] !== 'none');
@@ -135,6 +143,7 @@ class Inliner {
             const put = k => { if (size[k] && size[k] !== 'auto' && size[k] !== 'none') out.push(`${k}:${size[k]}`); };
             if (pos !== 'static') ['top', 'left', 'right', 'bottom'].forEach(put);
             if (!inline) { put('width'); put('height'); }
+            if (this.code && HELD_TAG.test(tag)) for (const k of ['width', 'height']) if (size[k] === 'auto') out.push(`${k}:auto`);
             put('grid-template-columns'); put('grid-template-rows'); if (turned) put('transform-origin');
             return out.join(';');
         }
@@ -146,7 +155,8 @@ class Inliner {
         }
         if (turned) out.push(`transform-origin:${cs.transformOrigin}`);
         if (this.code && /px/.test(cs.gridTemplateRows)) out.push(`grid-template-rows:${cs.gridTemplateRows.replace(/(?<![\w.(])([\d.]+px)/g, 'minmax($1,auto)')}`);
-        return out.join(';');
+        // 사진 크기는 !important로 거는 사이트가 많아 같은 세기로 적는다
+        return this.code && tag === 'img' ? out.map(d => `${d}!important`).join(';') : out.join(';');
     }
     tagSets(tag, p) {
         const key = `*${tag}`; if (!this.defaults.has(key)) { const a = this.plain(tag), b = this.plain('div'); this.defaults.set(key, new Set([...a].filter(([k, v]) => INHERIT.test(k) && b.get(k) !== v).map(([k]) => k))); }
@@ -171,7 +181,7 @@ class Inliner {
         if (!c || c === 'none' || c === 'normal' || cs.display === 'none') return null;
         const n = this.out.createElement('span'); n.setAttribute('style', this.css(cs, 'span', hostCs, true, false, cs.position === 'fixed' ? null : this.sizes.get(el)?.[which]));
         n.textContent = this.text(c, el);
-        const u = /url\("([^"]+)"\)/.exec(c); if (u) { const i = this.out.createElement('img'); i.setAttribute('src', u[1]); i.alt = ''; this.urls.add(u[1]); n.append(i); }
+        const u = /url\("([^"]+)"\)/.exec(c); if (u) { const i = this.out.createElement('img'); i.setAttribute('src', u[1]); i.alt = ''; if (this.code) i.setAttribute('style', 'display:inline!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;max-width:none!important;vertical-align:baseline!important'); this.urls.add(u[1]); n.append(i); }
         return n;
     }
     walk(el, parentCs) {
@@ -180,7 +190,7 @@ class Inliner {
         const name = el.localName;
         if (el.namespaceURI === SVG) { const s = this.out.importNode(el, true); if (el.querySelector('filter[id]')) s.setAttribute('style', 'position:absolute;width:0;height:0'); else s.setAttribute('style', this.css(cs, 'span', parentCs, true)); return s; }
         // 단추·링크·꺼내기 칸은 눌리지 않는 글자로 옮긴다
-        const tag = ['button', 'label', 'a', 'q', 'summary', 'details', 'iframe', 'video', 'audio', 'font'].includes(name) || name.includes('-') ? (cs.display.startsWith('inline') ? 'span' : 'div') : name;
+        const tag = ['button', 'label', 'a', 'q', 'summary', 'details', 'iframe', 'video', 'audio', 'font'].includes(name) || name.includes('-') || (this.code && !KEEP_TAG.test(name)) ? (cs.display.startsWith('inline') ? 'span' : 'div') : name;
         const n = this.out.createElement(tag);
         if (tag === 'img') {
             const src = el.currentSrc || el.src; if (!src) return null;
