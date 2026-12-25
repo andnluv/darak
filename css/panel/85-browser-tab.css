@@ -1,0 +1,12 @@
+/* v1.26.0 — 「탭 · 앱 아이콘」 하위 패널 (browser-tab.js) */
+#ttk-panel .ttk-bt [hidden]{display:none!important}
+#ttk-panel .ttk-bt-pic{display:grid;gap:12px;min-width:0;padding-left:44px}
+#ttk-panel .ttk-bt-pic .ttk-bt-pic{padding-left:0}
+#ttk-panel .ttk-bt-pic input[type=text]{width:100%;min-width:0}
+#ttk-panel .ttk-bt-tab{display:flex;align-items:center;gap:9px;justify-self:start;box-sizing:border-box;width:min(260px,100%);height:38px;padding:0 14px;border:1px solid var(--w-line,rgba(128,128,128,.35));border-radius:10px 10px 0 0;background:var(--w-modal,Canvas)}
+#ttk-panel .ttk-bt-tab img{flex:none;width:18px;height:18px}
+#ttk-panel .ttk-bt-tab span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13px/1.4 system-ui,sans-serif}
+#ttk-panel .ttk-bt-app{display:grid;justify-items:center;gap:6px;justify-self:start;width:84px}
+#ttk-panel .ttk-bt-app img{width:62px;height:62px;border-radius:14px;box-shadow:0 1px 5px rgba(0,0,0,.3)}
+#ttk-panel .ttk-bt-app span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px/1.3 system-ui,sans-serif}
+@media(max-width:600px){#ttk-panel .ttk-bt-pic{padding-left:0}}

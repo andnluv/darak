@@ -3,16 +3,13 @@
 import { TYPING_CARD_MAX, TYPING_NAME_MAX, TYPING_HTML_MAX, TYPING_CSS_MAX, TYPING_TEXT_MAX, PIC_SOURCES, PIC_SHAPES, LAYOUTS, LOADERS, EASY_COLORS, normalizeTypingCard, activeCard, easyToCode, codeOf, renderTypingCard, encodeTypingCard, decodeTypingCards, outsideHosts, sameCard, safeImageUrl } from './typing-cards.js';
 import { GUIDE_VARS, GUIDE_COLORS, GUIDE_RULES, guideText } from './typing-guide.js';
 import { typingVars } from './typing.js';
-import { shrink, toBase64 } from './avatars.js';
+import { UserFiles } from './user-files.js';
 import { subPanel } from './sub-panel.js';
 import { ask, confirmAsk, inputAsk } from './dialogs.js';
 
-const PIC_MAX = 8 * 1024 * 1024;
 const el = (tag, cls = '', text = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 const btn = (label, action, cls = '') => { const n = el('button', `ttk-button ${cls}`.trim(), label); n.type = 'button'; n.addEventListener('click', action); return n; };
 const toast = (kind, text) => globalThis.toastr?.[kind]?.(text, '다락방');
-const ctx = () => window.SillyTavern?.getContext?.();
-const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 async function copyText(text, failNote) {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* 막힌 브라우저 */ }
@@ -22,30 +19,10 @@ async function copyText(text, failNote) {
 
 export class TypingCards {
     /** @param {{getSettings:()=>object, save:()=>void, isHeld:()=>boolean}} o */
-    constructor({ getSettings, save, isHeld }) { Object.assign(this, { getSettings, save, isHeld }); this.loose = new Set(); this.uploading = 0; this.repaint = () => {}; }
+    constructor({ getSettings, save, isHeld }) { Object.assign(this, { getSettings, save }); this.files = new UserFiles({ prefix: 'ttk_typing_', isHeld, used: () => JSON.stringify(this.getSettings().items) }); this.repaint = () => {}; }
     active() { return activeCard(this.getSettings()); }
 
-    // ---- 내 그림 ----
-    async putFile(file) {
-        if (!/^image\/(png|gif|jpeg|webp|avif)$/.test(file.type)) throw Error('PNG, GIF, JPG, WebP, AVIF 그림만 올릴 수 있습니다.');
-        if (file.size > PIC_MAX && file.type === 'image/gif') throw Error('GIF는 8MB 이하만 올릴 수 있습니다.');
-        // 움직이는 그림은 다시 그리면 멈추므로 원본을 그대로 올린다. 큰 사진만 줄인다.
-        const keep = file.type !== 'image/jpeg' && file.size <= PIC_MAX, { blob, ext } = keep ? { blob: file, ext: file.type.split('/')[1] } : await shrink(file);
-        this.uploading++;
-        try {
-            const r = await fetch('/api/files/upload', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ name: `ttk_typing_${uid()}.${ext}`, data: await toBase64(blob) }) });
-            if (!r.ok) throw Error(`서버 응답 ${r.status}`);
-            const { path } = await r.json(); if (!path) throw Error('경로 없음');
-            const url = `/${String(path).replace(/^\/+/, '')}`; this.loose.add(url); return url;
-        } finally { this.uploading--; }
-    }
-    /** 새로 올렸거나 뺀 그림 가운데 어느 카드도 쓰지 않는 파일만 서버에서 지운다. 설정 창이 닫힌 뒤에 부른다(취소하면 되살아난 카드의 그림은 남는다). */
-    async settle() {
-        if (this.isHeld() || this.uploading || !this.loose.size) return;
-        const used = JSON.stringify(this.getSettings().items), drop = [...this.loose].filter(u => !used.includes(u)); this.loose.clear();
-        for (const u of drop) { try { await fetch('/api/files/delete', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ path: u.replace(/^\//, '') }) }); } catch { /* 남아도 동작에는 문제가 없다 */ } }
-    }
-    release(url) { if (/^\/user\/files\/ttk_typing_/.test(url || '')) this.loose.add(url); }
+    settle() { return this.files.settle(); }
 
     // ---- 설정 칸 ----
     /** 디자인 패널에 넣을 것 둘: 들어가는 줄(entry)과 하위 패널(sub).
@@ -126,12 +103,12 @@ export class TypingCards {
             url.addEventListener('input', () => { e.url = safeImageUrl(url.value); urlState.textContent = url.value.trim() && !e.url ? 'https://로 시작하는 그림 주소를 넣어 주세요.' : ''; save(); });
             file.addEventListener('change', async () => {
                 const f = file.files?.[0]; file.value = ''; if (!f) return; pickFile.disabled = true;
-                try { const next = await this.putFile(f); this.release(e.url); e.url = next; e.pic = 'file'; sync(); save(); }
+                try { const next = await this.files.putImage(f); this.files.release(e.url); e.url = next; e.pic = 'file'; sync(); save(); }
                 catch (err) { toast('error', `그림을 올리지 못했습니다: ${err.message}`); } finally { pickFile.disabled = false; this.settle(); }
             });
             fileRow.append(pickFile, file, fileState);
             more.append(select('모양', PIC_SHAPES, () => e.shape, v => { e.shape = v; }), select('자리', LAYOUTS, () => e.layout, v => { e.layout = v; }), range('그림 크기', e, 'picSize', 24, 320, 'px'));
-            pic.append(select('보여 줄 그림', PIC_SOURCES, () => e.pic, v => { this.release(e.url); e.pic = v; e.url = ''; url.value = ''; urlState.textContent = ''; sync(); }), fileRow, urlRow, more);
+            pic.append(select('보여 줄 그림', PIC_SOURCES, () => e.pic, v => { this.files.release(e.url); e.pic = v; e.url = ''; url.value = ''; urlState.textContent = ''; sync(); }), fileRow, urlRow, more);
             words.append(textRow('작은 문구', e, 'eyebrow'), textRow('큰 문구', e, 'text'), range('큰 문구 크기', e, 'textSize', 11, 28, 'px'));
             const grid = el('div', 'ttk-ty-grid'), colors = el('div', 'ttk-ty-colors'); colors.hidden = e.colors !== 'custom';
             for (const [key, text] of EASY_COLORS) { const k = key === 'text' ? 'color' : key, w = el('label', 'ttk-ty-color'), c = el('input'); c.type = 'color'; c.value = e[k]; c.addEventListener('input', () => { e[k] = c.value; save(); }); w.append(c, el('span', '', text)); colors.append(w); }
@@ -170,7 +147,7 @@ export class TypingCards {
                 const { code, localPic } = await encodeTypingCard(card), note = localPic ? ' 내 서버에 있는 그림은 담기지 않아, 받는 사람에게는 캐릭터 프로필 사진으로 보입니다.' : '';
                 if (await copyText(code, `「${card.name}」${note}`)) toast(localPic ? 'info' : 'success', `「${card.name}」 공유 코드를 복사했습니다.${note}`);
             }), btn('복제', () => { if (room()) choose(add(JSON.parse(JSON.stringify(card)), card.name).id); }), btn('삭제', async () => {
-                if (!await confirmAsk(`「${card.name}」을(를) 지울까요?`, { ok: '삭제', danger: true })) return; this.release(card.easy.url); S().items = S().items.filter(x => x.id !== card.id); choose('');
+                if (!await confirmAsk(`「${card.name}」을(를) 지울까요?`, { ok: '삭제', danger: true })) return; this.files.release(card.easy.url); S().items = S().items.filter(x => x.id !== card.id); choose('');
             }, 'ttk-danger'));
             body.append(view, modes, hint, card.mode === 'code' ? codeEditor(card) : easyEditor(card), field('이름', name), tools);
         };
