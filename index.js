@@ -27,6 +27,10 @@ import {Names,normalizeNames} from './names.js';
 import {syncMessageFooters} from './message-footer.js';
 import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,resetFront,syncEditRow} from './message-buttons.js';
 import {syncTyping} from './typing.js';
+import {normalizeTypingCards} from './typing-cards.js';
+import {TypingCards} from './typing-panel.js';
+import {subPanel} from './sub-panel.js';
+import {BrowserTab,normalizeBrowserTab} from './browser-tab.js';
 import {GRAD_PARTS,gradientTargets,gradientCss,resolveStop,weakestContrast,contrast,mixHex} from './gradient.js';
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
 import {prefetchThemes} from './theme-css.js';
@@ -50,15 +54,15 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.25.3';
+const VERSION = '1.26.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false,pages:false};
-let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,pages,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
+let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,pages,typingCards,browserTab,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
 // v0.23: 확장 목록 제목의 작은 다락창(지붕 + 십자 창) 아이콘.
 const ATTIC_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3.5 21 11"/><path d="M5.5 9v11.5h13V9"/><rect x="9" y="10.5" width="6" height="6" rx=".6"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
 const btn=(label,action,cls='')=>{const n=el('button',`ttk-button ${cls}`,label);n.type='button';n.addEventListener('click',action);return n;};
-function merge(raw){const userFonts=normalizeUserFonts(raw?.userFonts);setUserFonts(userFonts);const modules={...DEFAULT_MODULES,...(raw?.modules||{})};const old=raw?.design||{};const migrated=old.theme==='midnight'?'nocturne':old.theme==='sage'?'studio':old.theme;return {modules,userFonts,design:normalizeDesign({...old,theme:migrated}),localization:normalizeLocalization(raw?.localization),promptTranslation:normalizePromptTranslation(raw?.promptTranslation),uiTranslation:normalizeUiTranslation(raw?.uiTranslation),translation:normalizeTranslation(raw?.translation),glossary:normalizeGlossary(raw?.glossary),glossaryPresets:normalizeGlossaryPresets(raw?.glossaryPresets),ghostwrite:normalizeGhostwrite(raw?.ghostwrite),qr:normalizeQrVault(raw?.qr),optimization:normalizeOptimization(raw?.optimization),avatars:normalizeAvatars(raw?.avatars),faces:normalizeFaces(raw?.faces),themeImages:normalizeThemeImages(raw?.themeImages),gallery:normalizeGallery(raw?.gallery),weather:normalizeWeather(raw?.weather),msgButtons:normalizeMsgButtons(raw?.msgButtons),composerButtons:normalizeComposerButtons(raw?.composerButtons),cssDrawer:normalizeCssDrawer(raw?.cssDrawer),names:normalizeNames(raw?.names),snippets:normalizeSnippets(raw?.snippets),botThemes:normalizeBotThemes(raw?.botThemes)};}
+function merge(raw){const userFonts=normalizeUserFonts(raw?.userFonts);setUserFonts(userFonts);const modules={...DEFAULT_MODULES,...(raw?.modules||{})};const old=raw?.design||{};const migrated=old.theme==='midnight'?'nocturne':old.theme==='sage'?'studio':old.theme;return {modules,userFonts,design:normalizeDesign({...old,theme:migrated}),localization:normalizeLocalization(raw?.localization),promptTranslation:normalizePromptTranslation(raw?.promptTranslation),uiTranslation:normalizeUiTranslation(raw?.uiTranslation),translation:normalizeTranslation(raw?.translation),glossary:normalizeGlossary(raw?.glossary),glossaryPresets:normalizeGlossaryPresets(raw?.glossaryPresets),ghostwrite:normalizeGhostwrite(raw?.ghostwrite),qr:normalizeQrVault(raw?.qr),optimization:normalizeOptimization(raw?.optimization),avatars:normalizeAvatars(raw?.avatars),faces:normalizeFaces(raw?.faces),themeImages:normalizeThemeImages(raw?.themeImages),gallery:normalizeGallery(raw?.gallery),weather:normalizeWeather(raw?.weather),msgButtons:normalizeMsgButtons(raw?.msgButtons),composerButtons:normalizeComposerButtons(raw?.composerButtons),cssDrawer:normalizeCssDrawer(raw?.cssDrawer),names:normalizeNames(raw?.names),snippets:normalizeSnippets(raw?.snippets),botThemes:normalizeBotThemes(raw?.botThemes),typingCards:normalizeTypingCards(raw?.typingCards),browserTab:normalizeBrowserTab(raw?.browserTab)};}
 // One module failing must never stop the others: every module start/stop/apply runs inside guard().
 const failed=new Map();
 function guard(name,fn,cleanup){try{return fn();}catch(e){console.error(`[DARAK] ${name} 오류`,e);try{cleanup?.();}catch{}if(!failed.has(name)){failed.set(name,String(e?.message||e).slice(0,160));globalThis.toastr?.error?.(`${name}에서 오류가 나 이 모듈만 멈췄습니다. 다른 모듈은 계속 동작합니다. 자세한 내용은 다락방 설정 맨 위에 있습니다.`,'다락방',{timeOut:9000});}showFailures();}}
@@ -73,7 +77,8 @@ const footerHooks={
  duration:()=>settings.design.replyDuration,
  persona:id=>pairEnabled()&&avatars?.replyPhoto(id,settings.modules.avatars),
  shelf:id=>(settings?.modules?.avatars&&avatars)?avatars.shelfFor(id):null,btnPos:()=>settings?.msgButtons?.position==='top'?'top':'bottom'};
-function applyModules(){guard('디자인',()=>{applyDesign(settings.modules.design,shownDesign());syncDialogueHighlights(settings.modules.design||!!settings.modules.faces);syncStyleMarks();syncMessageFooters(settings.modules.design,footerHooks);syncMessageButtons(settings.modules.design,settings.msgButtons);syncEditRow(settings.modules.design,settings.msgButtons);syncComposerFit(settings.modules.design,settings.composerButtons);syncTyping(settings.modules.design&&settings.design.typing!==false);syncComposerIcons(settings.modules.design);},()=>{teardownDesign();syncMessageFooters(false);syncMessageButtons(false);syncEditRow(false);syncComposerFit(false);syncTyping(false);syncComposerIcons(false);});guard('한글화',syncLocalization);guard('화면 전체 한국어',syncUiTranslation);guard('번역',syncTranslation);guard('대필',syncGhostwrite);guard('QR 보관함',syncQr);guard('통합 조회',syncInventory);guard('모바일 최적화',syncOptimization);guard('프로필 사진',syncAvatars);guard('인물 프로필',syncFaces);guard('테마 이미지 교체',syncThemeImages);guard('이미지 모아보기',syncGallery);guard('날씨·분위기',syncWeather);guard('CSS 서랍',syncCssDrawer);guard('이름 치환',syncNames);guard('조각 프롬프트',syncSnippets);guard('찾기 · 발췌',syncPages);}
+const typingHooks={card:()=>typingCards?.active()||null,picture:()=>{const k=avatars?.personaKey()||'';return k?`/thumbnail?type=persona&file=${encodeURIComponent(k.slice(8))}`:'';}};
+function applyModules(){guard('디자인',()=>{applyDesign(settings.modules.design,shownDesign());syncDialogueHighlights(settings.modules.design||!!settings.modules.faces);syncStyleMarks();syncMessageFooters(settings.modules.design,footerHooks);syncMessageButtons(settings.modules.design,settings.msgButtons);syncEditRow(settings.modules.design,settings.msgButtons);syncComposerFit(settings.modules.design,settings.composerButtons);syncTyping(settings.modules.design&&settings.design.typing!==false,typingHooks);syncComposerIcons(settings.modules.design);},()=>{teardownDesign();syncMessageFooters(false);syncMessageButtons(false);syncEditRow(false);syncComposerFit(false);syncTyping(false);syncComposerIcons(false);});guard('한글화',syncLocalization);guard('화면 전체 한국어',syncUiTranslation);guard('번역',syncTranslation);guard('대필',syncGhostwrite);guard('QR 보관함',syncQr);guard('통합 조회',syncInventory);guard('모바일 최적화',syncOptimization);guard('프로필 사진',syncAvatars);guard('인물 프로필',syncFaces);guard('테마 이미지 교체',syncThemeImages);guard('이미지 모아보기',syncGallery);guard('날씨·분위기',syncWeather);guard('CSS 서랍',syncCssDrawer);guard('이름 치환',syncNames);guard('조각 프롬프트',syncSnippets);guard('찾기 · 발췌',syncPages);guard('입력 중 표시',()=>typingCards?.repaint());guard('탭 · 앱 아이콘',()=>{browserTab?.apply();});}
 function changed(){applyModules();save();}
 // v1.22.5: 디자인 파일 가져오기. 파일에 든 항목을 보여 주고 고른 것만 넣는다. 인물 목록은 남의 파일일 수 있어 처음에는 꺼 둔다.
 const IMPORT_MAX=10*1024*1024;
@@ -879,7 +884,7 @@ function build(){
  const iconSection=el('details','ttk-subsection');iconSection.append(el('summary','','상단·하단 아이콘 디자인'));
  iconSection.append(el('p','ttk-note','위쪽 메뉴와 입력창 아이콘을 선 아이콘으로 바꿉니다. 윤곽형은 선만, 부드러운 버튼형은 옅은 바탕, 미니멀형은 작고 옅게 표시합니다. 버튼 기능과 클릭 동작은 유지합니다.'));
  const iconStyleRow=el('label','ttk-field');iconStyleRow.append(el('strong','','아이콘 스타일'));const iconStyle=el('select');for(const [value,label] of [['outline','윤곽형'],['soft','부드러운 버튼형'],['minimal','미니멀형']]){const o=el('option','',label);o.value=value;iconStyle.append(o)}iconStyle.addEventListener('change',()=>{settings.design.iconStyle=iconStyle.value;changed()});iconStyleRow.append(iconStyle);iconSection.append(iconStyleRow);
- const iconToneRow=el('label','ttk-field');iconToneRow.append(el('strong','','아이콘 색상'));const iconTone=el('select');for(const [value,label] of [['neutral','중립색 (기본)'],['accent','테마 강조색']]){const o=el('option','',label);o.value=value;iconTone.append(o)}iconTone.addEventListener('change',()=>{settings.design.iconTone=iconTone.value;changed()});iconToneRow.append(iconTone);iconSection.append(iconToneRow);controls.append(iconSection);
+ const iconToneRow=el('label','ttk-field');iconToneRow.append(el('strong','','아이콘 색상'));const iconTone=el('select');for(const [value,label] of [['neutral','중립색 (기본)'],['accent','테마 강조색']]){const o=el('option','',label);o.value=value;iconTone.append(o)}iconTone.addEventListener('change',()=>{settings.design.iconTone=iconTone.value;changed()});iconToneRow.append(iconTone);iconSection.append(iconToneRow);
  // ---- 메시지 버튼 고르기 (v0.24.0) ----
  const mbSection=el('details','ttk-subsection');mbSection.append(el('summary','','메시지 버튼 고르기'));
  mbSection.append(el('p','ttk-note','메시지 버튼 중 앞줄에 둘 것을 고릅니다. 켜지 않은 버튼은 ⋯ 안에 접힙니다. 숨기거나 순서를 바꾸지는 않습니다.'));
@@ -893,8 +898,7 @@ function build(){
   for(const k of keys){const b=el('button','ttk-chip',cfg.seen[k].label);b.type='button';const on=isFront(cfg,k);b.setAttribute('aria-pressed',String(on));b.addEventListener('click',()=>{setFront(cfg,k,!isFront(cfg,k));b.setAttribute('aria-pressed',String(isFront(cfg,k)));changed();});mbList.append(b);}}
  const mbActions=el('div','ttk-actions');mbActions.append(btn('버튼 다시 읽기',()=>{scanButtons(settings.msgButtons);renderMb();changed();}),btn('기본값으로',()=>{resetFront(settings.msgButtons);renderMb();changed();}));mbSection.append(mbActions);
  mbSection.addEventListener('toggle',()=>{if(mbSection.open){paintMbPos();if(scanButtons(settings.msgButtons))save();renderMb();}});
- controls.append(mbSection);
- // v1.12.0: 입력창 버튼 — 아이콘 크기를 상단 메뉴에 맞추고, 보일 버튼과 확장 메뉴에서 꺼낼 항목을 고른다.
+  // v1.12.0: 입력창 버튼 — 아이콘 크기를 상단 메뉴에 맞추고, 보일 버튼과 확장 메뉴에서 꺼낼 항목을 고른다.
  const sfSection=el('details','ttk-subsection');sfSection.append(el('summary','','입력창 버튼'));
  const {row:sfFitRow,box:sfFit}=checkRow('아이콘 크기를 상단 메뉴에 맞추기','상단 아이콘이 작아지면 같이 작아집니다. 버튼 칸의 너비와 정렬은 그대로입니다.');sfFit.addEventListener('change',()=>{settings.composerButtons.fit=sfFit.checked;changed();});sfSection.append(sfFitRow);
   sfSection.append(el('strong','','입력창 줄에 둘 버튼 (끄면 숨김)'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
@@ -907,7 +911,6 @@ function build(){
   for(const it of items){const b=el('button','ttk-chip',it.label);b.type='button';b.setAttribute('aria-pressed',String(isPinned(cfg,it.key)));b.addEventListener('click',()=>{setPinned(cfg,it.key,!isPinned(cfg,it.key));b.setAttribute('aria-pressed',String(isPinned(cfg,it.key)));changed();});sfPinList.append(b);}}
  const sfActions=el('div','ttk-actions');sfActions.append(btn('버튼 다시 읽기',()=>{scanComposerButtons(settings.composerButtons);renderSf();changed();}),btn('모두 줄에 꺼내기',()=>{settings.composerButtons.hidden=[];renderSf();changed();}));sfSection.append(sfActions);
  sfSection.addEventListener('toggle',()=>{if(sfSection.open){if(scanComposerButtons(settings.composerButtons))save();renderSf();}});
- controls.append(sfSection);
  // v1.18.0: 첫 글자 장식·화면 효과·입력 중 표시는 '입력창 버튼' 아래에 흩어져 있어 그 묶음처럼 보였다. '화면 효과' 묶음으로 따로 모은다.
  const fxSection=el('details','ttk-subsection ttk-fx-section');fxSection.append(el('summary','','화면 효과'));
  const {row:dropRow,box:dropCap}=checkRow('첫 글자 장식','스튜디오 테마에서 문단 첫 글자를 크게(드롭캡)');dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});fxSection.append(dropRow);
@@ -915,7 +918,12 @@ function build(){
  const mkChk=(label,desc,key)=>{const {row:l,box:c}=checkRow(label,desc);c.addEventListener('change',()=>{settings.design[key]=c.checked;changed()});fxRow.append(l);return c;};
  const grainBox=mkChk('필름 그레인','화면 위에 아주 옅은 알갱이','grain'),vigBox=mkChk('비네트','화면 가장자리를 살짝 어둡게','vignette');
  const enterLine=el('label','ttk-field'),enterSel=el('select');enterSel.setAttribute('aria-label','새 응답 등장 효과');for(const [v,t] of [['off','없음'],['fade','서서히 나타나기'],['rise','아래에서 떠오르기']])enterSel.append(new Option(t,v));enterSel.addEventListener('change',()=>{settings.design.entrance=enterSel.value;changed()});enterLine.append(el('strong','','새 응답 등장 효과'),enterSel);fxRow.append(enterLine,fxDiagRow(el,btn));fxSection.append(fxRow);
-  const {row:typeRow,box:typeBox}=checkRow('입력 중 표시','AI가 응답을 쓰는 동안 표시');typeBox.addEventListener('change',()=>{settings.design.typing=typeBox.checked;changed()});fxSection.append(typeRow);controls.append(fxSection);
+  const {row:typeRow,box:typeBox}=checkRow('입력 중 표시','AI가 응답을 쓰는 동안 표시');typeBox.addEventListener('change',()=>{settings.design.typing=typeBox.checked;changed()});controls.append(fxSection);
+ // v1.26.0: 아이콘과 버튼 설정은 자주 바꾸지 않아 하위 패널 하나로 모았다.
+ const ib=subPanel({section,title:'아이콘 · 버튼',note:'상단·하단 아이콘 · 메시지 버튼 · 입력창 버튼',searchable:true,onOpen:()=>{for(const d of [iconSection,mbSection,sfSection])d.open=true;}});ib.sub.append(iconSection,mbSection,sfSection);controls.append(ib.entry,ib.sub);
+ // v1.26.0: 입력 중 표시는 꾸미는 칸이 길어 하위 패널로 뺐다. 디자인 패널에는 들어가는 줄 하나만 둔다.
+ if(typingCards)controls.append(...typingCards.buildPanel({section,switchRow:typeRow,isOn:()=>settings.design.typing!==false}));else fxSection.append(typeRow);
+ if(browserTab)controls.append(...browserTab.buildPanel({section,checkRow}));
  function syncPreview(){const d=settings.design,c=d.custom;preview.dataset.theme=d.theme;preview.dataset.porcelainVariant=d.theme==='porcelain'?(c.border.toLowerCase()==='#c5b18a'?'trim':c.accent.toLowerCase()==='#153e82'?'royal':'classic'):'';for(const [key,value] of Object.entries(c))preview.style.setProperty(`--pv-${key}`,value);preview.style.setProperty('--pv-font',FONTS[d.font].family);preview.style.setProperty('--pv-dialogue-font',FONTS[d.dialogueFont].family);preview.style.setProperty('--pv-dialogue-color',d.dialogueColors[d.theme]||followDialogue(d.theme,c.accent));preview.style.setProperty('--pv-marker',d.markerColors?.[d.theme]||c.accent);{const mp=d.markerStrength?.[d.theme]??MARKER_PCT_DEFAULT;preview.style.setProperty('--pv-marker-pct',`${mp}%`);preview.style.setProperty('--pv-marker-dlg-pct',`${Math.round(mp/2)}%`);}preview.style.setProperty('--pv-size',`${d.size}px`);preview.style.setProperty('--pv-line',d.lineHeight);preview.style.setProperty('--pv-tracking',`${d.letterSpacing}px`);preview.style.setProperty('--pv-para',`${d.paragraphSpacing}px`);
   const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),em=emphasisOf(d.font,ns.weight);
   const setv=(k,v)=>v===null||v===undefined?preview.style.removeProperty(k):preview.style.setProperty(k,String(v));
@@ -961,8 +969,8 @@ function beginEdit(){if(hold)return;committed=settings;settings=merge(JSON.parse
 // v1.22.5: 모델에게 받은 화면 번역도 비용이 든 결과라 「취소」 대상에서 뺀다. 편집본과 확정본에 함께 적고 바로 저장한다.
 const resultTargets=key=>hold&&committed?[settings[key],committed[key]]:[settings[key]];
 const saveResults=()=>ctxRef?.saveSettingsDebounced?.();
-function commitEdit(){if(!hold)return;closeBotEdit(settings);botEdit=null;hold=false;inWindow=false;const had=pending;pending=false;committed=null;ctxRef.extensionSettings[KEY]=settings;if(settings.modules.design)guard('디자인',()=>applyDesign(true,shownDesign()));if(had)ctxRef.saveSettingsDebounced();faces?.settle();}
-function rollbackEdit(){if(!hold)return;botEdit=null;hold=false;inWindow=false;pending=false;settings=committed;committed=null;setUserFonts(settings.userFonts);ctxRef.extensionSettings[KEY]=settings;applyModules();faces?.settle();}
+function commitEdit(){if(!hold)return;closeBotEdit(settings);botEdit=null;hold=false;inWindow=false;const had=pending;pending=false;committed=null;ctxRef.extensionSettings[KEY]=settings;if(settings.modules.design)guard('디자인',()=>applyDesign(true,shownDesign()));if(had)ctxRef.saveSettingsDebounced();faces?.settle();typingCards?.settle();browserTab?.settle();}
+function rollbackEdit(){if(!hold)return;botEdit=null;hold=false;inWindow=false;pending=false;settings=committed;committed=null;setUserFonts(settings.userFonts);ctxRef.extensionSettings[KEY]=settings;applyModules();faces?.settle();typingCards?.settle();browserTab?.settle();}
 // 확장 설정 목록에는 시작 버튼만 둡니다. 설정 자체는 요술봉 메뉴의 「다락방」 또는 이 버튼으로 연 창에서 바꿉니다.
 function buildLauncher(){
  const root=el('div','ttk-launcher');root.id='ttk-launcher';
@@ -990,6 +998,8 @@ async function main(){
  guard('테마 이미지 교체',()=>{themeImages=new ThemeImages({getSettings:()=>settings.themeImages,save:()=>save()});});
  guard('이미지 모아보기',()=>{gallery=new Gallery({getSettings:()=>settings.gallery,save:()=>save()});});
  guard('날씨·분위기',()=>{weather=new Weather({getSettings:()=>settings.weather,save:()=>save()});});
+ guard('탭 · 앱 아이콘',()=>{browserTab=new BrowserTab({getSettings:()=>settings.browserTab,save:()=>save(),isHeld:()=>hold,isOn:()=>settings.modules.design,targets:()=>resultTargets('browserTab'),saveNow:saveResults});});
+ guard('입력 중 표시',()=>{typingCards=new TypingCards({getSettings:()=>settings.typingCards,save:()=>save(),isHeld:()=>hold});});
  guard('CSS 서랍',()=>{cssDrawer=new CssDrawer({getSettings:()=>settings.cssDrawer,save:()=>save(),getDarakTheme:()=>settings.modules.design?displayedTheme()||shownDesign().theme:null,darakThemeNames:THEMES});});
  guard('이름 치환',()=>{names=new Names({getSettings:()=>settings.names,save:()=>save()});});
  guard('통합 조회',()=>{inventory=new Inventory({getToolkit:()=>({design:settings.modules.design,translation:settings.modules.translation}),selfFolder:SELF_FOLDER});});
