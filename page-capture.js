@@ -78,6 +78,9 @@ const URLS = /url\((?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)"']*))\)/g;
 // 메시지의 뼈대. 이 태그들만 화면에서 잰 크기로 고정하고, 안쪽은 원래 지정한 크기(자동 · % · 1fr)로 옮긴다.
 // 안쪽까지 고정하면 붙인 곳에 글꼴이 없을 때 상태창처럼 칸이 좁은 글이 줄바꿈되고 잘린다.
 const FIXED = '.mes,.mes_block,.mes_text,.ttk-tr,.ttk-tr-text,#chat,#sheld';
+// 코드에서는 본문의 폭도 고정하지 않는다. 화면이 좁으면 틀은 통째로 줄이고, 본문은 원래 글자 크기로 줄만 다시 나눈다.
+const FIXED_CODE = '.mes,.mes_block,#chat,#sheld', FLUID = '.mes_text,.ttk-tr';
+const fitScale = w => `min(1,tan(atan2(100cqw,${w}px)))`, fitBack = w => `max(1,tan(atan2(${w}px,100cqw)))`;
 const SIZES = ['width', 'height', 'top', 'left', 'right', 'bottom', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'grid-template-columns', 'grid-template-rows', 'transform-origin'];
 // 코드를 붙인 사이트가 태그 이름으로 거는 규칙(사진 여백, 문단 간격, 표 테두리 등)을 막는다.
 // 바꿔도 모양이 같은 태그는 div·span으로 옮기고, 바꿀 수 없는 사진과 표는 기본값과 같아도 적는다.
@@ -87,7 +90,8 @@ const HELD = /^(?:display|float|clear|position|opacity|box-sizing|box-shadow|ver
 const HELD_IMG = /^(?!color|font|letter|line|text|white|word|overflow-wrap|border-(?:collapse|spacing)|table)/;
 
 class Inliner {
-    constructor(doc, { code, art }) {
+    constructor(doc, { code, art, width = 0 }) {
+        this.fixed = code ? FIXED_CODE : FIXED; this.width = width;
         this.doc = doc; this.win = doc.defaultView; this.code = code; this.art = art;
         this.out = document.implementation.createHTMLDocument(''); this.defaults = new Map(); this.urls = new Set();
         this.blank = doc.createElement('iframe'); this.blank.style.cssText = 'position:absolute!important;width:300px!important;height:100px!important;visibility:hidden!important'; doc.body.append(this.blank);
@@ -96,7 +100,7 @@ class Inliner {
     done() { this.blank.remove(); }
     /** 화면에서 잰 값이 아니라 스타일에 적힌 크기를 모은다. 보이지 않는 태그의 계산값은 auto나 %로 남는 것을 쓴다. */
     measure(sheld) {
-        this.sizes = new Map(); const boxed = new Set(), all = [...sheld.querySelectorAll('*')].filter(e => e.namespaceURI !== SVG && !e.matches(FIXED));
+        this.sizes = new Map(); const boxed = new Set(), all = [...sheld.querySelectorAll('*')].filter(e => e.namespaceURI !== SVG && !e.matches(this.fixed));
         const keep = (el, k, get) => { const m = this.sizes.get(el) || {}; m[k] = Object.fromEntries(SIZES.map(p => [p, get(p)])); this.sizes.set(el, m); };
         // 컨테이너 쿼리 안쪽은 숨기면 다른 규칙이 걸린다. 숨기지 않고도 읽을 수 있는 브라우저에서만 따로 읽는다.
         for (const e of [sheld, ...sheld.querySelectorAll('*')]) if (boxed.has(e.parentElement) || !/^(?:normal)?$/.test(this.win.getComputedStyle(e.parentElement).containerType || '')) boxed.add(e);
@@ -105,7 +109,7 @@ class Inliner {
         try {
             for (const e of sheld.querySelectorAll('*')) {
                 if (boxed.has(e) || e.namespaceURI === SVG) continue;
-                for (const k of e.matches(FIXED) ? ['::before', '::after'] : ['self', '::before', '::after']) { const cs = this.win.getComputedStyle(e, k === 'self' ? null : k); if (k === 'self' || !/^(?:none|normal|)$/.test(cs.content)) keep(e, k, p => cs.getPropertyValue(p)); }
+                for (const k of e.matches(this.fixed) ? ['::before', '::after'] : ['self', '::before', '::after']) { const cs = this.win.getComputedStyle(e, k === 'self' ? null : k); if (k === 'self' || !/^(?:none|normal|)$/.test(cs.content)) keep(e, k, p => cs.getPropertyValue(p)); }
             }
         } finally { if (was === null) sheld.removeAttribute('style'); else sheld.setAttribute('style', was); }
     }
@@ -147,11 +151,14 @@ class Inliner {
             put('grid-template-columns'); put('grid-template-rows'); if (turned) put('transform-origin');
             return out.join(';');
         }
+        // 위아래를 꽉 채운 배경판은 높이 대신 양 끝을 적어, 본문이 길어지면 함께 늘어나게 한다
+        const spans = this.code && tag !== 'img' && pos === 'absolute' && [cs.top, cs.bottom].every(v => px(v) && Math.abs(parseFloat(v)) <= 40);
+        if (spans) out.push(`bottom:${cs.bottom}`);
         if (pos === 'absolute' || pos === 'fixed') { for (const k of ['top', 'left']) if (px(cs[k])) out.push(`${k}:${cs[k]}`); }
         else if (pos === 'relative' || pos === 'sticky') for (const k of ['top', 'left']) if (px(cs[k]) && cs[k] !== '0px') out.push(`${k}:${cs[k]}`);
         if (box && !inline) {
             if (px(cs.width)) out.push(`width:${cs.width}`);
-            if (px(cs.height)) out.push(`${grows && this.code ? 'min-height' : 'height'}:${cs.height}`);
+            if (px(cs.height) && !spans) out.push(`${grows && this.code ? 'min-height' : 'height'}:${cs.height}`);
         }
         if (turned) out.push(`transform-origin:${cs.transformOrigin}`);
         if (this.code && /px/.test(cs.gridTemplateRows)) out.push(`grid-template-rows:${cs.gridTemplateRows.replace(/(?<![\w.(])([\d.]+px)/g, 'minmax($1,auto)')}`);
@@ -199,7 +206,13 @@ class Inliner {
         }
         if (['td', 'th'].includes(tag)) for (const a of ['colspan', 'rowspan']) if (el.hasAttribute(a)) n.setAttribute(a, el.getAttribute(a));
         const size = tag === 'img' || cs.position === 'fixed' ? null : this.sizes.get(el)?.self;
-        let style = this.css(cs, tag, parentCs, true, el.matches(FIXED), size);
+        let style = this.css(cs, tag, parentCs, true, el.matches(this.fixed), size);
+        if (this.code && el.id === 'sheld') style += `;zoom:${fitScale(this.width)}`;
+        if (this.code && el.matches(FLUID) && !el.parentElement.closest(FLUID) && /^auto$|%/.test(size?.width || '')) {
+            style += `;zoom:${fitBack(this.width)}`;
+            // 바깥 여백은 틀과 함께 줄인다. 계산식을 못 읽는 곳을 위해 원래 값 뒤에 덧붙인다.
+            for (const k of ['padding', 'margin']) for (const d of ['top', 'right', 'bottom', 'left']) { const v = cs.getPropertyValue(`${k}-${d}`); if (/px$/.test(v) && v !== '0px' && size[`${k}-${d}`] !== 'auto') style += `;${k}-${d}:calc(${v}*${fitScale(this.width)})`; }
+        }
         // 단추는 너비가 글자에 맞춰지고 글자가 세로 가운데에 온다. 다른 태그로 옮기면 사라지는 성질이라 적어 준다.
         if (name === 'button') { if (size?.width === 'auto' && !/flex|grid/.test(parentCs?.display || '')) style += ';width:fit-content'; if (/^(?:inline-)?block$/.test(cs.display)) style += ';align-content:center'; }
         n.setAttribute('style', style);
@@ -243,12 +256,12 @@ export async function inlineFrame(frame, { code = false, art = true, only = null
     const doc = frame.contentDocument, win = doc.defaultView, sheld = doc.getElementById('sheld'), chat = doc.getElementById('chat');
     const all = [...chat.querySelectorAll(':scope > .mes')], hide = only ? all.filter((_, i) => !only.includes(i)) : [];
     hide.forEach(m => { m.style.setProperty('display', 'none', 'important'); });
-    const box = chat.getBoundingClientRect(), work = new Inliner(doc, { code, art });
+    const box = chat.getBoundingClientRect(), work = new Inliner(doc, { code, art, width: Math.ceil(box.width) });
     try {
         const root = work.out.createElement('div'), bodyCs = win.getComputedStyle(doc.body), htmlCs = win.getComputedStyle(doc.documentElement);
         const paint = [bodyCs, htmlCs].find(c => c.backgroundImage !== 'none' || !/^(?:transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(c.backgroundColor));
         const tint = htmlCs.getPropertyValue('--ttk-bg').trim() || htmlCs.getPropertyValue('--SmartThemeBlurTintColor').trim() || '#222';
-        root.setAttribute('style', `position:relative;box-sizing:border-box;width:${Math.ceil(box.width)}px;${code ? 'max-width:100%;overflow-x:auto;margin:0 auto;' : `height:${Math.ceil(box.height)}px;overflow:hidden;`}background-color:${paint && !/rgba\(.*, 0\)|transparent/.test(paint.backgroundColor) ? paint.backgroundColor : tint};${paint && paint.backgroundImage !== 'none' ? `background-image:${work.noteUrls(paint.backgroundImage)};background-size:${paint.backgroundSize};background-repeat:${paint.backgroundRepeat};` : ''}`);
+        root.setAttribute('style', `position:relative;box-sizing:border-box;width:${Math.ceil(box.width)}px;${code ? `width:min(${Math.ceil(box.width)}px,100vw);max-width:100%;container-type:inline-size;overflow-x:auto;margin:0 auto;-webkit-text-size-adjust:100%;text-size-adjust:100%;` : `height:${Math.ceil(box.height)}px;overflow:hidden;`}background-color:${paint && !/rgba\(.*, 0\)|transparent/.test(paint.backgroundColor) ? paint.backgroundColor : tint};${paint && paint.backgroundImage !== 'none' ? `background-image:${work.noteUrls(paint.backgroundImage)};background-size:${paint.backgroundSize};background-repeat:${paint.backgroundRepeat};` : ''}`);
         work.measure(sheld); root.append(work.walk(sheld, null));
         const map = new Map(); let lost = 0;
         const photos = [...root.querySelectorAll('img')];
