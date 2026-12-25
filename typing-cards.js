@@ -216,7 +216,8 @@ const BASE_CSS = `:host{display:block}
 :where(.typing_indicator *){box-sizing:border-box}
 :where(.typing_indicator img){max-width:100%}
 :where(.typing-indicator-avatar){width:40px;height:40px;object-fit:cover}`;
-const CALM_CSS = '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}';
+// 맨 바깥을 fixed·absolute로 두면 높이가 0이 되어 보이지 않으므로 늘 제자리에 놓는다. 안쪽 장식은 자유롭게 겹칠 수 있다.
+const LAST_CSS = '.typing_indicator{position:relative!important}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}';
 /** 카드 하나를 그린 노드. @returns {{node:HTMLElement, removed:string[]}} */
 export function renderTypingCard(card, vars) {
     const code = codeOf(card), { nodes, style, removed } = cleanHtml(fillHtml(code.html, vars)), css = splitCss(fillCss(`${code.css}${style}`, vars));
@@ -225,7 +226,7 @@ export function renderTypingCard(card, vars) {
     const host = document.createElement('div'); host.className = 'ttk-typing-host'; host.setAttribute('aria-hidden', 'true');
     const root = host.attachShadow({ mode: 'open' }), box = document.createElement('div'); box.className = 'typing_indicator'; box.append(nodes);
     // 닫는 괄호가 빠진 CSS가 뒤의 규칙까지 망가뜨리지 않게 style을 나눈다.
-    for (const text of [BASE_CSS, css.rules, CALM_CSS]) { const s = document.createElement('style'); s.textContent = text; root.append(s); }
+    for (const text of [BASE_CSS, css.rules, LAST_CSS]) { const s = document.createElement('style'); s.textContent = text; root.append(s); }
     root.append(box); node.append(host);
     return { node, removed };
 }
