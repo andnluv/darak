@@ -280,3 +280,42 @@ export function outsideHosts(card) {
     return [...hosts];
 }
 export const sameCard = (a, b) => JSON.stringify(shareableCard({ ...a, name: '' }).data) === JSON.stringify(shareableCard({ ...b, name: '' }).data);
+
+// ---- 파일 (v1.26.1) ----
+// 공유 코드는 메신저의 글자 수 제한에 걸릴 수 있어 파일로도 주고받는다. 파일에는 내가 올린 그림도 함께 담는다.
+const FILE_FORMAT = 'darak-typing', MY_PIC = /\/?user\/files\/ttk_typing_[\w.-]+/g, SLOT = /^\/user\/files\/ttk_typing_embed-\d+$/;
+export const TYPING_FILE_MAX = 40 * 1024 * 1024, TYPING_FILE_PICS = 10;
+/** 카드가 쓰는, 내가 올린 그림의 주소 */
+export const picturesOf = card => [...new Set((JSON.stringify([card.easy?.url, card.html, card.css]).match(MY_PIC) || []).map(u => `/${u.replace(/^\//, '')}`))];
+/** @param {(url:string)=>Promise<string>} read 그림 주소를 data URL로 읽는 함수. @returns {{text:string, lost:number}} lost: 담지 못한 그림 수 */
+export async function cardToFile(card, read) {
+    const pics = {}, slots = new Map(); let lost = 0;
+    for (const url of picturesOf(card)) {
+        try { if (slots.size >= TYPING_FILE_PICS) throw Error('개수 초과'); const data = await read(url), slot = `/user/files/ttk_typing_embed-${slots.size + 1}`; if (!/^data:image\//.test(data)) throw Error('그림이 아님'); slots.set(url, slot); pics[slot] = data; } catch { lost++; }
+    }
+    const keep = (text, fall) => text.replace(MY_PIC, u => slots.get(`/${u.replace(/^\//, '')}`) || fall), c = normalizeTypingCard(card), e = { ...c.easy };
+    if (e.pic === 'file') { e.url = keep(e.url, ''); if (!e.url) e.pic = 'avatar'; }
+    // 담은 그림은 남기고, 그 밖에 내 서버에만 있는 주소는 공유 코드와 같이 캐릭터 프로필로 바꾼다.
+    const rest = text => keep(text, '{{char_avatar_url}}').replace(LOCAL_PIC, u => SLOT.test(`/${u.replace(/^\//, '')}`) ? u : '{{char_avatar_url}}');
+    if (e.pic === 'url' && rest(e.url) !== e.url) { e.pic = 'avatar'; e.url = ''; lost++; }
+    return { text: JSON.stringify({ format: FILE_FORMAT, version: 1, card: { name: c.name, mode: c.mode, easy: e, html: rest(c.html), css: rest(c.css) }, pics }), lost };
+}
+/** 파일 내용을 읽는다. 공유 코드를 그대로 담은 글 파일도 된다. put: data URL을 내 서버에 올리고 주소를 돌려주는 함수
+ *  @returns {{cards:object[], bad:number, pics:()=>Promise<number>}} pics(): 가져오기로 정한 뒤 그림을 올려 카드에 채운다. 못 올린 수를 돌려준다. */
+export async function readCardFile(text, put) {
+    let v = null; try { v = JSON.parse(text); } catch { /* 글 파일일 수 있다 */ }
+    if (v?.format !== FILE_FORMAT) return { ...await decodeTypingCards(text), pics: async () => 0 };
+    if (v.version !== 1 || !v.card || typeof v.card !== 'object') return { cards: [], bad: 1, pics: async () => 0 };
+    const card = normalizeTypingCard({ ...v.card, id: undefined }), all = v.pics && typeof v.pics === 'object' ? v.pics : {};
+    return { cards: [card], bad: 0, pics: async () => {
+        let lost = 0;
+        for (const slot of picturesOf(card).slice(0, TYPING_FILE_PICS)) {
+            let url = ''; const data = SLOT.test(slot) && Object.hasOwn(all, slot) ? all[slot] : '';
+            try { if (!/^data:image\/(png|gif|jpeg|webp|avif);base64,/.test(data)) throw Error('그림 없음'); url = await put(data); } catch { lost++; }
+            const swap = (t, fall) => t.replace(MY_PIC, u => `/${u.replace(/^\//, '')}` === slot ? url || fall : u);
+            card.html = swap(card.html, '{{char_avatar_url}}'); card.css = swap(card.css, '{{char_avatar_url}}'); card.easy.url = swap(card.easy.url, '');
+            if (card.easy.pic === 'file' && !card.easy.url) card.easy.pic = 'avatar';
+        }
+        return lost;
+    } };
+}

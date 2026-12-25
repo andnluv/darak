@@ -1,6 +1,6 @@
 /** DARAK — 「입력 중 표시」 하위 패널 (v1.26.0). 디자인 패널에서 한 줄을 눌러 들어갑니다.
  *  표시를 만들고 고르는 화면만 맡습니다(코드에서는 저장한 표시 하나를 카드라고 부릅니다). 저장 형식과 그리기는 typing-cards.js, 가이드 글은 typing-guide.js에 있습니다. */
-import { TYPING_CARD_MAX, TYPING_NAME_MAX, TYPING_HTML_MAX, TYPING_CSS_MAX, TYPING_TEXT_MAX, PIC_SOURCES, PIC_SHAPES, LAYOUTS, LOADERS, EASY_COLORS, normalizeTypingCard, activeCard, easyToCode, codeOf, renderTypingCard, encodeTypingCard, decodeTypingCards, outsideHosts, sameCard, safeImageUrl } from './typing-cards.js';
+import { TYPING_CARD_MAX, TYPING_NAME_MAX, TYPING_HTML_MAX, TYPING_CSS_MAX, TYPING_TEXT_MAX, PIC_SOURCES, PIC_SHAPES, LAYOUTS, LOADERS, EASY_COLORS, normalizeTypingCard, activeCard, easyToCode, codeOf, renderTypingCard, encodeTypingCard, decodeTypingCards, outsideHosts, sameCard, safeImageUrl, picturesOf, cardToFile, readCardFile, TYPING_FILE_MAX } from './typing-cards.js';
 import { GUIDE_VARS, GUIDE_COLORS, GUIDE_RULES, guideText } from './typing-guide.js';
 import { typingVars } from './typing.js';
 import { UserFiles } from './user-files.js';
@@ -42,19 +42,41 @@ export class TypingCards {
         const freeName = base => { const names = new Set(S().items.map(x => x.name)); if (!names.has(base)) return base; for (let i = 2; ; i++) { const n = `${base.slice(0, TYPING_NAME_MAX - 4)} ${i}`; if (!names.has(n)) return n; } };
         const add = (raw, name) => { const card = normalizeTypingCard({ ...raw, id: undefined, name: freeName(name) }); S().items.push(card); return card; };
 
-        const importCode = async () => {
-            const text = await inputAsk('DARAK-TYPING-1:로 시작하는 공유 코드를 붙여 넣으세요. 앞뒤에 다른 글이 있어도 코드만 찾아 읽습니다.', '', { ok: '가져오기', multiline: true }); if (text === null || !text.trim()) return;
-            const { cards, bad } = await decodeTypingCards(text);
-            if (!cards.length) { toast('error', bad ? '공유 코드를 읽지 못했습니다. 코드가 잘리지 않았는지 확인해 주세요.' : '공유 코드를 찾지 못했습니다. DARAK-TYPING-1:로 시작하는 글자를 통째로 붙여 넣어 주세요.'); return; }
-            const fresh = cards.filter(c => !S().items.some(x => sameCard(x, c))), dup = cards.length - fresh.length;
+        const dataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+        /** 공유 코드와 파일이 함께 쓰는 가져오기. withPics: 그림이 든 파일은 그림만 다를 수 있어 같은 표시인지 따지지 않는다. */
+        const importCards = async ({ cards, bad, pics }) => {
+            const withPics = cards.some(c => picturesOf(c).length), fresh = withPics ? cards : cards.filter(c => !S().items.some(x => sameCard(x, c))), dup = cards.length - fresh.length;
             if (!fresh.length) { const same = S().items.find(x => sameCard(x, cards[0])); toast('info', `이미 있는 표시입니다: 「${same.name}」`); choose(same.id); return; }
             const hosts = [...new Set(fresh.flatMap(outsideHosts))];
             if (hosts.length && !await confirmAsk(`${fresh.map(c => `「${c.name}」`).join(', ')}\n\n그림이나 글꼴을 아래 사이트에서 받아 옵니다. 표시가 보일 때마다 그 사이트에 접속합니다.\n${hosts.slice(0, 8).join('\n')}${hosts.length > 8 ? `\n그 밖에 ${hosts.length - 8}곳` : ''}`, { ok: '가져오기' })) return;
             const space = TYPING_CARD_MAX - S().items.length; if (space <= 0) { room(); return; }
-            const added = fresh.slice(0, space).map(c => add(c, c.name)); choose(added[0].id);
-            toast('success', [`입력 중 표시 ${added.length}개를 가져왔습니다.`, dup && `이미 있는 것 ${dup}개`, fresh.length > space && `저장 공간 부족으로 ${fresh.length - space}개 제외`, bad && `읽지 못한 코드 ${bad}개`].filter(Boolean).join(' · '));
+            const lost = await pics?.() || 0, added = fresh.slice(0, space).map(c => add(c, c.name)); choose(added[0].id);
+            toast(lost ? 'warning' : 'success', [`입력 중 표시 ${added.length}개를 가져왔습니다.`, dup && `이미 있는 것 ${dup}개`, fresh.length > space && `저장 공간 부족으로 ${fresh.length - space}개 제외`, bad && `읽지 못한 코드 ${bad}개`, lost && `넣지 못한 그림 ${lost}장은 캐릭터 프로필로 보입니다.`].filter(Boolean).join(' · '));
         };
-        top.append(btn('새로 만들기', () => { if (room()) choose(add({}, '내 표시').id); }), btn('공유 코드 붙여넣기', importCode));
+        const importCode = async () => {
+            const text = await inputAsk('DARAK-TYPING-1:로 시작하는 공유 코드를 붙여 넣으세요. 앞뒤에 다른 글이 있어도 코드만 찾아 읽습니다.', '', { ok: '가져오기', multiline: true }); if (text === null || !text.trim()) return;
+            const got = await decodeTypingCards(text);
+            if (!got.cards.length) { toast('error', got.bad ? '공유 코드를 읽지 못했습니다. 코드가 잘리지 않았는지 확인해 주세요. 글자 수 제한이 있는 곳에서는 파일로 주고받을 수 있습니다.' : '공유 코드를 찾지 못했습니다. DARAK-TYPING-1:로 시작하는 글자를 통째로 붙여 넣어 주세요.'); return; }
+            await importCards(got);
+        };
+        // accept를 적지 않는다. 안드로이드 파일 앱이 .json을 모르는 형식으로 보고 못 고르게 막는 일이 있다.
+        const file = el('input'); file.type = 'file'; file.hidden = true; file.setAttribute('aria-label', '입력 중 표시 파일');
+        const pickFile = btn('파일 가져오기', () => file.click());
+        file.addEventListener('change', async () => {
+            const f = file.files?.[0]; file.value = ''; if (!f) return; pickFile.disabled = true;
+            try {
+                if (f.size > TYPING_FILE_MAX) throw Error('40MB 이하 파일만 읽습니다.');
+                const got = await readCardFile(await f.text(), async data => { const blob = await (await fetch(data)).blob(); return this.files.putImage(new File([blob], 'picture', { type: blob.type })); });
+                if (!got.cards.length) throw Error('입력 중 표시 파일이 아니거나 내용이 잘렸습니다.');
+                await importCards(got);
+            } catch (e) { toast('error', `가져오지 못했습니다: ${e.message}`); } finally { pickFile.disabled = false; }
+        });
+        top.append(btn('새로 만들기', () => { if (room()) choose(add({}, '내 표시').id); }), btn('공유 코드 붙여넣기', importCode), pickFile, file);
+        const saveFile = async card => {
+            const { text, lost } = await cardToFile(card, async url => { const r = await fetch(url); if (!r.ok) throw Error(String(r.status)); return dataUrl(await r.blob()); });
+            const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = el('a'); a.href = url; a.download = `darak-typing-${card.name.replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'card'}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+            toast(lost ? 'warning' : 'success', lost ? `「${card.name}」을(를) 파일로 저장했습니다. 담지 못한 그림 ${lost}장은 받는 사람에게 캐릭터 프로필로 보입니다.` : `「${card.name}」을(를) 파일로 저장했습니다.`);
+        };
 
         // ---- 미리보기 ----
         let stage = null, removedNote = null;
@@ -144,10 +166,10 @@ export class TypingCards {
             const hint = el('p', 'ttk-note', card.mode === 'code' ? '여기서 고친 내용은 「코드 없이」에는 옮겨지지 않습니다.' : '「코드로」를 누르면 지금 모습을 HTML·CSS로 꺼내 이어서 고칠 수 있습니다.');
             const tools = el('div', 'ttk-actions ttk-ty-tools');
             tools.append(btn('공유 코드 복사', async () => {
-                const { code, localPic } = await encodeTypingCard(card), note = localPic ? ' 내 서버에 있는 그림은 담기지 않아, 받는 사람에게는 캐릭터 프로필 사진으로 보입니다.' : '';
-                if (await copyText(code, `「${card.name}」${note}`)) toast(localPic ? 'info' : 'success', `「${card.name}」 공유 코드를 복사했습니다.${note}`);
-            }), btn('복제', () => { if (room()) choose(add(JSON.parse(JSON.stringify(card)), card.name).id); }), btn('삭제', async () => {
-                if (!await confirmAsk(`「${card.name}」을(를) 지울까요?`, { ok: '삭제', danger: true })) return; this.files.release(card.easy.url); S().items = S().items.filter(x => x.id !== card.id); choose('');
+                const { code, localPic } = await encodeTypingCard(card), note = `${localPic ? ' 내 서버에 있는 그림은 담기지 않습니다. 그림까지 주려면 「파일로 저장」을 쓰세요.' : ''}${code.length > 1900 ? ` 코드가 ${code.length.toLocaleString()}자라 메신저에서 잘릴 수 있습니다. 그럴 때는 「파일로 저장」을 쓰세요.` : ''}`;
+                if (await copyText(code, `「${card.name}」${note}`)) toast(note ? 'info' : 'success', `「${card.name}」 공유 코드를 복사했습니다.${note}`);
+            }), btn('파일로 저장', () => saveFile(card).catch(e => toast('error', `저장하지 못했습니다: ${e.message}`))), btn('복제', () => { if (room()) choose(add(JSON.parse(JSON.stringify(card)), card.name).id); }), btn('삭제', async () => {
+                if (!await confirmAsk(`「${card.name}」을(를) 지울까요?`, { ok: '삭제', danger: true })) return; for (const u of picturesOf(card)) this.files.release(u); S().items = S().items.filter(x => x.id !== card.id); choose('');
             }, 'ttk-danger'));
             body.append(view, modes, hint, card.mode === 'code' ? codeEditor(card) : easyEditor(card), field('이름', name), tools);
         };
