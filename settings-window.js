@@ -323,6 +323,8 @@ export class SettingsWindow {
             }
             g.el.classList.toggle('ttk-win-hide', !n); shown += n;
         });
+        // 하위 패널 안의 설정도 검색에 걸리게, 검색하는 동안에는 제자리에 펼쳐 둡니다.
+        for (const s of p.querySelectorAll('.ttk-sub[data-searchable]')) if (!s.classList.contains('ttk-sub-on')) s.hidden = !q;
         for (const note of p.querySelectorAll('.ttk-settings-body > .ttk-note')) note.classList.add('ttk-win-hide');
         for (const box of p.querySelectorAll('.ttk-settings-body > .ttk-failures')) box.classList.toggle('ttk-win-hide', !overview || this.tab !== 'all');
         this.empty.hidden = shown > 0;

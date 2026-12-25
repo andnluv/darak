@@ -29,6 +29,7 @@ import {normalizeMsgButtons,scanButtons,syncMessageButtons,isFront,setFront,rese
 import {syncTyping} from './typing.js';
 import {normalizeTypingCards} from './typing-cards.js';
 import {TypingCards} from './typing-panel.js';
+import {subPanel} from './sub-panel.js';
 import {GRAD_PARTS,gradientTargets,gradientCss,resolveStop,weakestContrast,contrast,mixHex} from './gradient.js';
 import {normalizeComposerButtons,scanComposerButtons,isComposerShown,setComposerShown,listMenuItems,isPinned,setPinned,syncComposerFit} from './composer-fit.js';
 import {prefetchThemes} from './theme-css.js';
@@ -882,7 +883,7 @@ function build(){
  const iconSection=el('details','ttk-subsection');iconSection.append(el('summary','','상단·하단 아이콘 디자인'));
  iconSection.append(el('p','ttk-note','위쪽 메뉴와 입력창 아이콘을 선 아이콘으로 바꿉니다. 윤곽형은 선만, 부드러운 버튼형은 옅은 바탕, 미니멀형은 작고 옅게 표시합니다. 버튼 기능과 클릭 동작은 유지합니다.'));
  const iconStyleRow=el('label','ttk-field');iconStyleRow.append(el('strong','','아이콘 스타일'));const iconStyle=el('select');for(const [value,label] of [['outline','윤곽형'],['soft','부드러운 버튼형'],['minimal','미니멀형']]){const o=el('option','',label);o.value=value;iconStyle.append(o)}iconStyle.addEventListener('change',()=>{settings.design.iconStyle=iconStyle.value;changed()});iconStyleRow.append(iconStyle);iconSection.append(iconStyleRow);
- const iconToneRow=el('label','ttk-field');iconToneRow.append(el('strong','','아이콘 색상'));const iconTone=el('select');for(const [value,label] of [['neutral','중립색 (기본)'],['accent','테마 강조색']]){const o=el('option','',label);o.value=value;iconTone.append(o)}iconTone.addEventListener('change',()=>{settings.design.iconTone=iconTone.value;changed()});iconToneRow.append(iconTone);iconSection.append(iconToneRow);controls.append(iconSection);
+ const iconToneRow=el('label','ttk-field');iconToneRow.append(el('strong','','아이콘 색상'));const iconTone=el('select');for(const [value,label] of [['neutral','중립색 (기본)'],['accent','테마 강조색']]){const o=el('option','',label);o.value=value;iconTone.append(o)}iconTone.addEventListener('change',()=>{settings.design.iconTone=iconTone.value;changed()});iconToneRow.append(iconTone);iconSection.append(iconToneRow);
  // ---- 메시지 버튼 고르기 (v0.24.0) ----
  const mbSection=el('details','ttk-subsection');mbSection.append(el('summary','','메시지 버튼 고르기'));
  mbSection.append(el('p','ttk-note','메시지 버튼 중 앞줄에 둘 것을 고릅니다. 켜지 않은 버튼은 ⋯ 안에 접힙니다. 숨기거나 순서를 바꾸지는 않습니다.'));
@@ -896,8 +897,7 @@ function build(){
   for(const k of keys){const b=el('button','ttk-chip',cfg.seen[k].label);b.type='button';const on=isFront(cfg,k);b.setAttribute('aria-pressed',String(on));b.addEventListener('click',()=>{setFront(cfg,k,!isFront(cfg,k));b.setAttribute('aria-pressed',String(isFront(cfg,k)));changed();});mbList.append(b);}}
  const mbActions=el('div','ttk-actions');mbActions.append(btn('버튼 다시 읽기',()=>{scanButtons(settings.msgButtons);renderMb();changed();}),btn('기본값으로',()=>{resetFront(settings.msgButtons);renderMb();changed();}));mbSection.append(mbActions);
  mbSection.addEventListener('toggle',()=>{if(mbSection.open){paintMbPos();if(scanButtons(settings.msgButtons))save();renderMb();}});
- controls.append(mbSection);
- // v1.12.0: 입력창 버튼 — 아이콘 크기를 상단 메뉴에 맞추고, 보일 버튼과 확장 메뉴에서 꺼낼 항목을 고른다.
+  // v1.12.0: 입력창 버튼 — 아이콘 크기를 상단 메뉴에 맞추고, 보일 버튼과 확장 메뉴에서 꺼낼 항목을 고른다.
  const sfSection=el('details','ttk-subsection');sfSection.append(el('summary','','입력창 버튼'));
  const {row:sfFitRow,box:sfFit}=checkRow('아이콘 크기를 상단 메뉴에 맞추기','상단 아이콘이 작아지면 같이 작아집니다. 버튼 칸의 너비와 정렬은 그대로입니다.');sfFit.addEventListener('change',()=>{settings.composerButtons.fit=sfFit.checked;changed();});sfSection.append(sfFitRow);
   sfSection.append(el('strong','','입력창 줄에 둘 버튼 (끄면 숨김)'));const sfList=el('div','ttk-chips');sfSection.append(sfList);
@@ -910,7 +910,6 @@ function build(){
   for(const it of items){const b=el('button','ttk-chip',it.label);b.type='button';b.setAttribute('aria-pressed',String(isPinned(cfg,it.key)));b.addEventListener('click',()=>{setPinned(cfg,it.key,!isPinned(cfg,it.key));b.setAttribute('aria-pressed',String(isPinned(cfg,it.key)));changed();});sfPinList.append(b);}}
  const sfActions=el('div','ttk-actions');sfActions.append(btn('버튼 다시 읽기',()=>{scanComposerButtons(settings.composerButtons);renderSf();changed();}),btn('모두 줄에 꺼내기',()=>{settings.composerButtons.hidden=[];renderSf();changed();}));sfSection.append(sfActions);
  sfSection.addEventListener('toggle',()=>{if(sfSection.open){if(scanComposerButtons(settings.composerButtons))save();renderSf();}});
- controls.append(sfSection);
  // v1.18.0: 첫 글자 장식·화면 효과·입력 중 표시는 '입력창 버튼' 아래에 흩어져 있어 그 묶음처럼 보였다. '화면 효과' 묶음으로 따로 모은다.
  const fxSection=el('details','ttk-subsection ttk-fx-section');fxSection.append(el('summary','','화면 효과'));
  const {row:dropRow,box:dropCap}=checkRow('첫 글자 장식','스튜디오 테마에서 문단 첫 글자를 크게(드롭캡)');dropCap.addEventListener('change',()=>{settings.design.dropCap=dropCap.checked;changed()});fxSection.append(dropRow);
@@ -919,6 +918,8 @@ function build(){
  const grainBox=mkChk('필름 그레인','화면 위에 아주 옅은 알갱이','grain'),vigBox=mkChk('비네트','화면 가장자리를 살짝 어둡게','vignette');
  const enterLine=el('label','ttk-field'),enterSel=el('select');enterSel.setAttribute('aria-label','새 응답 등장 효과');for(const [v,t] of [['off','없음'],['fade','서서히 나타나기'],['rise','아래에서 떠오르기']])enterSel.append(new Option(t,v));enterSel.addEventListener('change',()=>{settings.design.entrance=enterSel.value;changed()});enterLine.append(el('strong','','새 응답 등장 효과'),enterSel);fxRow.append(enterLine,fxDiagRow(el,btn));fxSection.append(fxRow);
   const {row:typeRow,box:typeBox}=checkRow('입력 중 표시','AI가 응답을 쓰는 동안 표시');typeBox.addEventListener('change',()=>{settings.design.typing=typeBox.checked;changed()});controls.append(fxSection);
+ // v1.26.0: 아이콘과 버튼 설정은 자주 바꾸지 않아 하위 패널 하나로 모았다.
+ const ib=subPanel({section,title:'아이콘 · 버튼',note:'상단·하단 아이콘 · 메시지 버튼 · 입력창 버튼',searchable:true,onOpen:()=>{for(const d of [iconSection,mbSection,sfSection])d.open=true;}});ib.sub.append(iconSection,mbSection,sfSection);controls.append(ib.entry,ib.sub);
  // v1.26.0: 입력 중 표시는 꾸미는 칸이 길어 하위 패널로 뺐다. 디자인 패널에는 들어가는 줄 하나만 둔다.
  if(typingCards)controls.append(...typingCards.buildPanel({section,switchRow:typeRow,isOn:()=>settings.design.typing!==false}));else fxSection.append(typeRow);
  function syncPreview(){const d=settings.design,c=d.custom;preview.dataset.theme=d.theme;preview.dataset.porcelainVariant=d.theme==='porcelain'?(c.border.toLowerCase()==='#c5b18a'?'trim':c.accent.toLowerCase()==='#153e82'?'royal':'classic'):'';for(const [key,value] of Object.entries(c))preview.style.setProperty(`--pv-${key}`,value);preview.style.setProperty('--pv-font',FONTS[d.font].family);preview.style.setProperty('--pv-dialogue-font',FONTS[d.dialogueFont].family);preview.style.setProperty('--pv-dialogue-color',d.dialogueColors[d.theme]||followDialogue(d.theme,c.accent));preview.style.setProperty('--pv-marker',d.markerColors?.[d.theme]||c.accent);{const mp=d.markerStrength?.[d.theme]??MARKER_PCT_DEFAULT;preview.style.setProperty('--pv-marker-pct',`${mp}%`);preview.style.setProperty('--pv-marker-dlg-pct',`${Math.round(mp/2)}%`);}preview.style.setProperty('--pv-size',`${d.size}px`);preview.style.setProperty('--pv-line',d.lineHeight);preview.style.setProperty('--pv-tracking',`${d.letterSpacing}px`);preview.style.setProperty('--pv-para',`${d.paragraphSpacing}px`);

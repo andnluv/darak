@@ -4,6 +4,7 @@ import { TYPING_CARD_MAX, TYPING_NAME_MAX, TYPING_HTML_MAX, TYPING_CSS_MAX, TYPI
 import { GUIDE_VARS, GUIDE_COLORS, GUIDE_RULES, guideText } from './typing-guide.js';
 import { typingVars } from './typing.js';
 import { shrink, toBase64 } from './avatars.js';
+import { subPanel } from './sub-panel.js';
 import { ask, confirmAsk, inputAsk } from './dialogs.js';
 
 const PIC_MAX = 8 * 1024 * 1024;
@@ -47,24 +48,15 @@ export class TypingCards {
     release(url) { if (/^\/user\/files\/ttk_typing_/.test(url || '')) this.loose.add(url); }
 
     // ---- 설정 칸 ----
-    /** 디자인 패널에 넣을 것 둘: 들어가는 줄(entry)과 하위 패널(sub). 하위 패널이 열리면 디자인 패널의 나머지는 CSS로 숨긴다.
+    /** 디자인 패널에 넣을 것 둘: 들어가는 줄(entry)과 하위 패널(sub).
      *  @param {{section:HTMLElement, switchRow:HTMLElement, isOn:()=>boolean}} o */
     buildPanel({ section, switchRow, isOn }) {
         const S = () => this.getSettings();
-        const entry = el('button', 'ttk-sub-entry'), now = el('span', 'ttk-sub-now'); entry.type = 'button';
-        const label = el('span', 'ttk-option-label'); label.append(el('strong', '', '입력 중 표시'), el('small', '', '그림 · 문구 · 로딩 모양 · HTML·CSS · 공유 코드')); entry.append(label, now, el('span', 'ttk-sub-arrow', '›'));
-        const sub = el('div', 'ttk-ty'); sub.hidden = true;
-        const head = el('div', 'ttk-sub-head'), back = btn('‹ 디자인', () => close(), 'ttk-sub-back'); head.append(back, el('strong', '', '입력 중 표시'));
+        const { entry, sub, now } = subPanel({ section, title: '입력 중 표시', note: '그림 · 문구 · 로딩 모양 · HTML·CSS · 공유 코드', onOpen: () => render(), onClose: () => { stage = null; } }); sub.classList.add('ttk-ty');
         const pickBox = el('div', 'ttk-ty-pick'), chips = el('div', 'ttk-ty-chips'), top = el('div', 'ttk-actions'), body = el('div', 'ttk-ty-body');
         chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', '입력 중 표시 고르기');
         pickBox.append(el('p', 'ttk-note', '테마 기본 표시를 쓰거나, 새로 만들어 골라 쓸 수 있습니다.'), chips, top, body);
-        sub.append(head, switchRow, pickBox);
-
-        // ---- 열고 닫기 ----
-        const scroller = () => section.closest('.ttk-win-body'); let from = 0;
-        const open = () => { const sc = scroller(); from = sc?.scrollTop || 0; sub.hidden = false; section.classList.add('ttk-sub-open'); render(); if (sc) sc.scrollTop = 0; back.focus({ preventScroll: true }); };
-        const close = () => { if (sub.hidden) return; section.classList.remove('ttk-sub-open'); sub.hidden = true; stage = null; const sc = scroller(); if (sc) sc.scrollTop = from; entry.focus({ preventScroll: true }); };
-        entry.addEventListener('click', open); section.addEventListener('ttk-sub-close', close);
+        sub.append(switchRow, pickBox);
 
         let paintTimer = 0, tab = { easy: '그림', code: 'HTML' };
         const save = () => { this.save(); clearTimeout(paintTimer); paintTimer = setTimeout(paint, 150); };

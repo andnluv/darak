@@ -1,0 +1,20 @@
+/* ==========================================================================
+   v1.26.0 — 하위 패널 (sub-panel.js)
+   모듈 칸에는 들어가는 줄 하나만 두고, 열리면 나머지를 숨긴 자리에 하위 패널을 보여 줍니다.
+   ========================================================================== */
+#ttk-panel .ttk-sub-entry{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:10px 0;border:0;border-top:1px solid var(--w-line,rgba(128,128,128,.22));background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#ttk-panel .ttk-sub-entry>.ttk-option-label{flex:1 1 auto;min-width:0}
+#ttk-panel .ttk-sub-entry strong{font-weight:600}
+#ttk-panel .ttk-sub-now{flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--w-muted,inherit)}
+#ttk-panel .ttk-sub-arrow{flex:none;font-size:18px;line-height:1;color:var(--w-muted,inherit)}
+/* 79의 스위치 줄 규칙(아이디 두 번 + !important)보다 앞서야 해서 아이디를 세 번 씁니다. */
+#ttk-panel#ttk-panel#ttk-panel .ttk-sub-open>.ttk-controls>:not(.ttk-sub-on){display:none!important}
+#ttk-panel#ttk-panel .ttk-sub-open{overflow:visible}
+.ttk-win-body:has(.ttk-sub-open) #ttk-panel .ttk-module-row[data-module=design],#ttk-panel .ttk-sub-open>summary{display:none!important}
+#ttk-panel .ttk-sub-head{display:flex;align-items:center;gap:12px}
+#ttk-panel .ttk-sub-head strong{font-size:16px}
+/* 검색하는 동안 펼쳐진 하위 패널에는 돌아가기 줄이 필요 없습니다. */
+#ttk-panel .ttk-sub:not(.ttk-sub-on)>.ttk-sub-head{display:none}
+#ttk-panel .ttk-sub{display:grid;gap:14px;min-width:0}
+#ttk-panel .ttk-sub[hidden]{display:none!important}
+#ttk-panel .ttk-sub>.ttk-sub-head+.ttk-subsection{border-top:0;padding-top:0}
