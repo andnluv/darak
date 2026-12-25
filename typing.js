@@ -58,9 +58,21 @@ function show(){
  // 내 카드에서 오류가 나도 기본 카드는 떠야 한다.
  if(card)try{node=buildCustom(card,theme);}catch(e){console.error('[DARAK] 입력 중 카드 오류',e);}
  if(!node)node=buildThemed(c,theme);
- chat.append(node);
- const sc=document.getElementById('chat');if(sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<220)sc.scrollTop=sc.scrollHeight;
+ place(chat);
+ // 원본 비율 그림은 받은 뒤에야 높이가 정해진다.
+ for(const img of node.querySelector('.ttk-typing-host')?.shadowRoot.querySelectorAll('img')||[])img.addEventListener('load',()=>toEnd(chat),{once:true});
  clearTimeout(failsafe);failsafe=setTimeout(hide,10*60*1000);
+}
+// 표시를 맨 아래에 놓고, 채팅의 끝을 보고 있었으면 표시까지 보이게 내린다.
+function place(chat){chat.append(node);toEnd(chat);requestAnimationFrame(()=>toEnd(chat));}
+function toEnd(chat){if(node&&chat.scrollHeight-chat.scrollTop-chat.clientHeight<node.offsetHeight+220)chat.scrollTop=chat.scrollHeight;}
+// 방금 보낸 메시지는 사진과 글꼴이 들어오며 길어진다. 잠깐 동안 끝을 따라가되, 사용자가 채팅을 움직이거나 자동 스크롤을 꺼 두었으면 두지 않는다.
+function followSend(chat){
+ if(ctx()?.powerUserSettings?.auto_scroll_chat_to_bottom===false)return;
+ const mine=node,events=['wheel','touchstart','pointerdown'];let moved=false;const stop=()=>{moved=true;};
+ for(const t of events)chat.addEventListener(t,stop,{once:true,passive:true});
+ for(const ms of [0,150,400])setTimeout(()=>{if(!moved&&node===mine&&node)chat.scrollTop=chat.scrollHeight;},ms);
+ setTimeout(()=>{for(const t of events)chat.removeEventListener(t,stop);},450);
 }
 function hide(){clearTimeout(failsafe);if(node){node.remove();node=null;}}
 /** card: 지금 쓸 내 카드를 돌려주는 함수(없으면 null → 테마 기본). picture: 내 프로필 사진 주소. */
@@ -80,5 +92,9 @@ export function syncTyping(enabled,{card,picture}={}){
  for(const [t,f] of handlers)es.on(t,f);
  // The real message appearing (streaming starts) also ends the indicator.
  const chat=document.getElementById('chat');
- if(chat){observer=new MutationObserver(recs=>{if(!node)return;for(const r of recs)for(const n of r.addedNodes)if(n.nodeType===1&&n.matches?.('.mes'))return hide();});observer.observe(chat,{childList:true});}
+ if(chat){observer=new MutationObserver(recs=>{if(!node)return;for(const r of recs)for(const n of r.addedNodes)if(n.nodeType===1&&n.matches?.('.mes')){
+   // v1.26.0: 답변을 기다리는 동안 추가되는 내 메시지까지 답변으로 여겨, 보내자마자 표시가 사라졌다. 내 메시지면 그 아래로 옮기기만 한다.
+   if(n.getAttribute('is_user')==='true'){place(chat);followSend(chat);continue;}
+   return hide();
+  }});observer.observe(chat,{childList:true});}
 }

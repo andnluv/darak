@@ -20,7 +20,7 @@ export const PIC_SOURCES = [['avatar', '캐릭터 프로필'], ['user', '내 프
 export const PIC_SHAPES = [['portrait', '세로'], ['square', '네모'], ['round', '동그라미'], ['free', '원본 비율']];
 export const LAYOUTS = [['row', '그림 왼쪽'], ['column', '그림 위'], ['reverse', '그림 오른쪽']];
 export const LOADERS = [['dots', '점 세 개'], ['lines', '원고 줄'], ['frames', '필름 칸'], ['type', '활자'], ['shimmer', '흐르는 막대'], ['none', '없음']];
-export const EASY_COLORS = [['bg', '카드'], ['text', '글자'], ['accent', '강조'], ['border', '테두리']];
+export const EASY_COLORS = [['bg', '바탕'], ['text', '글자'], ['accent', '강조'], ['border', '테두리']];
 
 const keys = list => list.map(([v]) => v);
 const HEX = /^#[0-9a-f]{6}$/i;

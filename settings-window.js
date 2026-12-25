@@ -94,8 +94,11 @@ export class SettingsWindow {
         for (let n = d; n && n !== this.body; n = n.parentElement) if (n.tagName === 'DETAILS') names.unshift(n.id || (n.querySelector(':scope > summary')?.textContent || '').trim().slice(0, 40));
         return names.join(' > ');
     }
+    /** 모듈 안의 하위 패널(예: 디자인 › 입력 중 표시)이 열려 있으면 닫습니다. 열려 있었으면 true. */
+    closeSub() { const s = this.panelEl?.querySelector('.ttk-sub-open'); s?.dispatchEvent(new Event('ttk-sub-close')); return !!s; }
     remember() {
         if (!this.body) return;
+        this.closeSub();
         if (this.q.trim()) this.clearHits(); else this.tops[this.tab] = this.body.scrollTop;
         const open = [...this.body.querySelectorAll('#ttk-panel details[open]')].map(d => this.foldName(d)).slice(0, 60);
         try { localStorage.setItem(PLACE_KEY, JSON.stringify({ tab: this.tab, top: this.tops[this.tab] || 0, open })); } catch { /* 저장소 사용 불가 */ }
@@ -156,6 +159,7 @@ export class SettingsWindow {
         const input = el('input'); input.type = 'search'; input.placeholder = '설정 검색 · 예: 형광펜, 줄간격, 용어집'; input.setAttribute('aria-label', '설정 검색');
         input.autocomplete = 'off'; input.enterKeyHint = 'search'; input.spellcheck = false;
         input.addEventListener('input', () => {
+            this.closeSub();
             if (!this.q.trim()) this.tops[this.tab] = this.body.scrollTop;
             this.q = input.value; this.clearHits(); this.apply();
             clearTimeout(this.hitTimer);
@@ -282,6 +286,7 @@ export class SettingsWindow {
         return b;
     }
     go(id) {
+        this.closeSub();
         if (this.q.trim()) { this.clearHits(); this.q = ''; const box = this.root.querySelector('.ttk-win-search input'); if (box) box.value = ''; } // 검색 중에 목록을 누르면 그 모듈로 간다
         else if (this.body) this.tops[this.tab] = this.body.scrollTop; // 모듈에 들어갔다 나오면 목록의 보던 자리로 돌아온다
         this.tab = id;
@@ -384,7 +389,7 @@ export class SettingsWindow {
         if (!this.root) return;
         if (e.key === 'Escape') {
             if (document.querySelector('dialog[open]')) return;   // 확인 창 등이 위에 열려 있으면 그쪽이 먼저
-            e.preventDefault(); e.stopPropagation(); this.requestClose(); return;
+            e.preventDefault(); e.stopPropagation(); if (!this.closeSub()) this.requestClose(); return;
         }
         if (e.key !== 'Tab' || document.querySelector('dialog[open]')) return;
         const f = [...this.card.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]:not([tabindex="-1"])')]
