@@ -75,7 +75,10 @@ export async function drawFrame(frame, o) {
 const INHERIT = /^(?:color|color-scheme|font(?:-.+)?|letter-spacing|line-height|line-break|text-(?:align|align-last|indent|transform|shadow|rendering|wrap|wrap-mode|wrap-style|emphasis.*|underline-.*|decoration-skip-ink|combine-upright|orientation|spacing-trim|autospace)|white-space(?:-collapse)?|word-(?:break|spacing)|overflow-wrap|hyphens|hyphenate-.+|visibility|list-style.*|quotes|direction|writing-mode|tab-size|border-collapse|border-spacing|caption-side|empty-cells|image-rendering|paint-order|-webkit-text-(?:fill-color|stroke.*)|fill.*|stroke.*)$/;
 const IGNORE = /^(?:(?:min-|max-)?(?:inline|block)-size|(?:margin|padding|border|inset|scroll|overflow|overscroll-behavior|contain-intrinsic)(?:-.+)?-?(?:inline|block)(?:-.+)?|border-(?:start|end)-.+|contain-intrinsic-.+|scroll.*|overscroll.*|animation.*|transition.*|view-(?:transition|timeline).*|timeline.*|anchor-.*|position-(?:anchor|area|try.*|visibility)|cursor|pointer-events|user-select|-webkit-user-.+|will-change|content-visibility|contain|container.*|orphans|widows|break-.+|caret.*|touch-action|app-region|interactivity|interpolate-size|reading-.+|perspective-origin|speak|appearance|row-rule-.+|-webkit-border-image|-webkit-(?:border-(?:horizontal|vertical)-spacing|tap-highlight-color|locale|print-color-adjust|font-smoothing|rtl-ordering|user-modify|nbsp-mode|line-break|hyphens|perspective.*|transform-origin.*|app-region)|content|zoom|resize|width|height|top|left|right|bottom|transform-origin|field-sizing|dynamic-range-limit|math-.+|ruby-.+|x|y|r|rx|ry|cx|cy|d|shape-(?!outside).+|clip-rule|flood-.+|lighting-color|stop-.+|marker.*|mask-type|vector-effect|text-anchor|dominant-baseline|alignment-baseline|baseline-.+|color-(?:interpolation.*|rendering)|buffered-rendering|shape-rendering|object-view-box|offset.*|text-size-adjust|-webkit-text-size-adjust)$/;
 const URLS = /url\((?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)"']*))\)/g;
-const GROWS = 'p,li,blockquote,.mes,.mes_block,.mes_text,.ttk-tr,.ttk-tr-text,#chat,#sheld';
+// 메시지의 뼈대. 이 태그들만 화면에서 잰 크기로 고정하고, 안쪽은 원래 지정한 크기(자동 · % · 1fr)로 옮긴다.
+// 안쪽까지 고정하면 붙인 곳에 글꼴이 없을 때 상태창처럼 칸이 좁은 글이 줄바꿈되고 잘린다.
+const FIXED = '.mes,.mes_block,.mes_text,.ttk-tr,.ttk-tr-text,#chat,#sheld';
+const SIZES = ['width', 'height', 'top', 'left', 'right', 'bottom', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'grid-template-columns', 'grid-template-rows', 'transform-origin'];
 
 class Inliner {
     constructor(doc, { code, art }) {
@@ -85,6 +88,21 @@ class Inliner {
         const b = this.blank.contentDocument; b.open(); b.write('<!doctype html><body></body>'); b.close();
     }
     done() { this.blank.remove(); }
+    /** 화면에서 잰 값이 아니라 스타일에 적힌 크기를 모은다. 보이지 않는 태그의 계산값은 auto나 %로 남는 것을 쓴다. */
+    measure(sheld) {
+        this.sizes = new Map(); const boxed = new Set(), all = [...sheld.querySelectorAll('*')].filter(e => e.namespaceURI !== SVG && !e.matches(FIXED));
+        const keep = (el, k, get) => { const m = this.sizes.get(el) || {}; m[k] = Object.fromEntries(SIZES.map(p => [p, get(p)])); this.sizes.set(el, m); };
+        // 컨테이너 쿼리 안쪽은 숨기면 다른 규칙이 걸린다. 숨기지 않고도 읽을 수 있는 브라우저에서만 따로 읽는다.
+        for (const e of [sheld, ...sheld.querySelectorAll('*')]) if (boxed.has(e.parentElement) || !/^(?:normal)?$/.test(this.win.getComputedStyle(e.parentElement).containerType || '')) boxed.add(e);
+        for (const e of all) if (boxed.has(e) && e.computedStyleMap) { const m = e.computedStyleMap(); keep(e, 'self', p => m.get(p)?.toString() || ''); }
+        const was = sheld.getAttribute('style'); sheld.style.setProperty('display', 'none', 'important');
+        try {
+            for (const e of sheld.querySelectorAll('*')) {
+                if (boxed.has(e) || e.namespaceURI === SVG) continue;
+                for (const k of e.matches(FIXED) ? ['::before', '::after'] : ['self', '::before', '::after']) { const cs = this.win.getComputedStyle(e, k === 'self' ? null : k); if (k === 'self' || !/^(?:none|normal|)$/.test(cs.content)) keep(e, k, p => cs.getPropertyValue(p)); }
+            }
+        } finally { if (was === null) sheld.removeAttribute('style'); else sheld.setAttribute('style', was); }
+    }
     /** 아무 스타일도 없을 때 그 태그의 모양 */
     plain(tag) {
         if (!this.defaults.has(tag)) {
@@ -94,14 +112,16 @@ class Inliner {
         }
         return this.defaults.get(tag);
     }
-    css(cs, tag, parent, box, grows) {
+    /** @param size 스타일에 적힌 크기. 없으면 화면에서 잰 크기로 고정한다. */
+    css(cs, tag, parent, box, grows, size) {
         const plain = this.plain(tag), out = [], has = k => { const v = cs.getPropertyValue(k); return v && v !== 'none'; };
         // 쓰이지 않는 색(선이 없는 테두리의 색 등)은 적지 않는다
         const idle = p => { const m = /^border-(top|right|bottom|left)-color$/.exec(p); return m ? !has(`border-${m[1]}-style`) : p === 'outline-color' ? !has('outline-style') : p === 'column-rule-color' ? !has('column-rule-style') : p === 'text-decoration-color' ? !has('text-decoration-line') : p === 'text-emphasis-color' ? !has('text-emphasis-style') : /^(?:fill|stroke)/.test(p) && tag !== 'svg'; };
         for (const p of cs) {
             // 테마 변수(--…)는 이미 계산된 값에 들어 있다. 그대로 옮기면 같은 그림이 태그마다 복사된다.
             if (p.startsWith('--') || IGNORE.test(p) || idle(p)) continue;
-            let v = cs.getPropertyValue(p);
+            if (size && p.startsWith('grid-template-') && size[p] !== undefined) continue;
+            let v = size?.[p] === 'auto' ? 'auto' : cs.getPropertyValue(p);
             const ref = INHERIT.test(p) ? (parent ? parent.getPropertyValue(p) : null) : plain.get(p);
             // 태그 자체가 바꾸는 상속 값(제목의 굵기 등)은 부모와 같아도 적어야 한다
             if (v === ref && !(INHERIT.test(p) && this.tagSets(tag, p))) continue;
@@ -110,14 +130,21 @@ class Inliner {
         }
         // 테두리 그림은 네 변의 굵기를 모두 적어야 없는 변까지 번지지 않는다
         if (has('border-image-source')) for (const k of ['top', 'right', 'bottom', 'left']) { const none = !has(`border-${k}-style`); out.push(`border-${k}-width:${none ? '0px' : cs.getPropertyValue(`border-${k}-width`)}`); }
-        const pos = cs.position, inline = cs.display === 'inline', px = v => /px$/.test(v);
+        const pos = cs.position, inline = cs.display === 'inline', px = v => /px$/.test(v), turned = ['transform', 'rotate', 'scale'].some(k => cs[k] && cs[k] !== 'none');
+        if (size) {
+            const put = k => { if (size[k] && size[k] !== 'auto' && size[k] !== 'none') out.push(`${k}:${size[k]}`); };
+            if (pos !== 'static') ['top', 'left', 'right', 'bottom'].forEach(put);
+            if (!inline) { put('width'); put('height'); }
+            put('grid-template-columns'); put('grid-template-rows'); if (turned) put('transform-origin');
+            return out.join(';');
+        }
         if (pos === 'absolute' || pos === 'fixed') { for (const k of ['top', 'left']) if (px(cs[k])) out.push(`${k}:${cs[k]}`); }
         else if (pos === 'relative' || pos === 'sticky') for (const k of ['top', 'left']) if (px(cs[k]) && cs[k] !== '0px') out.push(`${k}:${cs[k]}`);
         if (box && !inline) {
             if (px(cs.width)) out.push(`width:${cs.width}`);
             if (px(cs.height)) out.push(`${grows && this.code ? 'min-height' : 'height'}:${cs.height}`);
         }
-        if (['transform', 'rotate', 'scale'].some(k => cs[k] && cs[k] !== 'none')) out.push(`transform-origin:${cs.transformOrigin}`);
+        if (turned) out.push(`transform-origin:${cs.transformOrigin}`);
         if (this.code && /px/.test(cs.gridTemplateRows)) out.push(`grid-template-rows:${cs.gridTemplateRows.replace(/(?<![\w.(])([\d.]+px)/g, 'minmax($1,auto)')}`);
         return out.join(';');
     }
@@ -142,7 +169,7 @@ class Inliner {
     pseudo(el, which, hostCs) {
         const cs = this.win.getComputedStyle(el, which), c = cs.content;
         if (!c || c === 'none' || c === 'normal' || cs.display === 'none') return null;
-        const n = this.out.createElement('span'); n.setAttribute('style', this.css(cs, 'span', hostCs, true));
+        const n = this.out.createElement('span'); n.setAttribute('style', this.css(cs, 'span', hostCs, true, false, cs.position === 'fixed' ? null : this.sizes.get(el)?.[which]));
         n.textContent = this.text(c, el);
         const u = /url\("([^"]+)"\)/.exec(c); if (u) { const i = this.out.createElement('img'); i.setAttribute('src', u[1]); i.alt = ''; this.urls.add(u[1]); n.append(i); }
         return n;
@@ -161,7 +188,11 @@ class Inliner {
             n.dataset.w = String(Math.ceil(el.clientWidth || 0)); n.dataset.h = String(Math.ceil(el.clientHeight || 0));
         }
         if (['td', 'th'].includes(tag)) for (const a of ['colspan', 'rowspan']) if (el.hasAttribute(a)) n.setAttribute(a, el.getAttribute(a));
-        n.setAttribute('style', this.css(cs, tag, parentCs, true, el.matches(GROWS)));
+        const size = tag === 'img' || cs.position === 'fixed' ? null : this.sizes.get(el)?.self;
+        let style = this.css(cs, tag, parentCs, true, el.matches(FIXED), size);
+        // 단추는 너비가 글자에 맞춰지고 글자가 세로 가운데에 온다. 다른 태그로 옮기면 사라지는 성질이라 적어 준다.
+        if (name === 'button') { if (size?.width === 'auto' && !/flex|grid/.test(parentCs?.display || '')) style += ';width:fit-content'; if (/^(?:inline-)?block$/.test(cs.display)) style += ';align-content:center'; }
+        n.setAttribute('style', style);
         if (tag === 'img' || tag === 'br' || tag === 'hr') return n;
         const before = this.pseudo(el, '::before', cs); if (before) n.append(before);
         if (name === 'p') { // 첫 글자는 기울임 같은 안쪽 태그에 들어 있을 수 있다
@@ -208,7 +239,7 @@ export async function inlineFrame(frame, { code = false, art = true, only = null
         const paint = [bodyCs, htmlCs].find(c => c.backgroundImage !== 'none' || !/^(?:transparent|rgba\(\d+, \d+, \d+, 0\))$/.test(c.backgroundColor));
         const tint = htmlCs.getPropertyValue('--ttk-bg').trim() || htmlCs.getPropertyValue('--SmartThemeBlurTintColor').trim() || '#222';
         root.setAttribute('style', `position:relative;box-sizing:border-box;width:${Math.ceil(box.width)}px;${code ? 'max-width:100%;overflow-x:auto;margin:0 auto;' : `height:${Math.ceil(box.height)}px;overflow:hidden;`}background-color:${paint && !/rgba\(.*, 0\)|transparent/.test(paint.backgroundColor) ? paint.backgroundColor : tint};${paint && paint.backgroundImage !== 'none' ? `background-image:${work.noteUrls(paint.backgroundImage)};background-size:${paint.backgroundSize};background-repeat:${paint.backgroundRepeat};` : ''}`);
-        root.append(work.walk(sheld, null));
+        work.measure(sheld); root.append(work.walk(sheld, null));
         const map = new Map(); let lost = 0;
         const photos = [...root.querySelectorAll('img')];
         await Promise.all(photos.map(async i => {
