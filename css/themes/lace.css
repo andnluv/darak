@@ -105,7 +105,7 @@ html[data-ttk-theme=lace] :is(#top-bar,#top-settings-holder){border-bottom:2px s
 html[data-ttk-theme=lace] .ttk-vn{background:repeating-linear-gradient(90deg,var(--ttk-bg) 0 16px,color-mix(in srgb,var(--ttk-bg) 62%,#fff) 16px 32px);image-rendering:pixelated;color:var(--dv-ink);font:400 12px/1.5 var(--dv-f11);display:grid;grid-template:"bar view side" minmax(0,1fr) "bar box side" 184px/132px minmax(0,1fr) 132px;gap:0 28px;padding:44px 32px 32px}
 html[data-ttk-theme=lace] .ttk-vn-view{grid-area:view;position:relative;min-height:0;margin-bottom:-40px;width:100%;max-width:1080px;justify-self:center}
 html[data-ttk-theme=lace] .ttk-vn-scene{inset:10px;background:linear-gradient(#ffffff3d,#ffffff3d),var(--dv-room) 50% 100%/cover no-repeat var(--ttk-accent);image-rendering:pixelated}
-html[data-ttk-theme=lace] .ttk-vn-box{grid-area:box;position:relative;z-index:3;width:min(100% + 12px,940px);height:100%;justify-self:center;padding:44px 48px 38px;color:var(--vt);font:400 18px/1.75 var(--ttk-vnFont,var(--ttk-font))}
+html[data-ttk-theme=lace] .ttk-vn-box{grid-area:box;position:relative;z-index:3;width:min(100% + 12px,940px);height:100%;justify-self:center;padding:44px 48px 38px;color:var(--vt);font:400 calc(18px * var(--ttk-vnSize,1))/1.75 var(--ttk-vnFont,var(--ttk-font))}
 html[data-ttk-theme=lace] .ttk-vn-box::before{content:'';position:absolute;z-index:-1;inset:0;border:50px solid transparent;border-image:var(--dv-lace) 200 round;background:linear-gradient(var(--vb),var(--vb)) 50% 50%/calc(100% - 46px) calc(100% - 46px) no-repeat border-box;image-rendering:pixelated}
 html[data-ttk-theme=lace]:is([data-ttk-vn-border=line],[data-ttk-vn-border=double],[data-ttk-vn-border=round],[data-ttk-vn-border=none]) .ttk-vn-box::before{border:1px solid var(--dv-ink);border-image:none;background:var(--vb)}
 html[data-ttk-theme=lace][data-ttk-vn-border=double] .ttk-vn-box::before{box-shadow:inset 0 0 0 3px var(--dv-paper),inset 0 0 0 4px var(--dv-ink)}
@@ -124,12 +124,24 @@ html[data-ttk-theme=lace] .ttk-vn-log b{color:var(--dv-line);font:400 12px/1.4 v
  html[data-ttk-theme=lace] .ttk-vn{grid-template:"view" minmax(0,1fr) "box" 222px "bar" auto/minmax(0,1fr);padding:34px 16px max(14px,env(safe-area-inset-bottom));gap:0}
  html[data-ttk-theme=lace] .ttk-vn-side{display:none}
  html[data-ttk-theme=lace] .ttk-vn-view{margin-bottom:-34px}
- html[data-ttk-theme=lace] .ttk-vn-box{width:calc(100% + 12px);margin:0 -6px;padding:46px 38px 38px;font-size:16px;line-height:1.7}
+ html[data-ttk-theme=lace] .ttk-vn-box{width:calc(100% + 12px);margin:0 -6px;padding:46px 38px 38px;font-size:calc(16px * var(--ttk-vnSize,1));line-height:1.7}
  html[data-ttk-theme=lace] .ttk-vn-name{left:22px;top:-20px;padding:7px 18px 8px;font:700 24px/28px var(--dv-f11)}
  html[data-ttk-theme=lace] .ttk-vn-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding-top:10px}
  html[data-ttk-theme=lace] .ttk-vn-bar button{height:44px;padding:0;letter-spacing:0;text-align:center}
  html[data-ttk-theme=lace] .ttk-vn-bar button::before,html[data-ttk-theme=lace] .ttk-vn-bar::after{content:none}
  html[data-ttk-theme=lace] .ttk-vn-log{inset:20px 16px 80px;padding:22px 20px}
+}
+/* 가로로 눕힌 휴대폰: 높이가 모자라 글 칸이 사라지지 않게 왼쪽에 장면, 오른쪽에 대사와 버튼을 둔다. */
+@media(max-height:600px) and (min-aspect-ratio:1/1){
+ html[data-ttk-theme=lace] .ttk-vn{grid-template:"view box" minmax(0,1fr) "view bar" 40px/minmax(0,10fr) minmax(0,11fr);gap:8px 18px;padding:34px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ html[data-ttk-theme=lace] .ttk-vn-side{display:none}
+ html[data-ttk-theme=lace] .ttk-vn-view{margin-bottom:0}
+ html[data-ttk-theme=lace] .ttk-vn-box{width:100%;height:auto;margin:0;padding:42px 36px 34px;font-size:calc(16px * var(--ttk-vnSize,1));line-height:1.7}
+ html[data-ttk-theme=lace] .ttk-vn-name{left:22px;top:-20px;padding:7px 18px 8px;font:700 24px/28px var(--dv-f11)}
+ html[data-ttk-theme=lace] .ttk-vn-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0}
+ html[data-ttk-theme=lace] .ttk-vn-bar button{height:40px;padding:0;letter-spacing:0;text-align:center}
+ html[data-ttk-theme=lace] .ttk-vn-bar button::before,html[data-ttk-theme=lace] .ttk-vn-bar::after{content:none}
+ html[data-ttk-theme=lace] .ttk-vn-log{inset:14px 14px calc(max(16px,env(safe-area-inset-bottom)) + 48px)}
 }
 html[data-ttk-theme=lace] body #chat#chat .mes.mes{--bk-bg:var(--dv-paper);--bk-ln:var(--dv-ink);--bk-ink:var(--dv-ink);--bk-font:400 12px/1 var(--dv-f11);--bk-fx:inset 0 0 0 1px #fff}
 html[data-ttk-theme=lace] .ttk-stage-menu button[data-act=save][aria-pressed=true]{background:var(--dv-line)!important;color:#fff!important}

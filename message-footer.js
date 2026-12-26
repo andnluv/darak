@@ -9,6 +9,7 @@
  *     Bookmarks are stored per chat in chat metadata (key darak_bookmarks), matched by the message's send date so
  *     deleting or inserting messages does not shift them. Messages always read top to bottom — no pages. */
 import {VN_THEMES,syncStage} from './vn-stage.js';
+import {shownUrl} from './hires-avatars.js';
 const MOVES=[['nav','.swipe_left'],['nav','.swipeRightBlock'],['tok','.tokenCounterDisplay'],['btn','.mes_buttons']];
 const OWN='.ttk-stage,.ttk-cap,.ttk-stub,.ttk-poster,.ttk-now,.ttk-shelf,.ttk-bm,.ttk-more';
 const BM_KEY='darak_bookmarks';
@@ -230,7 +231,7 @@ function head(mes){
  let poster=box?.querySelector(':scope > .ttk-poster');
  if(box&&!poster){poster=document.createElement('div');poster.className='ttk-poster';poster.setAttribute('aria-hidden','true');for(const k of ['top','title','bill']){const s=document.createElement('span');s.className=`ttk-poster-${k}`;poster.append(s);}box.append(poster);}
  const img=box?.querySelector('img');
- setPhotoUrl(wrap,img?.getAttribute('src')||img?.currentSrc||'');
+ setPhotoUrl(wrap,shownUrl(img));
  const no=mes.getAttribute('mesid')??'';
  replyDetails(mes,wrap,no);
  const name=txt(mes.querySelector('.ch_name .name_text'))||mes.getAttribute('ch_name')||'';

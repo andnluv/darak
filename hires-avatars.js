@@ -1,7 +1,7 @@
 /** DARAK — 원본 크기 프로필 사진 (v1.17.1).
  *
- * SillyTavern shows message avatars as small thumbnails (/thumbnail?type=avatar|persona&file=…). The
- * 1비트 theme draws the picture much larger, so the thumbnail looks blocky. While it is on, each
+ * SillyTavern shows message avatars as small thumbnails (/thumbnail?type=avatar|persona&file=…, 96px
+ * wide by default). Every theme draws the picture larger than that, so it looks blurry. While on, each
  * thumbnail avatar gets a srcset that points at the full-size file. `src` is left alone, so the
  * profile-picture feature (avatars.js) and SillyTavern still read and write it as before; a picture
  * they set that is not a thumbnail gets no srcset. If the full-size file fails to load, the srcset is
@@ -19,6 +19,11 @@ export function fullUrl(src) {
     if (type === 'avatar') return `/characters/${encodeURIComponent(file)}`;
     if (type === 'persona') return `/User%20Avatars/${encodeURIComponent(file)}`;
     return '';
+}
+/** 화면에 실제로 보이는 사진의 주소. 사진을 배경으로 한 번 더 그리는 장식(네온 색수차 · 거울 반사 · 디카 액정)이 같은 그림을 쓰게 한다. */
+export function shownUrl(img) {
+    const src = img?.getAttribute('src') || img?.currentSrc || '';
+    return mo && img && img.dataset.ttkHiresFailed !== src && fullUrl(src) || src;
 }
 function onError(e) { const img = e.currentTarget; if (img.dataset.ttkHires !== undefined) { img.dataset.ttkHiresFailed = img.getAttribute('src') || ''; drop(img); } }
 function drop(img) { if (img.dataset.ttkHires === undefined) return; img.removeAttribute('srcset'); delete img.dataset.ttkHires; }

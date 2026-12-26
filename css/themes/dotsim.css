@@ -102,7 +102,7 @@ html[data-ttk-theme=dotsim] :is(#top-bar,#top-settings-holder){border-bottom:1px
 /* 전체 화면 */
 html[data-ttk-theme=dotsim] .ttk-vn{background:var(--desk);image-rendering:pixelated;color:var(--ink);font:400 12px/1.5 var(--f11);display:grid;grid-template:"bar view side" minmax(0,1fr) "bar box side" 196px/112px minmax(0,1fr) 132px;gap:0 24px;padding:44px 28px 28px}
 html[data-ttk-theme=dotsim] .ttk-vn-view{grid-area:view;position:relative;min-height:0;height:auto;width:100%;max-width:1080px;justify-self:center}
-html[data-ttk-theme=dotsim] .ttk-vn-box{grid-area:box;position:relative;z-index:3;width:min(100%,1080px);height:calc(100% - 14px);align-self:end;justify-self:center;padding:52px 30px 26px;border:1px solid var(--ln);border-radius:var(--r);background:var(--win);box-shadow:var(--edge);color:var(--vt);font:400 18px/1.75 var(--ttk-vnFont,var(--ttk-font))}
+html[data-ttk-theme=dotsim] .ttk-vn-box{grid-area:box;position:relative;z-index:3;width:min(100%,1080px);height:calc(100% - 14px);align-self:end;justify-self:center;padding:52px 30px 26px;border:1px solid var(--ln);border-radius:var(--r);background:var(--win);box-shadow:var(--edge);color:var(--vt);font:400 calc(18px * var(--ttk-vnSize,1))/1.75 var(--ttk-vnFont,var(--ttk-font))}
 html[data-ttk-theme=dotsim] .ttk-vn-box::before{content:'';position:absolute;z-index:-1;inset:42px 9px 9px;border:1px solid var(--soft);background:var(--vb)}
 html[data-ttk-theme=dotsim] .ttk-vn-box::after{content:'';position:absolute;left:5px;right:5px;top:5px;height:36px;padding:0 0 0 12px;border-bottom:1px solid var(--soft);background:var(--dw-btn) calc(100% - 8px) 50%/39px 11px no-repeat,var(--bar);color:var(--ttk-muted);font:400 12px/35px var(--f11);image-rendering:pixelated;pointer-events:none}
 html[data-ttk-theme=dotsim] .ttk-vn-box:has(> .ttk-vn-name[hidden])::after{content:'이야기.txt'}
@@ -124,6 +124,15 @@ html[data-ttk-theme=dotsim] .ttk-vn .ttk-stage-rim::after{right:80px}
  html[data-ttk-theme=dotsim] .ttk-vn-side{display:none}
  html[data-ttk-theme=dotsim] .ttk-vn-box{height:calc(100% - 24px);align-self:center;padding:50px 24px 24px}
  html[data-ttk-theme=dotsim] .ttk-vn-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}html[data-ttk-theme=dotsim] .ttk-vn-bar button{height:42px;letter-spacing:0}
- html[data-ttk-theme=dotsim] .ttk-vn-log{inset:14px}
+ html[data-ttk-theme=dotsim] .ttk-vn-log{inset:14px 14px calc(max(14px,env(safe-area-inset-bottom)) + 50px)}
+}
+/* 가로로 눕힌 휴대폰: 높이가 모자라 글 칸이 사라지지 않게 왼쪽에 장면, 오른쪽에 대사와 버튼을 둔다. */
+@media(max-height:600px) and (min-aspect-ratio:1/1){
+ html[data-ttk-theme=dotsim] .ttk-vn{grid-template:"view box" minmax(0,1fr) "view bar" 40px/minmax(0,10fr) minmax(0,11fr);gap:8px 14px;padding:34px max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ html[data-ttk-theme=dotsim] .ttk-vn-side{display:none}
+ html[data-ttk-theme=dotsim] .ttk-vn-box{width:100%;height:100%;align-self:stretch;padding:50px 24px 24px;font-size:calc(16px * var(--ttk-vnSize,1));line-height:1.7}
+ html[data-ttk-theme=dotsim] .ttk-vn-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ html[data-ttk-theme=dotsim] .ttk-vn-bar button{height:40px;padding:0;letter-spacing:0}
+ html[data-ttk-theme=dotsim] .ttk-vn-log{inset:14px 14px calc(max(14px,env(safe-area-inset-bottom)) + 48px)}
 }
 html[data-ttk-theme=dotsim] body #chat#chat .mes.mes{--bk-bg:var(--win);--bk-ln:var(--ln);--bk-font:400 12px/1 var(--f11);--bk-r:4px;--bk-fx:var(--edge)}

@@ -300,7 +300,7 @@ export function normalizeDesign(raw={}){
 // v1.27.0: 비주얼노벨 테마의 대사창 모양. 비어 있는 값(null)은 테마 기본을 따른다.
 export const VN_BOX_THEMES=['dotsim','lace','circuit','holo'];
 export const VN_BORDERS=[['theme','테마 기본'],['line','한 줄'],['double','두 줄'],['round','둥근 줄'],['none','없음']];
-export function normalizeVnBox(b){const font=b?.font;return {color:safeHex(b?.color,null),ink:safeHex(b?.ink,null),alpha:Math.round(clamp(b?.alpha,30,100,100)),border:VN_BORDERS.some(([k])=>k===b?.border)?b.border:'theme',font:font&&Object.hasOwn(FONTS,font)?font:null};}
+export function normalizeVnBox(b){const font=b?.font;return {color:safeHex(b?.color,null),ink:safeHex(b?.ink,null),alpha:Math.round(clamp(b?.alpha,30,100,100)),border:VN_BORDERS.some(([k])=>k===b?.border)?b.border:'theme',font:font&&Object.hasOwn(FONTS,font)?font:null,size:Math.round(clamp(b?.size,80,150,100)/5)*5};}
 function normalizeVnBoxes(raw){return Object.fromEntries(VN_BOX_THEMES.map(id=>[id,normalizeVnBox(raw?.[id])]));}
 const mixTo=(hex,to,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-k)+parseInt(to.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('').toUpperCase();
 const ratioOf=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
@@ -316,6 +316,7 @@ export function vnBoxVars(d){
  const on=mixTo(p.bg,own,b.alpha/100);
  if(b.color||b.ink||b.alpha<100){vars.vnText=b.ink||readable(p.text,on,7);vars.vnTalk=readable(talk,on,4.5);vars.vnMuted=readable(p.muted,on,4.5);}
  if(b.font)vars.vnFont=FONTS[b.font].family;
+ if(b.size!==100)vars.vnSize=String(b.size/100);
  return vars;
 }
 export function selectTheme(raw,id){if(!THEMES[id])return normalizeDesign(raw);return normalizeDesign({...normalizeDesign(raw),theme:id});}
@@ -424,7 +425,8 @@ export function applyDesign(enabled,raw){
  if(d.theme==='nightcap')root.dataset.ttkNightcap=d.nightcap;else root.removeAttribute('data-ttk-nightcap');
  if(d.replyPair&&d.replyPersonaFirst&&d.photoSize!=='off')root.setAttribute('data-ttk-persona-first','on');else root.removeAttribute('data-ttk-persona-first');
  // v1.17.0: 1비트(흑백/원본)·네온(색수차/원본) 사진 처리. 그 테마일 때만 속성을 둔다.
- syncHiresAvatars(['onebit','stamp','journal','mirror','veil','nightcap','xstitch','advent','xcard','instant','film','digicam','viewfinder','hkplate','hkprint'].includes(d.theme));syncPearlTint(d.theme==='najeon'?p.accent:null);syncArtTint(d.theme,p.accent);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:d.theme==='journal'?d.photoFx.journal:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
+ // v1.29.2: SillyTavern이 메시지에 쓰는 96px 미리보기는 어느 테마에서나 흐려서 원본을 쓴다. 비주얼노벨 테마는 장면이 원본을 따로 쓴다.
+ syncHiresAvatars(d.photoSize!=='off'&&!VN_BOX_THEMES.includes(d.theme));syncPearlTint(d.theme==='najeon'?p.accent:null);syncArtTint(d.theme,p.accent);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:d.theme==='journal'?d.photoFx.journal:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
  // v1.1.0: 지문·대사 서식. 값이 '기본'이면 속성을 두지 않아 기존 화면이 그대로 유지된다.
  const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),emph=emphasisOf(d.font,ns.weight);
  const flag=(name,on)=>{if(on)root.setAttribute(name,typeof on==='string'?on:'on');else root.removeAttribute(name);};
