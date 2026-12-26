@@ -405,7 +405,7 @@ function refresh(){
  for(const mes of all){
   const i=Number(mes.getAttribute('mesid'));
   const b=mes.querySelector(':scope > .mes_block .ttk-bm');
-  if(b){const v=String(on.has(i));if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);const s=mes.querySelector(':scope > .ttk-stage [data-act=save]');if(s&&s.getAttribute('aria-pressed')!==v)s.setAttribute('aria-pressed',v);}
+  if(b){const v=String(on.has(i));if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);const s=mes.querySelector(':scope > .ttk-stage [data-act=save]');if(s&&s.getAttribute('aria-pressed')!==v){s.setAttribute('aria-pressed',v);const ko=/[가-힣]/.test(s.textContent);s.textContent=v==='true'?(ko?'저장됨':'SAVED'):(ko?'저장':'SAVE');}}
   shelfBlock(mes,mes.classList.contains('last_mes')?list:[]);
  }
 }

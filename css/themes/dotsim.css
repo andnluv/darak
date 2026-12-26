@@ -104,11 +104,12 @@ html[data-ttk-theme=dotsim] .ttk-vn{background:var(--desk);image-rendering:pixel
 html[data-ttk-theme=dotsim] .ttk-vn-view{grid-area:view;position:relative;min-height:0;height:auto;width:100%;max-width:1080px;justify-self:center}
 html[data-ttk-theme=dotsim] .ttk-vn-box{grid-area:box;position:relative;z-index:3;width:min(100%,1080px);height:calc(100% - 14px);align-self:end;justify-self:center;padding:52px 30px 26px;border:1px solid var(--ln);border-radius:var(--r);background:var(--win);box-shadow:var(--edge);color:var(--vt);font:400 18px/1.75 var(--ttk-vnFont,var(--ttk-font))}
 html[data-ttk-theme=dotsim] .ttk-vn-box::before{content:'';position:absolute;z-index:-1;inset:42px 9px 9px;border:1px solid var(--soft);background:var(--vb)}
-html[data-ttk-theme=dotsim] .ttk-vn-box::after{content:'';position:absolute;right:13px;top:17px;width:39px;height:11px;background:var(--dw-btn) 0 0/39px 11px no-repeat;image-rendering:pixelated}
+html[data-ttk-theme=dotsim] .ttk-vn-box::after{content:'';position:absolute;left:5px;right:5px;top:5px;height:36px;padding:0 0 0 12px;border-bottom:1px solid var(--soft);background:var(--dw-btn) calc(100% - 8px) 50%/39px 11px no-repeat,var(--bar);color:var(--ttk-muted);font:400 12px/35px var(--f11);image-rendering:pixelated;pointer-events:none}
+html[data-ttk-theme=dotsim] .ttk-vn-box:has(> .ttk-vn-name[hidden])::after{content:'이야기.txt'}
 html[data-ttk-theme=dotsim] .ttk-vn-box{isolation:isolate}
 html[data-ttk-theme=dotsim][data-ttk-vn-border=round] .ttk-vn-box::before{border-radius:14px}html[data-ttk-theme=dotsim][data-ttk-vn-border=none] .ttk-vn-box::before{border-color:#0000}html[data-ttk-theme=dotsim][data-ttk-vn-border=double] .ttk-vn-box::before{box-shadow:inset 0 0 0 2px var(--vb),inset 0 0 0 3px var(--soft)}
 html[data-ttk-theme=dotsim] .ttk-vn[data-say=true]:not([data-end]) .ttk-vn-text{color:var(--vd)}
-html[data-ttk-theme=dotsim] .ttk-vn-name{position:absolute;left:5px;right:5px;top:5px;height:36px;padding:0 64px 0 12px;border-bottom:1px solid var(--soft);background:var(--bar);color:var(--ink);font:700 24px/34px var(--f11);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-ttk-theme=dotsim] .ttk-vn-name{position:absolute;z-index:1;left:5px;right:60px;top:5px;height:36px;padding:0 0 0 12px;color:var(--ink);font:700 24px/34px var(--f11);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-ttk-theme=dotsim] .ttk-vn-next{position:absolute;right:22px;bottom:18px;width:11px;height:6px;background:var(--ttk-accent);clip-path:polygon(0 0,100% 0,50% 100%)}
 html[data-ttk-theme=dotsim] .ttk-vn-bar{grid-area:bar;display:flex;flex-direction:column;gap:8px}
 html[data-ttk-theme=dotsim] .ttk-vn-bar button{height:36px;padding:0 0 0 2px;border:1px solid var(--ln);border-radius:var(--r);background:var(--win);box-shadow:var(--edge);color:var(--ink);font:400 12px/1 var(--f11);letter-spacing:2px}
@@ -119,9 +120,10 @@ html[data-ttk-theme=dotsim] .ttk-vn-log{inset:44px 180px 28px 164px;padding:26px
 html[data-ttk-theme=dotsim] .ttk-vn-log b{color:var(--ttk-accent);font:400 12px/1.4 var(--f11)}
 html[data-ttk-theme=dotsim] .ttk-vn .ttk-stage-rim::after{right:80px}
 @media(max-width:760px),(max-aspect-ratio:1/1){
- html[data-ttk-theme=dotsim] .ttk-vn{grid-template:"view" minmax(0,1fr) "box" 226px "bar" auto/minmax(0,1fr);padding:38px 14px max(14px,env(safe-area-inset-bottom));gap:0}
+ html[data-ttk-theme=dotsim] .ttk-vn{grid-template:"view" minmax(0,1fr) "box" 252px "bar" auto/minmax(0,1fr);padding:38px 14px max(14px,env(safe-area-inset-bottom));gap:0}
  html[data-ttk-theme=dotsim] .ttk-vn-side{display:none}
  html[data-ttk-theme=dotsim] .ttk-vn-box{height:calc(100% - 24px);align-self:center;padding:50px 24px 24px}
  html[data-ttk-theme=dotsim] .ttk-vn-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}html[data-ttk-theme=dotsim] .ttk-vn-bar button{height:42px;letter-spacing:0}
  html[data-ttk-theme=dotsim] .ttk-vn-log{inset:14px}
 }
+html[data-ttk-theme=dotsim] body #chat#chat .mes.mes{--bk-bg:var(--win);--bk-ln:var(--ln);--bk-font:400 12px/1 var(--f11);--bk-r:4px;--bk-fx:var(--edge)}

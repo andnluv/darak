@@ -59,7 +59,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.27.0';
+const VERSION = '1.29.0';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false,pages:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,pages,typingCards,browserTab,standing,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -92,13 +92,15 @@ function vnScene(id,mes,th=displayedTheme()){
  const main=own||photoPic(src),partner=mateStand||photoPic(otherSrc);
  return {me,main,mate:!me&&pairEnabled()?mateStand:null,face:VN_PARTNER.has(th)?partner:main,role:VN_PARTNER.has(th)?(me?'PARTNER':'MAIN CHARACTER'):'',line:standing.lineOf(key,id),film:standing.list(key),now:own};
 }
+// 저장: 책갈피에 꽂거나 뺀다. 책갈피 줄은 마지막 메시지에만 나와서, 누른 자리에서 알 수 있게 알려 준다.
+function saveMark(id){const on=toggleBookmark(id);globalThis.toastr?.success?.(on?`No.${id} 메시지를 책갈피에 꽂았습니다. 마지막 메시지의 책갈피 줄에서 바로 돌아올 수 있습니다.`:`No.${id} 메시지를 책갈피에서 뺐습니다.`,'다락방',{timeOut:2600});return on;}
 function vnAct(kind,id,extra){
  const msg=nowCtx()?.chat?.[id];if(!msg||!standing)return;
  if(kind==='look')standing.open(id);
  else if(kind==='line')standing.editLines(standing.keyOf(msg));
- else if(kind==='save')toggleBookmark(id);
- else if(kind==='wear'){(msg.extra||={}).ttk_standing={id:extra};nowCtx().saveChat?.();redrawStage();}
- else if(kind==='play')openPlayer({from:id,scene:n=>vnScene(n,document.querySelector(`#chat .mes[mesid="${n}"]`)),name:n=>nowCtx()?.chat?.[n]?.name||'',saved:n=>bookmarkIds().includes(n),save:toggleBookmark});
+ else if(kind==='save')saveMark(id);
+ else if(kind==='wear'){(msg.extra||={}).ttk_standing={id:extra,hand:true};nowCtx().saveChat?.();redrawStage();}
+ else if(kind==='play')openPlayer({from:id,scene:n=>vnScene(n,document.querySelector(`#chat .mes[mesid="${n}"]`)),name:n=>nowCtx()?.chat?.[n]?.name||'',saved:n=>bookmarkIds().includes(n),save:saveMark,poses:(n,bits)=>{const m=nowCtx()?.chat?.[n];return m?standing.poses(m,bits):null;}});
 }
 const redrawStage=()=>{if(settings?.modules.design)syncMessageFooters(true,footerHooks);};
 const typingHooks={card:()=>typingCards?.active()||null,picture:()=>{const k=avatars?.personaKey()||'';return k?`/thumbnail?type=persona&file=${encodeURIComponent(k.slice(8))}`:'';}};

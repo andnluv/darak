@@ -1,6 +1,6 @@
 /* v1.2.0 화자 얼굴 */
 #chat .mes_text .ttk-ftag,#chat .ttk-tr-text .ttk-ftag{display:none!important}
-#chat .mes_text .ttk-wtag,#chat .ttk-tr-text .ttk-wtag{display:none!important}
+#chat .mes_text :is(.ttk-wtag,.ttk-etag),#chat .ttk-tr-text :is(.ttk-wtag,.ttk-etag){display:none!important}
 #chat .mes_text .ttk-face,#chat .ttk-tr-text .ttk-face{background-color:color-mix(in srgb,currentColor 12%,transparent);display:inline-block;width:var(--ttk-face-size,2.6em);height:var(--ttk-face-size,2.6em);margin:0 .4em 0 0;vertical-align:middle;border-radius:50%;overflow:hidden;cursor:pointer;flex:none;line-height:0;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 22%,transparent);-webkit-tap-highlight-color:transparent}
 #chat .mes_text .ttk-face img,#chat .ttk-tr-text .ttk-face img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;margin:0;max-width:none;pointer-events:none}
 #chat .mes_text .ttk-face:focus-visible,#chat .ttk-tr-text .ttk-face:focus-visible{outline:2px solid var(--ttk-accent,currentColor);outline-offset:2px}

@@ -24,6 +24,18 @@ html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[
 html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ch_name{margin:0!important}
 /* 저장 버튼이 장면에 있으므로 아래 줄의 책갈피는 장면이 없을 때만 보인다 */
 html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes:has(> .ttk-stage) .ttk-foot .ttk-bm{display:none!important}
+/* 책갈피 줄: 이 테마들은 책장 대신 번호표를 한 줄로 늘어놓는다. 좁은 자리라 접는 단추는 두지 않는다 */
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]){--bk-bg:var(--ttk-surface);--bk-ln:var(--ttk-border);--bk-ink:var(--ttk-text);--bk-sub:var(--ttk-muted);--bk-font:400 12px/1 var(--sf-face,var(--ttk-font));--bk-r:0px;--bk-fx:none}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf.ttk-shelf{display:block!important;margin:14px 0 0!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf-toggle{display:none!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-shelf-row{display:flex;align-items:center;gap:6px;height:auto!important;padding:2px!important;border:0!important;background:none!important;box-shadow:none!important;overflow-x:auto}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-shelf-row::before{content:'책갈피';flex:none;margin-right:4px;color:var(--bk-sub);font:var(--bk-font)}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-shelf-deco{display:none!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-spine.ttk-spine{flex:none;width:auto;height:30px;padding:0 11px;border:1px solid var(--bk-ln)!important;border-radius:var(--bk-r)!important;background:var(--bk-bg)!important;box-shadow:var(--bk-fx)!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-spine.ttk-spine:is(:hover,:focus-visible){outline:2px solid var(--ttk-accent);outline-offset:-1px}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-spine::before,html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-spine::after{content:none!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-spine.ttk-spine i{writing-mode:horizontal-tb;max-height:none;color:var(--bk-ink)!important;font:var(--bk-font)!important;font-size:12px!important;letter-spacing:0!important;text-shadow:none!important;text-orientation:mixed}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ttk-shelf .ttk-spine i::before{content:'No.'}
 .ttk-stage{position:relative;box-sizing:border-box;min-width:0}
 .ttk-stage *,.ttk-stage *::before,.ttk-stage *::after,.ttk-vn *,.ttk-vn *::before,.ttk-vn *::after{box-sizing:border-box}
 .ttk-stage button,.ttk-vn button{appearance:none;margin:0;font:inherit;color:inherit;cursor:pointer}
@@ -95,6 +107,24 @@ html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[
 .ttk-std-add{background:var(--s-in);border-style:dashed;font-size:13px;text-align:center;word-break:keep-all}
 .ttk-std-add input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .ttk-std-add:focus-within{outline:2px solid var(--s-main);outline-offset:2px}
+.ttk-std-tag{position:absolute;left:4px;right:4px;bottom:4px;padding:3px 6px;border-radius:6px;background:#14161ce0;color:#fff!important;font-size:12px;line-height:1.35;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttk-std-mood{margin-top:14px;padding-top:14px;border-top:1px solid var(--s-line)}
+.ttk-std-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ttk-std-chip,.ttk-std-own{appearance:none;box-sizing:border-box;min-height:36px;margin:0;padding:0 12px;border:1px solid var(--s-line);border-radius:18px;background:var(--s-in);color:var(--s-text);font:inherit;font-size:14px}
+.ttk-std-chip{cursor:pointer}.ttk-std-chip[aria-pressed=true]{border-color:var(--s-main);background:var(--s-main);color:var(--s-on)}.ttk-std-chip:disabled{opacity:.4;cursor:default}
+.ttk-std-own{width:104px}
+.ttk-std-draw{width:min(560px,calc(100vw - 24px))}
+.ttk-std-field{display:grid;gap:8px;margin-top:14px}.ttk-std-field .ttk-std-note{margin:0}
+.ttk-std-field select{box-sizing:border-box;width:100%;min-height:40px;margin:0;padding:0 12px;border:1px solid var(--s-line);border-radius:9px;background:var(--s-in);color:var(--s-text);font:inherit}
+.ttk-std-field .ttk-std-text{min-height:0;resize:vertical}
+.ttk-std-draw>.ttk-std-btn{margin-top:12px}
+.ttk-std-result{display:grid;gap:12px;margin-top:14px}.ttk-std-result[hidden]{display:none}
+.ttk-std-view{display:block;max-width:100%;max-height:52vh;margin:0 auto;border-radius:10px;background:conic-gradient(#c3c7d1 25%,#e4e6ec 0 50%,#c3c7d1 0 75%,#e4e6ec 0) 0 0/16px 16px}
+.ttk-std-slider.ttk-std-force{grid-template-columns:auto minmax(0,1fr);white-space:nowrap}
+.ttk-std-drawset>summary{min-height:32px;cursor:pointer;font-weight:700;line-height:32px}
+.ttk-std-drawset>.ttk-std-btn{margin-top:14px}
+button.ttk-std-add{background:none;color:var(--s-text)}
+.ttk-std-auto{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--s-in);font-size:14px}
 .ttk-std-check{display:flex;align-items:center;gap:8px;min-height:40px;margin-top:8px;cursor:pointer}
 .ttk-std-check input{width:18px;height:18px;margin:0}
 .ttk-std-adjust{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;margin-top:14px;padding-top:14px;border-top:1px solid var(--s-line)}
