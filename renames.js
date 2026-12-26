@@ -12,7 +12,7 @@ const PAST_MAX = 200;
 export function renameBot(s, from, to, name = '') {
     if (!from || !to || from === to) return 0;
     let n = 0;
-    for (const map of [s.avatars?.owners, s.faces?.cards, s.botThemes?.cards]) n += moveKey(map, `char:${from}`, `char:${to}`);
+    for (const map of [s.avatars?.owners, s.standing?.owners, s.faces?.cards, s.botThemes?.cards]) n += moveKey(map, `char:${from}`, `char:${to}`);
     if (name && s.botThemes?.cards[`char:${to}`]) s.botThemes.cards[`char:${to}`].label = name;
     for (const list of [s.cssDrawer?.items, s.snippets?.items, s.names?.items]) {
         n += moveTarget(list, 'char', from, to);

@@ -11,7 +11,7 @@ export const isWebKit = () => /AppleWebKit/i.test(navigator.userAgent) && !/Chro
 
 // ---- 1. 숨은 화면 ----
 // 발췌에 넣지 않는 것: 버튼·스와이프·책장·편집칸·사유·번역 줄
-const DROP = '.ttk-foot,.ttk-shelf,.ttk-shelf-toggle,.ttk-tr-bar,.ttk-tr-edit,.ttk-more,.ttk-bm,.ttk-reply-time,.mes_buttons,.mes_edit_buttons,.swipe_left,.swipe_right,.swipeRightBlock,.mes_reasoning_details,.mes_timer,.tokenCounterDisplay,.mesIDDisplay,.mes_bias,.for_checkbox,.del_checkbox,.mes_ghost,.mes_prompt,script,textarea,input,select';
+const DROP = '.ttk-stage-menu,.ttk-stage-film,.ttk-foot,.ttk-shelf,.ttk-shelf-toggle,.ttk-tr-bar,.ttk-tr-edit,.ttk-more,.ttk-bm,.ttk-reply-time,.mes_buttons,.mes_edit_buttons,.swipe_left,.swipe_right,.swipeRightBlock,.mes_reasoning_details,.mes_timer,.tokenCounterDisplay,.mesIDDisplay,.mes_bias,.for_checkbox,.del_checkbox,.mes_ghost,.mes_prompt,script,textarea,input,select';
 const FRAME_CSS = `*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent!important}
 html,body{position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important;margin:0!important;padding:0!important}
 #sheld{position:static!important;display:block!important;width:auto!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;inset:auto!important;transform:none!important}

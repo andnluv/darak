@@ -10,7 +10,7 @@
 const IMG = '.mesAvatarWrapper :is(.avatar,.ttk-persona-frame) img';
 let mo = null;
 
-function fullUrl(src) {
+export function fullUrl(src) {
     if (!src || !src.includes('/thumbnail')) return '';
     let u; try { u = new URL(src, location.href); } catch { return ''; }
     if (u.origin !== location.origin || !/\/thumbnail$/.test(u.pathname)) return '';

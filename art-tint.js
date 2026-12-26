@@ -9,6 +9,8 @@
 const ART = {
     advent: { base: '#C2586C', hue: 12, maxChroma: .14, light: .05, vars: ['--ah-rl', '--ah-rm', '--ah-rr', '--ah-dorm', '--ah-pil', '--ah-fr', '--ah-win'] },
     xstitch: { base: '#B3232D', hue: 24, maxChroma: 1, light: .14, vars: ['--x-bd', '--x-or', '--x-co', '--x-co2', '--x-co3', '--x-co4', '--x-ln', '--x-nr', '--x-lab', '--x-pat', '--x-needle'] },
+    // all: 한 색으로 그린 그림이라 색을 가리지 않고 통째로 옮긴다(도트 미연시).
+    dotsim: { base: '#6478AC', all: true, light: .1, vars: ['--dv-wall', '--dv-room', '--dv-frame', '--dv-lace', '--dv-ribbon', '--dv-charm', '--dv-cloud', '--dv-star', '--dv-hand', '--dv-plaque', '--dv-pulse'] },
     xcard: { base: '#C2302B', hue: 28, maxChroma: 1, light: .1, vars: ['--xc-r', '--xc-ru', '--xc-s'] },
 };
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -34,10 +36,10 @@ function recolor(data, art, accent) {
     const [L0, C0, h0] = lch(art.base), [L1, C1, h1] = lch(accent);
     const turn = h1 - h0, ratio = Math.min(1.4, C1 / C0), dL = Math.min(art.light, Math.max(-art.light, L1 - L0)), center = art.hue * Math.PI / 180;
     for (let i = 0; i < data.length; i += 4) {
-        if (!data[i + 3] || data[i] - data[i + 1] < 6) continue; // 붉은 기가 없는 칸(잎·눈·종이)은 건너뜀
+        if (!data[i + 3] || !art.all && data[i] - data[i + 1] < 6) continue; // 붉은 기가 없는 칸(잎·눈·종이)은 건너뜀
         const [L, a, b] = oklab(data[i], data[i + 1], data[i + 2]), C = Math.hypot(a, b), h = Math.atan2(b, a);
         const off = Math.abs(((h - center + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
-        const w = fade(off, .42, .72) * fade(C, art.maxChroma, art.maxChroma + .03);
+        const w = art.all ? 1 : fade(off, .42, .72) * fade(C, art.maxChroma, art.maxChroma + .03);
         if (w <= 0) continue;
         const c = C * ratio, l = L + dL * Math.min(1, C / C0), A = c * Math.cos(h + turn), B = c * Math.sin(h + turn);
         [data[i], data[i + 1], data[i + 2]] = rgb(L + (l - L) * w, a + (A - a) * w, b + (B - b) * w);
@@ -48,7 +50,7 @@ async function paint(source, art, accent) {
     const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
     const g = canvas.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
     const pixels = g.getImageData(0, 0, canvas.width, canvas.height); recolor(pixels.data, art, accent); g.putImageData(pixels, 0, 0);
-    return `url("${canvas.toDataURL('image/webp', .92)}")`;
+    return `url("${art.all ? canvas.toDataURL('image/png') : canvas.toDataURL('image/webp', .92)}")`;
 }
 function clear() { for (const name of applied) document.documentElement.style.removeProperty(name); applied = []; }
 

@@ -8,8 +8,9 @@
  *     last message (SillyTavern marks it "last_mes"), scrolls sideways when full and disappears at zero books.
  *     Bookmarks are stored per chat in chat metadata (key darak_bookmarks), matched by the message's send date so
  *     deleting or inserting messages does not shift them. Messages always read top to bottom — no pages. */
+import {VN_THEMES,syncStage} from './vn-stage.js';
 const MOVES=[['nav','.swipe_left'],['nav','.swipeRightBlock'],['tok','.tokenCounterDisplay'],['btn','.mes_buttons']];
-const OWN='.ttk-cap,.ttk-stub,.ttk-poster,.ttk-now,.ttk-shelf,.ttk-bm,.ttk-more';
+const OWN='.ttk-stage,.ttk-cap,.ttk-stub,.ttk-poster,.ttk-now,.ttk-shelf,.ttk-bm,.ttk-more';
 const BM_KEY='darak_bookmarks';
 const SHELF_KEY='darak-shelf';
 let hooks={};
@@ -17,7 +18,7 @@ let observer=null,themeObserver=null,timer=null;
 const dirty=new Set();
 const txt=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
 // v1.17.0 새 테마 5종: 머리 정보를 테마마다 다르게 채운다.
-const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek','stamp','journal','mirror','veil','instant','film','digicam','viewfinder','hkplate','hkprint','xstitch','advent','xcard']);
+const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek','stamp','journal','mirror','veil','instant','film','digicam','viewfinder','hkplate','hkprint','xstitch','advent','xcard','dotsim','circuit']);
 // v1.22.0 카메라 테마: 이름 칸 폭에 맞춰 CSS가 글자 크기를 정하도록, 한 줄로 쓸 때와 두 줄로 나눌 때의 글자 폭(em)을 알려 준다.
 const CAMERA=new Set(['instant','film','digicam','viewfinder']);
 const emOf=s=>[...s].reduce((w,ch)=>w+(ch===' '?.28:/[\u0000-\u024f]/.test(ch)?(/[A-ZMW@%&]/.test(ch)?.76:/[iljtfr.,'|!I1]/.test(ch)?.38:.6):1),0);
@@ -79,6 +80,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /** 북마크한 메시지 번호(앞에서부터). */
 export const bookmarkIds=()=>books().map(b=>b.i);
 export const jumpTo=i=>jump(i);
+/** 책갈피를 켜거나 끄고, 켜졌는지 돌려준다. */
+export const toggleBookmark=i=>{toggleBm(i);return bookmarkIds().includes(i);};
 async function jump(i){
  const find=()=>document.querySelector(`#chat .mes[mesid="${i}"]`);
  let el=find();
@@ -240,6 +243,7 @@ function head(mes){
  if(th!=='hkplate'&&th!=='hkprint')hkHead(mes,'');
  const byline=isUser?(c?.name2?`to ${c.name2}`:''):(c?.name1?`with ${c.name1}`:'');
  const eyebrow=th==='paper'?(isUser?'MY PAGE':'NOW READING'):no===''?'':th==='nocturne'?`S#${no}`:`No. ${no}`;
+ stage(mes,th,no,m,time);
  // v1.21.0 나이트캡: 세 스타일이 같은 칸을 쓰고 CSS가 스타일마다 필요한 칸만 보여 준다.
  // 펍 메뉴판 = ORDER NO.(tag) · DATE(kind) · TIME(meta) · TOKENS(tok) · POUR(by, 봇 답변의 응답 시간).
  if(th==='nightcap'){
@@ -265,6 +269,7 @@ function head(mes){
   else if(th==='xstitch'){v.meta=join(no===''?'':`No.${no}`,md,clock);}
   else if(th==='advent'){v.meta=join(no===''?'':`No.${no}`,md,clock);v.tok=Array.from({length:24},(_,i)=>i+1).join('');}
   else if(th==='xcard'){v.by=(isUser?c?.name2:c?.name1)||'';v.meta=[no===''?'':`No.${no}`,join(md,clock)].filter(Boolean).join('\n');}
+  else if(VN_THEMES.has(th)){v.meta=join(no===''?'':`No.${no}`,md,clock);}
   else if(th==='veil'){v.eyebrow=no;v.meta=join(no===''?'':`No.${no}`,[md,clock].filter(Boolean).join(' '));}
   else if(th==='onebit'){v.eyebrow=no===''?'':`No.${no}`;v.meta=clock;v.tok=tok?`${tok} tok`:'';}
   else if(th==='neon'){v.eyebrow=isUser&&no!==''?`ENTRY ${no}`:'ENTRY';v.by=isUser?'':no;v.meta=clock;v.tok=tok;v.tag=no===''?'':`MSG-${no}`;}
@@ -295,6 +300,14 @@ function head(mes){
   return;
  }
  nowBlock(mes,{eyebrow,name,by:th==='paper'?byline:'',meta:th==='paper'?[no===''?'':`#${no}`,when].filter(Boolean).join(' · '):when});
+}
+// v1.27.0 비주얼노벨 테마: 메시지 맨 앞에 장면을 둔다. 다른 테마로 바꾸면 치운다.
+function stage(mes,th,no,m,time){
+ const o=VN_THEMES.has(th)&&no!==''?hooks.stage?.(Number(no),mes,th)||null:null;
+ if(!o){syncStage(mes,th,null);return;}
+ const msg=ctx()?.chat?.[no],ms=hooks.duration?.()&&msg&&!msg.is_user?new Date(msg.gen_finished)-new Date(msg.gen_started):NaN;
+ const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
+ syncStage(mes,th,o,{no,clock,tok,took:Number.isFinite(ms)&&ms>=0?Math.max(1,Math.round(ms/1000)):null},(...a)=>hooks.act?.(...a));
 }
 // 홍콩 두 테마의 머리: 이름 길이(--ttk-nc)에 맞춰 CSS가 글자를 줄이고, 목판 첩은 그림 칸 8개를 orn 안에 둔다.
 const hkMeta=(no,m,clock)=>[no===''?'':`NO.${no}`,m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',clock];
@@ -378,7 +391,7 @@ function refresh(){
  for(const mes of all){
   const i=Number(mes.getAttribute('mesid'));
   const b=mes.querySelector(':scope > .mes_block .ttk-bm');
-  if(b){const v=String(on.has(i));if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);}
+  if(b){const v=String(on.has(i));if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v);const s=mes.querySelector(':scope > .ttk-stage [data-act=save]');if(s&&s.getAttribute('aria-pressed')!==v)s.setAttribute('aria-pressed',v);}
   shelfBlock(mes,mes.classList.contains('last_mes')?list:[]);
  }
 }
@@ -398,7 +411,7 @@ export function syncMessageFooters(enabled,h){hooks=h||hooks;
   delete document.documentElement.dataset.ttkShelf; // 디자인을 끄면 책장 표시 속성도 남기지 않습니다.
   observer?.disconnect();observer=null;themeObserver?.disconnect();themeObserver=null;if(timer){clearTimeout(timer);timer=null;}dirty.clear();
   document.querySelectorAll('#chat .ttk-foot:not(.ttk-topbar)').forEach(restore);document.querySelectorAll('#chat .ttk-topbar').forEach(n=>n.remove());
-  document.querySelectorAll('#chat .ttk-persona-frame,#chat .ttk-reply-time,#chat .ttk-cap,#chat .ttk-stub,#chat .ttk-poster,#chat .ttk-now,#chat .ttk-shelf,#chat .ttk-bm,#chat .ttk-more').forEach(n=>n.remove());
+  document.querySelectorAll('#chat .ttk-stage,#chat .ttk-persona-frame,#chat .ttk-reply-time,#chat .ttk-cap,#chat .ttk-stub,#chat .ttk-poster,#chat .ttk-now,#chat .ttk-shelf,#chat .ttk-bm,#chat .ttk-more').forEach(n=>n.remove());
   document.querySelectorAll('#chat .mesAvatarWrapper').forEach(w=>w.style.removeProperty('--ttk-av-url'));
   document.querySelectorAll('#chat .mes[data-ttk-books]').forEach(m=>delete m.dataset.ttkBooks);
   return;

@@ -30,6 +30,8 @@ export const THEMES = Object.freeze({
   advent: {name:'어드벤트 하우스 · Advent', description:'눈 쌓인 집의 창문 24개가 메시지 날짜만큼 열리는 달력', bg:'#EEF1F6', surface:'#FFF8F6', raised:'#F6ECEA', text:'#4A3A3C', muted:'#806F76', accent:'#C2586C', border:'#EBD9D8', user:'#FBF1EF', ai:'#FFF8F6', shadow:'rgba(120,80,90,.12)', font:'gowunbatang'},
   xstitch: {name:'십자수 · Stitch', description:'아이다 천에 빨간 실로 수놓은 이름과 겨울 무늬 띠', bg:'#EFE7DA', surface:'#FBF6EC', raised:'#F2EADC', text:'#3A2E26', muted:'#7A6A5C', accent:'#B3232D', border:'#E2D6C2', user:'#F7F0E3', ai:'#FBF6EC', shadow:'rgba(80,50,30,.12)', font:'gowunbatang'},
   xcard: {name:'크리스마스 카드 · Card', description:'체크 천 위에 놓은 금박 테 카드와 글자로 쌓은 트리', bg:'#E9E2D2', surface:'#FBF5E8', raised:'#F2EADA', text:'#2E2A24', muted:'#6E6658', accent:'#C2302B', border:'#DCD2BE', user:'#F6EEDD', ai:'#FBF5E8', shadow:'rgba(40,40,20,.12)', font:'gowunbatang'},
+  dotsim: {name:'도트 미연시 · Dot Sim', description:'도트로 그린 밤의 방과 레이스 대사창 — 프로필 사진 대신 스탠딩이 서는 장면', bg:'#C3D1EC', surface:'#F6F8FE', raised:'#E3EAF8', text:'#2F3860', muted:'#56669A', accent:'#6478AC', border:'#B0C0E2', user:'#EDF2FC', ai:'#FBFCFF', shadow:'rgba(47,56,96,.16)', font:'nanumgothic'},
+  circuit: {name:'기판 노벨 · Circuit', description:'신호가 깨진 바다와 회로 기판 — 왼쪽은 스탠딩, 오른쪽은 인물 칸', bg:'#0C1212', surface:'#121B1A', raised:'#1B2726', text:'#DDE6E2', muted:'#93A69F', accent:'#7FC4AE', border:'#31453F', user:'#16211F', ai:'#0F1716', shadow:'rgba(0,0,0,.45)', font:'notoserif'},
 });
 // v0.12.0: previous default palettes (exact values only) are upgraded to the new concept palettes; personalised ones are kept.
 const LEGACY_DEFAULTS=Object.freeze([
@@ -190,10 +192,10 @@ export function setUserFonts(list){
 const clamp = (v,min,max,fallback) => v!==undefined && v!==null && v!=='' && Number.isFinite(Number(v))? Math.min(max,Math.max(min,Number(v))): fallback;
 const safeHex=(v, fallback)=>typeof v==='string' && /^#[0-9a-fA-F]{6}$/.test(v)?v:fallback;
 const PALETTE_KEYS=['bg','surface','raised','text','muted','accent','border','user','ai'];
-export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon','yeobaek','stamp','journal','veil','nightcap','instant','film','digicam','viewfinder','hkplate','hkprint','advent','xstitch','xcard']);
+export const DIALOGUE_FOLLOW=new Set(['paper','porcelain','studio','yuanchuang','onebit','neon','yeobaek','stamp','journal','veil','nightcap','instant','film','digicam','viewfinder','hkplate','hkprint','advent','xstitch','xcard','dotsim','circuit']);
 // v1.17.1: 대사 색 '따라가기'(null)일 때 실제로 쓰는 색. 네온은 어두운 바탕 위 대사가 본문보다 밝게 읽히도록 강조색을 흰색 쪽으로 70% 섞는다.
 // v1.21.0: 정크 저널·베일은 강조색이 옅은 종이색이라 대사는 강조색을 검은색 쪽으로 32%·36% 섞어 읽히게 한다. 어드벤트 하우스는 10%.
-const FOLLOW_DARKEN={journal:.32,veil:.36,advent:.1};
+const FOLLOW_DARKEN={journal:.32,veil:.36,advent:.1,dotsim:.14};
 export function followDialogue(theme,accent){if(FOLLOW_DARKEN[theme]&&/^#[0-9a-f]{6}$/i.test(accent||'')){const k=1-FOLLOW_DARKEN[theme],m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*k).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}if(theme!=='neon'||!/^#[0-9a-f]{6}$/i.test(accent||''))return accent;const m=i=>Math.round(parseInt(accent.slice(i,i+2),16)*.3+255*.7).toString(16).padStart(2,'0');return `#${m(1)}${m(3)}${m(5)}`.toUpperCase();}
 const DEFAULT={theme:'paper',dialogueColors:{},font:'nanummyeongjo',dialogueFont:'nanummyeongjo',size:17,lineHeight:1.85,letterSpacing:0,paragraphSpacing:14,palettes:{},iconStyle:'outline',iconTone:'neutral'};
 // v1.1.0: 지문·대사 각각의 굵기(기본=테마 기본 그대로)·기울임·밑줄. 강조 서식은 기본 꺼짐.
@@ -276,8 +278,8 @@ export function normalizeDesign(raw={}){
  for(const [id,keys] of Object.entries(lowContrast))for(const [k,[from,to]] of Object.entries(keys))if(palettes[id][k].toLowerCase()===from.toLowerCase())palettes[id][k]=to;
  // v1.18.1: 여백 기본 바탕을 한지 미색에서 흰색 계열로 바꿨다. 바탕 6칸이 예전 기본값 그대로면(컬러칩으로 강조색만 바꾼 경우 포함) 한 번만 새 바탕으로 옮기고, 강조색·글자색은 그대로 둔다.
  if(raw.yeobaekBg!==2){const old={bg:'#F3EFE7',surface:'#FAF7F1',raised:'#EEEAE1',border:'#DDD7CB',user:'#F1EDE4',ai:'#F7F3EB'};if(sameHex(palettes.yeobaek,old))for(const k of Object.keys(old))palettes.yeobaek[k]=THEMES.yeobaek[k];}
- const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB',instant:'#D34E72',film:'#B5301C',digicam:'#D83C74',viewfinder:'#D8221B',hkplate:'#C8141F',hkprint:'#BE3A32',advent:'#AF4F61',xstitch:'#B3232D',xcard:'#C2302B'};
- const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB',instant:'#D34E72',film:'#B5301C',digicam:'#D83C74',viewfinder:'#D8221B',hkplate:'#C8141F',hkprint:'#BE3A32',advent:'#AF4F61',xstitch:'#B3232D',xcard:'#C2302B'};
+ const dialogueDefaults={paper:'#7A5C44',nocturne:'#F6F8FB',porcelain:'#2A4E9C',studio:'#46627F',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB',instant:'#D34E72',film:'#B5301C',digicam:'#D83C74',viewfinder:'#D8221B',hkplate:'#C8141F',hkprint:'#BE3A32',advent:'#AF4F61',xstitch:'#B3232D',xcard:'#C2302B',dotsim:'#566794',circuit:'#7FC4AE'};
+ const legacyDialogue={paper:'#79543B',nocturne:'#9EC5FF',porcelain:'#315F95',studio:'#396750',mukun:'#161512',yuanchuang:'#B23A33',najeon:'#BFE0D5',onebit:'#1C1C1C',neon:'#EEF7D8',yeobaek:'#264A40',stamp:'#6E6457',journal:'#6A5C43',mirror:'#DE5C68',veil:'#746344',nightcap:'#FF84AB',instant:'#D34E72',film:'#B5301C',digicam:'#D83C74',viewfinder:'#D8221B',hkplate:'#C8141F',hkprint:'#BE3A32',advent:'#AF4F61',xstitch:'#B3232D',xcard:'#C2302B',dotsim:'#566794',circuit:'#7FC4AE'};
  const dialogueColors={};for(const id of Object.keys(THEMES))dialogueColors[id]=raw.dialogueColors?.[id]===null?null:safeHex(raw.dialogueColors?.[id],dialogueDefaults[id]);
  // v0.3.14: the old Nocturne dialogue default was indistinguishable from body text (1.19:1). Move only that exact default.
  if(dialogueColors.nocturne?.toUpperCase()==='#CAD6F1')dialogueColors.nocturne=dialogueDefaults.nocturne;
@@ -289,9 +291,29 @@ export function normalizeDesign(raw={}){
  const markerColors={};for(const id of Object.keys(THEMES))markerColors[id]=safeHex(raw.markerColors?.[id],null);
  // v1.18.0: 형광펜 농도(%)도 테마별. 비어 있으면(null) 기본 16%. Nocturne 대사는 이 값의 절반을 쓴다.
  const markerStrength={};for(const id of Object.keys(THEMES))markerStrength[id]=markerPctOf(raw.markerStrength?.[id]);
- return {replyDuration:raw.replyDuration===true,replyPair:raw.replyPair===true,replyPersonaFirst:raw.replyPersonaFirst===true,nightcap:['club','pub','late'].includes(raw.nightcap)?raw.nightcap:'club',yeobaekBg:2,photoFx:{onebit:raw.photoFx?.onebit==='orig'?'orig':'mono',neon:raw.photoFx?.neon==='orig'?'orig':'glitch',journal:raw.photoFx?.journal==='orig'?'orig':'fade'},grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,markerStrength,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false,savedPalettes:normalizeSavedPalettes(raw.savedPalettes),gradients:normalizeGradients(raw.gradients,Object.keys(THEMES))};
+ return {replyDuration:raw.replyDuration===true,replyPair:raw.replyPair===true,replyPersonaFirst:raw.replyPersonaFirst===true,nightcap:['club','pub','late'].includes(raw.nightcap)?raw.nightcap:'club',yeobaekBg:2,photoFx:{onebit:raw.photoFx?.onebit==='orig'?'orig':'mono',neon:raw.photoFx?.neon==='orig'?'orig':'glitch',journal:raw.photoFx?.journal==='orig'?'orig':'fade'},vnBox:normalizeVnBoxes(raw.vnBox),grain:raw.grain===true,vignette:raw.vignette===true,entrance:['fade','rise'].includes(raw.entrance)?raw.entrance:'off',theme,font,dialogueFont,dialogueColors,markerColors,markerStrength,size:clamp(raw.size,10,23,DEFAULT.size),lineHeight:clamp(raw.lineHeight,1.4,2.4,DEFAULT.lineHeight),letterSpacing:clamp(raw.letterSpacing,-.6,1.8,DEFAULT.letterSpacing),paragraphSpacing:clamp(raw.paragraphSpacing,0,32,DEFAULT.paragraphSpacing),palettes,custom:palettes[theme],iconStyle:['outline','soft','minimal'].includes(raw.iconStyle)?raw.iconStyle:DEFAULT.iconStyle,iconTone:['neutral','accent'].includes(raw.iconTone)?raw.iconTone:DEFAULT.iconTone,dropCap:raw.dropCap!==false,typing:raw.typing!==false,photoSize:['off','sm','md','lg'].includes(raw.photoSize)?raw.photoSize:'md',narrationStyle:normalizeTextStyle(raw.narrationStyle),dialogueStyle:normalizeTextStyle(raw.dialogueStyle),emphasis:raw.emphasis===true,dialogueBg:raw.dialogueBg!==false,savedPalettes:normalizeSavedPalettes(raw.savedPalettes),gradients:normalizeGradients(raw.gradients,Object.keys(THEMES))};
 }
 // A theme switch changes only the palette + layout. Typography and all theme palettes survive.
+// v1.27.0: 비주얼노벨 테마의 대사창 모양. 비어 있는 값(null)은 테마 기본을 따른다.
+export const VN_BOX_THEMES=['dotsim','circuit'];
+export const VN_BORDERS=[['theme','테마 기본'],['line','한 줄'],['double','두 줄'],['round','둥근 줄'],['none','없음']];
+export function normalizeVnBox(b){const font=b?.font;return {color:safeHex(b?.color,null),ink:safeHex(b?.ink,null),alpha:Math.round(clamp(b?.alpha,30,100,100)),border:VN_BORDERS.some(([k])=>k===b?.border)?b.border:'theme',font:font&&Object.hasOwn(FONTS,font)?font:null};}
+function normalizeVnBoxes(raw){return Object.fromEntries(VN_BOX_THEMES.map(id=>[id,normalizeVnBox(raw?.[id])]));}
+const mixTo=(hex,to,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-k)+parseInt(to.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('').toUpperCase();
+const ratioOf=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+// 창 색을 바꿔도 글자가 읽히게: 글자색을 직접 고르지 않았고 대비가 모자라면 검은색이나 흰색 쪽으로 옮긴다.
+const readable=(hex,on,min)=>{if(ratioOf(hex,on)>=min)return hex;const to=luminance(on)>.35?'#000000':'#FFFFFF';for(let k=.2;k<1;k+=.2){const c=mixTo(hex,to,k);if(ratioOf(c,on)>=min)return c;}return to;};
+export function vnBoxVars(d){
+ if(!VN_BOX_THEMES.includes(d.theme))return {};
+ const b=d.vnBox[d.theme],p=d.custom,own=b.color||p.ai,talk=d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent);
+ const vars={vnInk:mixTo(p.accent,schemeOf(p)==='dark'?'#000000':'#1E2540',.45),vnAlpha:`${b.alpha}%`};
+ if(b.color)vars.vnColor=b.color;
+ // 비치는 창은 뒤의 배경색이 섞인 색을 기준으로 잰다.
+ const on=mixTo(p.bg,own,b.alpha/100);
+ if(b.color||b.ink||b.alpha<100){vars.vnText=b.ink||readable(p.text,on,7);vars.vnTalk=readable(talk,on,4.5);vars.vnMuted=readable(p.muted,on,4.5);}
+ if(b.font)vars.vnFont=FONTS[b.font].family;
+ return vars;
+}
 export function selectTheme(raw,id){if(!THEMES[id])return normalizeDesign(raw);return normalizeDesign({...normalizeDesign(raw),theme:id});}
 export function resetPalette(raw,id){const current=normalizeDesign(raw);if(!THEMES[id])return current;return normalizeDesign({...current,palettes:{...current.palettes,[id]:normalizePalette(null,id)},gradients:{...current.gradients,[id]:defaultThemeGradient()}});}
 const STYLE_ID='ttk-full-theme-runtime';
@@ -321,7 +343,7 @@ export function clearFontPreviews(){document.head.querySelectorAll(`[${PREVIEW_A
 function fontFaceCss(f){if(f.cssText)return f.cssText;return [].concat(f.face).map(face=>`@font-face{font-family:'${face.family}';src:url('${encodeURI(face.url)}') format('${face.format}');font-weight:${face.weight||400};font-style:${face.style||'normal'};font-display:swap}`).join('\n');}
 function luminance(hex){const v=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];}
 export function schemeOf(palette){return luminance(palette.bg)<.3?'dark':'light';}
-const ROOT_ATTRS=['data-ttk-theme','data-ttk-icon-style','data-ttk-icon-tone','data-ttk-scheme','data-ttk-dropcap','data-ttk-photo','data-ttk-narr-w','data-ttk-dlg-w','data-ttk-narr-i','data-ttk-dlg-i','data-ttk-narr-u','data-ttk-dlg-u','data-ttk-emph','data-ttk-grain','data-ttk-vignette','data-ttk-enter','data-ttk-dlg-bg','data-ttk-grad','data-ttk-photo-fx','data-ttk-nightcap','data-ttk-persona-first'];
+const ROOT_ATTRS=['data-ttk-theme','data-ttk-icon-style','data-ttk-icon-tone','data-ttk-scheme','data-ttk-dropcap','data-ttk-photo','data-ttk-narr-w','data-ttk-dlg-w','data-ttk-narr-i','data-ttk-dlg-i','data-ttk-narr-u','data-ttk-dlg-u','data-ttk-emph','data-ttk-grain','data-ttk-vignette','data-ttk-enter','data-ttk-dlg-bg','data-ttk-grad','data-ttk-photo-fx','data-ttk-nightcap','data-ttk-persona-first','data-ttk-vn-border'];
 export const PHOTO_SIZES=[['off','끄기'],['sm','작게'],['md','기본'],['lg','크게']];
 // v0.11.0: while the design is ON, the original ST theme's user CSS (#custom-style) is switched off so it
 // cannot decide avatar size/position or message structure. media="not all" survives ST rewriting the
@@ -368,7 +390,7 @@ let shownTheme=null,swapToken=0,hooks={ready(){},failed(){}};
 const waiting=new Map();
 export const displayedTheme=()=>shownTheme;
 export function setThemeHooks(h){hooks={...hooks,...h};}
-const themeFonts=id=>[...(id==='studio'?['playfair']:[]),...(id==='nocturne'||id==='neon'?['oswald']:[]),...(id==='najeon'?['sanhayeop']:[]),...(id==='yeobaek'?['hahmlet','gowunbatang']:[]),...({stamp:['nanummyeongjo','specialelite'],journal:['gowunbatang','specialelite'],mirror:['nanummyeongjo','playfair','pirataone','cormorant'],veil:['gowunbatang','playfair','cormorant'],advent:['gowunbatang']}[id]||[]),...(id==='nightcap'?['gowunbatang']:[])];
+const themeFonts=id=>[...(id==='studio'?['playfair']:[]),...(id==='nocturne'||id==='neon'?['oswald']:[]),...(id==='najeon'?['sanhayeop']:[]),...(id==='yeobaek'?['hahmlet','gowunbatang']:[]),...({stamp:['nanummyeongjo','specialelite'],journal:['gowunbatang','specialelite'],mirror:['nanummyeongjo','playfair','pirataone','cormorant'],veil:['gowunbatang','playfair','cormorant'],advent:['gowunbatang'],circuit:['notoserif']}[id]||[]),...(id==='nightcap'?['gowunbatang']:[])];
 const NC_NAME_FONT={club:'NC Grace Serif',pub:'NC Bombaram',late:'NC Dacapo'};
 const EXTRA_WAIT=500; // 글꼴과 장식 그림 색을 기다리는 한도. 넘으면 먼저 바꾸고 나중에 채워진다.
 function warmUp(d,file){
@@ -406,9 +428,9 @@ export function applyDesign(enabled,raw){
  flag('data-ttk-narr-u',ns.underline!=='none'&&ns.underline);flag('data-ttk-dlg-u',ds.underline!=='none'&&ds.underline);flag('data-ttk-emph',d.emphasis&&emph.mode);flag('data-ttk-grain',d.grain);flag('data-ttk-vignette',d.vignette);flag('data-ttk-enter',d.entrance!=='off'&&d.entrance);flag('data-ttk-dlg-bg',!d.dialogueBg&&'off');syncEnter(d.entrance!=='off'&&d.entrance);syncFx('ttk-fx-grain',d.grain);syncFx('ttk-fx-vig',d.vignette);
  setOriginalThemeCss(true);setLayoutPin(true);
  // Studio's cover numerals are set in Playfair Display; it is requested only while Studio is active.
- syncFontSources([d.font,d.dialogueFont,...themeFonts(d.theme),...(next!==d.theme?themeFonts(next):[])]);
+ syncFontSources([d.font,d.dialogueFont,...(d.vnBox[d.theme]?.font?[d.vnBox[d.theme].font]:[]),...themeFonts(d.theme),...(next!==d.theme?themeFonts(next):[])]);
  const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
- const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,markerPct:`${d.markerStrength[d.theme]??MARKER_PCT_DEFAULT}%`,markerDlgPct:`${Math.round((d.markerStrength[d.theme]??MARKER_PCT_DEFAULT)/2)}%`,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value};
+ const vars={...p,rgbAccent:hexRgb(p.accent),dialogueBg:!d.dialogueBg?'transparent':d.theme==='nocturne'?`rgba(${hexRgb(p.accent)},.26)`:d.theme==='paper'?`rgba(${hexRgb(p.accent)},.12)`:'transparent',shadow:THEMES[d.theme].shadow,dialogue:d.dialogueColors[d.theme]||followDialogue(d.theme,p.accent),marker:d.markerColors[d.theme]||p.accent,markerPct:`${d.markerStrength[d.theme]??MARKER_PCT_DEFAULT}%`,markerDlgPct:`${Math.round((d.markerStrength[d.theme]??MARKER_PCT_DEFAULT)/2)}%`,font:FONTS[d.font].family,dialogueFont:FONTS[d.dialogueFont].family,size:`${d.size}px`,line:d.lineHeight,tracking:`${d.letterSpacing}px`,para:`${d.paragraphSpacing}px`,narrWeight:nw.value,dlgWeight:dw.value,emphWeight:emph.value,...vnBoxVars(d)};flag('data-ttk-vn-border',d.vnBox[d.theme]?.border||false);
  // v1.16.0: 그라데이션. 켜진 칸만 --ttk-g-<칸> 변수와 data-ttk-grad 목록에 넣는다. 단색 변수는 그대로 두고 테두리 그라데이션도 별도 변수로 전달한다.
  const grad=gradientTargets(d.gradients[d.theme],p);for(const [k,v] of Object.entries(grad))vars[`g-${k}`]=v;flag('data-ttk-grad',Object.keys(grad).join(' ')||false);
  for(const k of Object.keys(vars))if(vars[k]===null||vars[k]===undefined)delete vars[k];
