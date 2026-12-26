@@ -11,7 +11,7 @@ export const isWebKit = () => /AppleWebKit/i.test(navigator.userAgent) && !/Chro
 
 // ---- 1. 숨은 화면 ----
 // 발췌에 넣지 않는 것: 버튼·스와이프·책장·편집칸·사유·번역 줄
-const DROP = '.ttk-foot,.ttk-shelf,.ttk-shelf-toggle,.ttk-tr-bar,.ttk-tr-edit,.ttk-more,.ttk-bm,.ttk-reply-time,.mes_buttons,.mes_edit_buttons,.swipe_left,.swipe_right,.swipeRightBlock,.mes_reasoning_details,.mes_timer,.tokenCounterDisplay,.mesIDDisplay,.mes_bias,.for_checkbox,.del_checkbox,.mes_ghost,.mes_prompt,script,textarea,input,select';
+const DROP = '.ttk-stage-menu,.ttk-stage-film,.ttk-foot,.ttk-shelf,.ttk-shelf-toggle,.ttk-tr-bar,.ttk-tr-edit,.ttk-more,.ttk-bm,.ttk-reply-time,.mes_buttons,.mes_edit_buttons,.swipe_left,.swipe_right,.swipeRightBlock,.mes_reasoning_details,.mes_timer,.tokenCounterDisplay,.mesIDDisplay,.mes_bias,.for_checkbox,.del_checkbox,.mes_ghost,.mes_prompt,script,textarea,input,select';
 const FRAME_CSS = `*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent!important}
 html,body{position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important;margin:0!important;padding:0!important}
 #sheld{position:static!important;display:block!important;width:auto!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;inset:auto!important;transform:none!important}
@@ -44,6 +44,8 @@ const copyAttrs = (from, to) => { for (const a of [...to.attributes]) to.removeA
 export async function drawFrame(frame, o) {
     const doc = frame.contentDocument;
     copyAttrs(document.documentElement, doc.documentElement); doc.documentElement.classList.remove('ttk-win-open'); doc.documentElement.dataset.ttkCapPhoto = o.photo ? 'on' : 'off';
+    // 비주얼노벨 테마의 좁은 배치는 지금 채팅 폭이 아니라 발췌할 폭을 따른다.
+    if (doc.documentElement.dataset.ttkTheme) doc.documentElement.toggleAttribute('data-ttk-vn-narrow', o.width < 600);
     copyAttrs(document.body, doc.body); delete doc.body.dataset.generating;
     frame.style.setProperty('border', '0', 'important'); frame.style.width = `${o.width}px`;
     const sheld = doc.createElement('div'); sheld.id = 'sheld'; const chat = doc.createElement('div'); chat.id = 'chat'; sheld.append(chat);
@@ -61,7 +63,9 @@ export async function drawFrame(frame, o) {
         }
         mes.querySelectorAll('details').forEach(d => { d.open = true; });
         mes.querySelectorAll('img').forEach(i => { i.loading = 'eager'; });
+        if (!o.photo) mes.querySelector(':scope > .ttk-stage')?.remove(); // 사진을 빼면 장면 없이 이름표와 본문만
         if (o.names?.length) o.swapNames?.(mes, o.names);
+        const label = mes.querySelector(':scope > .ttk-now > .ttk-now-name[data-t]'); if (label) label.dataset.t = label.textContent; // 잘린 글자 장식도 바꾼 이름으로
         chat.append(mes);
     }
     doc.body.replaceChildren(sheld);
@@ -134,7 +138,7 @@ class Inliner {
             let v = size?.[p] === 'auto' ? 'auto' : cs.getPropertyValue(p);
             const ref = INHERIT.test(p) ? (parent ? parent.getPropertyValue(p) : null) : plain.get(p);
             // 태그 자체가 바꾸는 상속 값(제목의 굵기 등)은 부모와 같아도 적어야 한다
-            if (v === ref && !(INHERIT.test(p) && this.tagSets(tag, p)) && !held(p)) continue;
+            if (v === ref && !(INHERIT.test(p) && this.tagSets(tag, p)) && !held(p) && !(v === '0px' && /^border-(?:top|right|bottom|left)-width$/.test(p) && has(p.replace('width', 'style')))) continue; // 선 모양만 있고 굵기가 0인 변은 적지 않으면 3px로 되살아난다
             if (v.includes('url(')) v = this.noteUrls(v, p);
             if (v) out.push(`${p}:${v}`);
         }

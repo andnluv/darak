@@ -5,6 +5,7 @@ export const BACKUP_PARTS = [
     ['design', '디자인 · 내 글꼴 · 버튼 · 봇별 테마 · 입력 중 표시 · 탭과 앱 아이콘', ['design', 'userFonts', 'msgButtons', 'composerButtons', 'botThemes', 'typingCards', 'browserTab']],
     ['faces', '인물 프로필 목록', ['faces']],
     ['avatars', '프로필 사진 목록', ['avatars']],
+    ['standing', '스탠딩 목록 · 한마디', ['standing']],
     ['translation', '번역 · 용어집 · 상대별 말투 · 대필', ['translation', 'glossary', 'glossaryPresets', 'ghostwrite']],
     ['local', '한글화 · 화면 번역 결과', ['localization', 'promptTranslation', 'uiTranslation']],
     ['text', '이름 치환 · 조각 프롬프트', ['names', 'snippets']],

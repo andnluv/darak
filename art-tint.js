@@ -9,7 +9,23 @@
 const ART = {
     advent: { base: '#C2586C', hue: 12, maxChroma: .14, light: .05, vars: ['--ah-rl', '--ah-rm', '--ah-rr', '--ah-dorm', '--ah-pil', '--ah-fr', '--ah-win'] },
     xstitch: { base: '#B3232D', hue: 24, maxChroma: 1, light: .14, vars: ['--x-bd', '--x-or', '--x-co', '--x-co2', '--x-co3', '--x-co4', '--x-ln', '--x-nr', '--x-lab', '--x-pat', '--x-needle'] },
+    // all: 색을 가려 옮기지 않고 아래 TONES 표대로 통째로 바꿔 칠한다(ST.exe · 레이스 룸).
+    dotsim: { base: '#C2698F', all: true, light: .1, vars: ['--dw-icons', '--dw-btn', '--dw-pet'] },
+    lace: { base: '#5570BF', all: true, light: .1, vars: ['--dv-room', '--dv-frame', '--dv-lace', '--dv-ribbon', '--dv-charm', '--dv-plaque'] },
     xcard: { base: '#C2302B', hue: 28, maxChroma: 1, light: .1, vars: ['--xc-r', '--xc-ru', '--xc-s'] },
+};
+// 두 도트 테마의 그림은 명암 열한 단계로만 그려져 있다. 컬러칩은 같은 단계의 색으로 하나씩 바꿔 칠한다(어두운 쪽부터). 그래서 팔레트의 명도와 채도가 그대로 나온다.
+const TONES = {
+    // ST.exe
+    '#C2698F': '5A4A55 806A78 A98096 CF8FAE E6A6C2 F2B8D0 F6CADB FAD9E6 FDE7EF FFF4F8 FFFFFF', // 솜사탕
+    '#7A6699': '2D2A45 4A4668 6E6987 8A7BA0 9F8CB0 B29FBC C6B3C8 D7CBD1 E4DCDD F0E8E8 FFFFFF', // 라일락
+    '#5F76C4': '343C5E 4E5A8C 6B7CBE 8CA2E4 A3B9F8 B6CCFE C1D3FE CCDBFD D7E3FC EDF2FB FFFFFF', // 페리윙클
+    '#3F8A68': '28463A 3F6B59 52987A 74C69D 88CFAB 95D5B2 A9DDBF B7E4C7 D8F3DC EDFAEF FFFFFF', // 민트
+    // 레이스 룸
+    '#5570BF': '1F2B57 364A8C 5570BF 7C9AE8 9AB6FB ABC4FF B6CCFE CCDBFD D7E3FC EDF2FB FFFFFF', // 페리윙클
+    '#0077B6': '03045E 023E8A 0077B6 0096C7 00B4D8 48CAE4 90E0EF ADE8F4 CAF0F8 E8F9FC FFFFFF', // 오션
+    '#40916C': '081C15 1B4332 2D6A4F 40916C 52B788 74C69D 95D5B2 B7E4C7 D8F3DC EDFAEF FFFFFF', // 민트
+    '#B9375E': '522E38 602437 8A2846 B9375E E05780 FF7AA2 FF9EBB FFC2D4 FFE0E9 FFF1F5 FFFFFF', // 로즈우드
 };
 const HEX = /^#[0-9a-f]{6}$/i;
 const cache = new Map();
@@ -30,6 +46,26 @@ function rgb(L, a, b) {
 const lch = hex => { const [L, a, b] = oklab(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))); return [L, Math.hypot(a, b), Math.atan2(b, a)]; };
 const fade = (x, from, to) => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return 1 - t * t * (3 - 2 * t); };
 
+/** 색표를 쓰는 PNG의 색표만 바꾼다. 화면(캔버스)을 거치지 않아 브라우저의 색 보정에 흔들리지 않고 바로 끝난다. */
+function repaint(source, base, accent) {
+    const from = TONES[base].split(' '), to = TONES[accent.toUpperCase()]?.split(' '), num = h => parseInt(h, 16);
+    const [, C0, h0] = lch(base), [, C1, h1] = lch(accent), k = Math.min(1.4, C1 / C0), cos = Math.cos(h1 - h0) * k, sin = Math.sin(h1 - h0) * k;
+    // 직접 고른 강조색은 기본 팔레트의 색조를 돌리고 채도를 맞춘다
+    const spin = n => { const [L, a, b] = oklab(n >> 16, n >> 8 & 255, n & 255), [r, g, bl] = rgb(L, a * cos - b * sin, a * sin + b * cos); return r << 16 | g << 8 | bl; };
+    const map = new Map(from.map((h, i) => [num(h), to ? num(to[i]) : spin(num(h))]));
+    const [head, body] = source.split(','), bytes = Uint8Array.from(atob(body), c => c.charCodeAt(0)), view = new DataView(bytes.buffer);
+    for (let at = 8; at < bytes.length;) {
+        const size = view.getUint32(at), end = at + 8 + size;
+        if (view.getUint32(at + 4) === 0x504C5445) { // PLTE
+            for (let i = at + 8; i < end; i += 3) { const v = map.get(bytes[i] << 16 | bytes[i + 1] << 8 | bytes[i + 2]); if (v !== undefined) { bytes[i] = v >> 16; bytes[i + 1] = v >> 8 & 255; bytes[i + 2] = v & 255; } }
+            let crc = -1; for (let i = at + 4; i < end; i++) { crc ^= bytes[i]; for (let n = 0; n < 8; n++) crc = crc & 1 ? crc >>> 1 ^ 0xEDB88320 : crc >>> 1; }
+            view.setUint32(end, ~crc >>> 0); break;
+        }
+        at = end + 4;
+    }
+    let out = ''; for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return `url("${head},${btoa(out)}")`;
+}
 function recolor(data, art, accent) {
     const [L0, C0, h0] = lch(art.base), [L1, C1, h1] = lch(accent);
     const turn = h1 - h0, ratio = Math.min(1.4, C1 / C0), dL = Math.min(art.light, Math.max(-art.light, L1 - L0)), center = art.hue * Math.PI / 180;
@@ -44,6 +80,7 @@ function recolor(data, art, accent) {
     }
 }
 async function paint(source, art, accent) {
+    if (art.all) return repaint(source, art.base, accent);
     const img = new Image(); img.src = source; await img.decode();
     const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
     const g = canvas.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
@@ -94,6 +131,11 @@ export function syncArtTint(theme, accent) {
     wanted = key; clearTimeout(timer);
     if (!key) { clear(); return; }
     if (cache.has(key)) { apply(cache.get(key)); return; }
+    if (ART[theme].all && Object.hasOwn(TONES, accent.toUpperCase())) { // 컬러칩은 기다리지 않고 그 자리에서 바꾼다
+        clear();
+        const art = ART[theme], style = getComputedStyle(document.documentElement), found = art.vars.map(name => style.getPropertyValue(name).trim().match(/^url\(["']?(data:image\/png[^"')]+)["']?\)$/)?.[1]);
+        if (found.every(Boolean)) { const set = found.map((source, i) => [art.vars[i], repaint(source, art.base, accent)]); remember(key, set); apply(set); return; }
+    }
     if (applied.length && !applied[0].startsWith(ART[theme].vars[0].slice(0, 4))) clear();
     // 색을 끌어 고르는 동안에는 멈춘 뒤에 한 번만 칠합니다.
     timer = setTimeout(() => run(key, theme, accent).catch(error => console.warn('[DARAK] 장식 그림 색을 바꾸지 못했습니다', error)), 120);

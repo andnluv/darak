@@ -11,7 +11,7 @@ const AFTER = {
     mukun: '78-themes-v1.17', yuanchuang: '78-themes-v1.17', najeon: '78-themes-v1.17', onebit: '78-themes-v1.17', neon: '78-themes-v1.17', yeobaek: '78-themes-v1.17',
     stamp: '80-reply-pair', journal: '80-reply-pair', mirror: '80-reply-pair', veil: '80-reply-pair', nightcap: '80-reply-pair', xstitch: '80-reply-pair', advent: '80-reply-pair', xcard: '80-reply-pair',
     instant: '80-reply-pair', film: '80-reply-pair', digicam: '80-reply-pair', viewfinder: '80-reply-pair',
-    hkplate: '80-reply-pair', hkprint: '80-reply-pair',
+    hkplate: '80-reply-pair', hkprint: '80-reply-pair', dotsim: '80-reply-pair', lace: '80-reply-pair', circuit: '80-reply-pair', holo: '80-reply-pair',
 };
 const ATTR = 'data-ttk-theme-css', FONT_ATTR = 'data-ttk-theme-font';
 const ENTRY = new URL('./style.css', import.meta.url).pathname;
