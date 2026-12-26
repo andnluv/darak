@@ -9,6 +9,7 @@
 import { toBase64 } from './avatars.js';
 import { confirmAsk } from './dialogs.js';
 import { MOOD_NAMES, MOODS_MAX, cleanMoods, moodName, moodFromFile, pickMood, readMoods, guessMood, hideMoodTags, showMoodTags, moodPrompt } from './standing-mood.js';
+import { StandingDraw, normalizeDraw, LOOK_MAX } from './standing-draw.js';
 
 export const STANDING_MAX = 24, LINES_MAX = 600;
 const PROMPT_KEY = 'darak_standing_mood';
@@ -24,9 +25,10 @@ export function normalizeStanding(raw = {}) {
         const images = (Array.isArray(v?.images) ? v.images : []).filter(i => i && typeof i.id === 'string' && typeof i.url === 'string' && URL_OK.test(i.url)).slice(0, STANDING_MAX)
             .map(i => ({ id: i.id.slice(0, 40), url: i.url.startsWith('/') ? i.url : `/${i.url}`, name: String(i.name || '').slice(0, 40), w: num(i.w, 1, 8000, 1), h: num(i.h, 1, 8000, 2), hx: num(i.hx, 0, 1, .5), fit: normalizeStandFit(i.fit), moods: cleanMoods(i.moods) }));
         const lines = String(v?.lines || '').slice(0, LINES_MAX);
-        if (images.length || lines.trim()) owners[key] = { images, active: images.some(i => i.id === v?.active) ? v.active : images[0]?.id || null, lines };
+        const look = String(v?.look || '').slice(0, LOOK_MAX);
+        if (images.length || lines.trim() || look.trim()) owners[key] = { images, active: images.some(i => i.id === v?.active) ? v.active : images[0]?.id || null, lines, look, seed: num(v?.seed, 0, 2 ** 32, 0) };
     }
-    const m = raw?.mood; return { owners, mood: { on: m?.on !== false, ask: m?.ask !== false, guess: m?.guess !== false } };
+    const m = raw?.mood; return { owners, mood: { on: m?.on !== false, ask: m?.ask !== false, guess: m?.guess !== false }, draw: normalizeDraw(raw?.draw) };
 }
 /** 메시지 번호에 맞는 한마디 한 줄. */
 export const lineAt = (lines, no) => { const l = String(lines || '').split('\n').map(s => s.trim()).filter(Boolean); return l.length ? l[Math.abs(Number(no) || 0) % l.length] : ''; };
@@ -112,7 +114,7 @@ export async function cropAsk(source, title = '스탠딩 자르기') {
 
 export class Standing {
     /** @param {{getSettings:()=>object, save:()=>void, avatars:()=>object, changed:()=>void, active:()=>boolean}} o */
-    constructor({ getSettings, save, avatars, changed, active }) { Object.assign(this, { getSettings, save, avatars, changed, active }); this.moodCache = new WeakMap(); this.shown = new WeakMap(); }
+    constructor({ getSettings, save, avatars, changed, active }) { Object.assign(this, { getSettings, save, avatars, changed, active }); this.moodCache = new WeakMap(); this.shown = new WeakMap(); this.draw = new StandingDraw(this, { dialog, measure }); }
     ctx() { return window.SillyTavern?.getContext?.(); }
     owner(key) { return this.getSettings().owners[key]; }
     list(key) { return this.owner(key)?.images || []; }
@@ -143,10 +145,12 @@ export class Standing {
         let now = tagged ? pickMood(bits.find(b => b.mood)?.mood || readMoods(msg.mes)[0], have) : '';
         return bits.map(b => { const next = b.mood ? pickMood(b.mood, have) : guess && b.text ? guessMood(b.text, have) : ''; if (next) now = next; return now ? this.byMood(key, now, base) : base; });
     }
+    /** 봇이 쓸 수 있는 표정. 자동으로 그리는 중이면 아직 그림이 없는 표정도 쓰게 한다. */
+    askable(key) { const have = this.moodsOf(key); return this.draw.set().auto && this.draw.look(key) && this.draw.command() ? [...new Set([...have, ...MOOD_NAMES])] : have; }
     /** 표정을 등록한 봇에게만 지시문을 붙인다. */
     syncPrompt() {
         const c = this.ctx(); if (!c?.setExtensionPrompt) return; const m = this.mood(), ch = c.characters?.[c.characterId], on = this.handlers && this.active() && m.on && m.ask && ch?.avatar && !c.groupId;
-        try { c.setExtensionPrompt(PROMPT_KEY, on ? moodPrompt(ch.name, this.moodsOf(`char:${ch.avatar}`)) : '', c.extension_prompt_types?.IN_CHAT ?? 1, 1, false, c.extension_prompt_roles?.SYSTEM ?? 0); } catch (e) { console.warn('[DARAK] 표정 표기 지시문 설정 실패', e); }
+        try { c.setExtensionPrompt(PROMPT_KEY, on ? moodPrompt(ch.name, this.askable(`char:${ch.avatar}`)) : '', c.extension_prompt_types?.IN_CHAT ?? 1, 1, false, c.extension_prompt_roles?.SYSTEM ?? 0); } catch (e) { console.warn('[DARAK] 표정 표기 지시문 설정 실패', e); }
     }
     /** 새로 그려진 글에서 표기를 바로 가리고, 표정이 바뀌었으면 장면을 다시 그린다. */
     watch() {
@@ -167,7 +171,7 @@ export class Standing {
     }
     start() {
         if (this.handlers) { this.syncPrompt(); return; } const c = this.ctx(), T = c?.eventTypes || {};
-        this.handlers = [T.USER_MESSAGE_RENDERED, T.CHARACTER_MESSAGE_RENDERED].filter(Boolean).map(t => [t, id => this.stamp(Number(id))]); if (T.CHAT_CHANGED) this.handlers.push([T.CHAT_CHANGED, () => this.syncPrompt()]);
+        this.handlers = [T.USER_MESSAGE_RENDERED, T.CHARACTER_MESSAGE_RENDERED].filter(Boolean).map(t => [t, (id, type) => { this.stamp(Number(id)); if (t === T.CHARACTER_MESSAGE_RENDERED && type !== 'first_message') this.draw.auto(Number(id)); }]); if (T.CHAT_CHANGED) this.handlers.push([T.CHAT_CHANGED, () => this.syncPrompt()]);
         for (const [t, f] of this.handlers) c.eventSource?.on?.(t, f); this.watch(); this.syncPrompt();
     }
     stop() { for (const [t, f] of this.handlers || []) this.ctx()?.eventSource?.removeListener?.(t, f); this.handlers = null; this.eye?.disconnect(); this.eye = null; clearTimeout(this.soon); showMoodTags(); this.syncPrompt(); this.close(); }
@@ -197,16 +201,23 @@ export class Standing {
         }
         if (last) { this.syncPrompt(); this.changed(); } return last;
     }
+    full(key) { return this.list(key).length >= STANDING_MAX; }
+    /** 그린 그림을 목록에 넣는다. 표정만 다른 그림이면 맞춰 둔 크기와 위치를 이어받는다. */
+    async insert(key, canvas, { name, moods }) {
+        if (this.full(key)) { globalThis.toastr?.warning?.(`스탠딩은 ${STANDING_MAX}장까지 둘 수 있습니다.`, '다락방'); return null; }
+        const base = this.defaultOf(key), pic = { id: uid(), name: name.slice(0, 40), fit: { s: 1, x: 0, y: 0 }, moods: cleanMoods(moods), ...await this.put(canvas) }; if (base && Math.abs(base.h / base.w - pic.h / pic.w) < .06 * (base.h / base.w)) pic.fit = { ...base.fit };
+        const o = this.getSettings().owners[key] ||= { images: [], active: null, lines: '', look: '' }; o.images.push(pic); o.active ||= pic.id; this.save(); this.syncPrompt(); this.changed(); return pic;
+    }
     async recut(key, pic) {
         const r = await fetch(pic.url); if (!r.ok) throw Error(`서버 응답 ${r.status}`); const cut = await cropAsk(await r.blob()); if (!cut) return;
         const old = pic.url; Object.assign(pic, await this.put(cut)); this.save(); this.changed(); await this.drop(old);
     }
-    async remove(key, pic) { const o = this.owner(key); if (!o) return; o.images = o.images.filter(i => i !== pic); if (o.active === pic.id) o.active = o.images[0]?.id || null; if (!o.images.length && !o.lines.trim()) delete this.getSettings().owners[key]; this.save(); this.syncPrompt(); this.changed(); await this.drop(pic.url); }
+    async remove(key, pic) { const o = this.owner(key); if (!o) return; o.images = o.images.filter(i => i !== pic); if (o.active === pic.id) o.active = o.images[0]?.id || null; if (!o.images.length && !o.lines.trim() && !o.look?.trim()) delete this.getSettings().owners[key]; this.save(); this.syncPrompt(); this.changed(); await this.drop(pic.url); }
     editLines(key) {
         const d = dialog('한마디', 'ttk-std-says-edit'), text = el('textarea', 'ttk-std-text'); text.value = this.owner(key)?.lines || ''; text.maxLength = LINES_MAX; text.rows = 5; text.placeholder = '오늘은 어디까지 이야기할까?'; text.setAttribute('aria-label', '한마디');
         const close = () => { d.close(); d.remove(); }, head = el('div', 'ttk-std-head'); head.append(el('strong', '', `한마디 · ${this.avatars().ownerLabel(key)}`));
         const foot = el('div', 'ttk-std-row ttk-std-foot'); foot.append(button('취소', close), button('저장', () => {
-            const o = this.getSettings().owners[key] ||= { images: [], active: null, lines: '' }; o.lines = text.value.slice(0, LINES_MAX).trim(); if (!o.images.length && !o.lines) delete this.getSettings().owners[key];
+            const o = this.getSettings().owners[key] ||= { images: [], active: null, lines: '' }; o.lines = text.value.slice(0, LINES_MAX).trim(); if (!o.images.length && !o.lines && !o.look?.trim()) delete this.getSettings().owners[key];
             close(); this.save(); this.changed(); this.renderAll();
         }, 'ttk-std-main'));
         d.append(head, text, el('p', 'ttk-std-note', '여러 줄을 적으면 메시지마다 돌아가며 보이고, 비우면 띄우지 않습니다. 화면에만 보이고 모델에는 전달되지 않습니다.'), foot);
@@ -228,17 +239,17 @@ export class Standing {
         if (this.inline?.isConnected) {
             const c = this.ctx(), ch = c?.characters?.[c?.characterId]?.avatar, pk = this.personaKey(); this.inline.replaceChildren();
             for (const [key, who] of [[ch && `char:${ch}`, '봇'], [pk, '페르소나']]) { const box = el('section', 'ttk-std-owner'); if (key) { box.append(el('h4', '', `${who} · ${this.avatars().ownerLabel(key)}`)); const inner = el('div'); box.append(inner); this.group(inner, key, null); } else box.append(el('p', 'ttk-std-note', who === '봇' ? '채팅을 열면 그 봇의 스탠딩을 여기서 고칠 수 있습니다.' : '선택된 페르소나를 찾지 못했습니다.')); this.inline.append(box); }
-            this.inline.prepend(this.moodBox());
+            this.inline.prepend(this.moodBox(), this.draw.box());
         }
     }
     group(host, key, mesId) {
         host.replaceChildren(); const msg = mesId === null ? null : this.ctx()?.chat?.[mesId], o = this.owner(key), pics = this.list(key), now = msg ? this.pictureOf(msg, key) : this.defaultOf(key);
         const grid = el('div', 'ttk-std-grid');
         for (const p of pics) {
-            const b = el('button', 'ttk-std-pic'); b.type = 'button'; b.setAttribute('aria-pressed', String(p === now)); b.setAttribute('aria-label', p.name || '스탠딩'); const img = el('img'); img.src = p.url; img.alt = ''; img.loading = 'lazy'; b.append(img); if (p.moods.length) b.append(el('span', 'ttk-std-tag', p.moods.join(' · ')));
+            const b = el('button', 'ttk-std-pic'); b.type = 'button'; b.setAttribute('aria-pressed', String(p === now)); b.setAttribute('aria-label', p.name || '스탠딩'); const img = el('img'); img.src = p.url; img.alt = ''; img.loading = 'lazy'; b.append(img); if (p.moods.length) { const tag = el('span', 'ttk-std-tag', p.moods.join(' · ')); for (const k of ['color', '-webkit-text-fill-color']) tag.style.setProperty(k, '#fff', 'important'); b.append(tag); }
             b.addEventListener('click', () => { if (msg) { (msg.extra ||= {}).ttk_standing = { id: p.id, hand: true }; this.ctx().saveChat?.(); if (this.follow !== false && !p.moods.length) o.active = p.id; } else o.active = p.id; this.save(); this.changed(); this.renderAll(); }); grid.append(b);
         }
-        const add = el('label', 'ttk-std-pic ttk-std-add', pics.length ? '+ 추가' : '+ 스탠딩 넣기'), input = el('input'); input.type = 'file'; input.accept = 'image/png,image/webp,image/jpeg,image/avif'; input.multiple = true; input.addEventListener('change', async () => { const pic = await this.add(key, [...input.files]); if (pic && msg) { (msg.extra ||= {}).ttk_standing = { id: pic.id, hand: true }; if (this.follow !== false && !pic.moods.length) this.owner(key).active = pic.id; this.ctx().saveChat?.(); this.save(); this.changed(); } this.renderAll(); }); add.append(input); grid.append(add); host.append(grid);
+        const add = el('label', 'ttk-std-pic ttk-std-add', pics.length ? '+ 추가' : '+ 스탠딩 넣기'), input = el('input'); input.type = 'file'; input.accept = 'image/png,image/webp,image/jpeg,image/avif'; input.multiple = true; input.addEventListener('change', async () => { const pic = await this.add(key, [...input.files]); if (pic && msg) { (msg.extra ||= {}).ttk_standing = { id: pic.id, hand: true }; if (this.follow !== false && !pic.moods.length) this.owner(key).active = pic.id; this.ctx().saveChat?.(); this.save(); this.changed(); } this.renderAll(); }); add.append(input); const draw = el('button', 'ttk-std-pic ttk-std-add', '그리기'); draw.type = 'button'; draw.addEventListener('click', () => this.draw.open(key, msg, pic => { if (msg) { (msg.extra ||= {}).ttk_standing = { id: pic.id, hand: true }; this.ctx().saveChat?.(); this.changed(); } this.renderAll(); })); grid.append(add, draw); host.append(grid);
         if (msg && this.mood().on && this.moodsOf(key).length) {
             const row = el('div', 'ttk-std-auto'), hand = this.moodMode(msg) === 'off', mood = this.moodOf(msg, key);
             row.append(el('span', '', hand ? '이 메시지는 직접 고른 모습입니다.' : mood ? `표정에 맞춰 「${mood}」을 골랐습니다.` : '표정을 찾지 못해 기본 모습입니다.')); if (hand) row.append(button('표정에 맞춰 자동으로', () => { msg.extra.ttk_standing = { id: this.defaultOf(key).id, auto: true }; this.ctx().saveChat?.(); this.changed(); this.renderAll(); })); host.append(row);
