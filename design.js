@@ -424,7 +424,8 @@ export function applyDesign(enabled,raw){
  if(d.theme==='nightcap')root.dataset.ttkNightcap=d.nightcap;else root.removeAttribute('data-ttk-nightcap');
  if(d.replyPair&&d.replyPersonaFirst&&d.photoSize!=='off')root.setAttribute('data-ttk-persona-first','on');else root.removeAttribute('data-ttk-persona-first');
  // v1.17.0: 1비트(흑백/원본)·네온(색수차/원본) 사진 처리. 그 테마일 때만 속성을 둔다.
- syncHiresAvatars(['onebit','stamp','journal','mirror','veil','nightcap','xstitch','advent','xcard','instant','film','digicam','viewfinder','hkplate','hkprint'].includes(d.theme));syncPearlTint(d.theme==='najeon'?p.accent:null);syncArtTint(d.theme,p.accent);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:d.theme==='journal'?d.photoFx.journal:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
+ // v1.29.2: SillyTavern이 메시지에 쓰는 96px 미리보기는 어느 테마에서나 흐려서 원본을 쓴다. 비주얼노벨 테마는 장면이 원본을 따로 쓴다.
+ syncHiresAvatars(d.photoSize!=='off'&&!VN_BOX_THEMES.includes(d.theme));syncPearlTint(d.theme==='najeon'?p.accent:null);syncArtTint(d.theme,p.accent);{const fx=d.theme==='onebit'?d.photoFx.onebit:d.theme==='neon'?d.photoFx.neon:d.theme==='journal'?d.photoFx.journal:null;if(fx)root.dataset.ttkPhotoFx=fx;else root.removeAttribute('data-ttk-photo-fx');}
  // v1.1.0: 지문·대사 서식. 값이 '기본'이면 속성을 두지 않아 기존 화면이 그대로 유지된다.
  const ns=d.narrationStyle,ds=d.dialogueStyle,nw=resolveWeight(d.font,ns.weight),dw=resolveWeight(d.dialogueFont,ds.weight),emph=emphasisOf(d.font,ns.weight);
  const flag=(name,on)=>{if(on)root.setAttribute(name,typeof on==='string'?on:'on');else root.removeAttribute(name);};
