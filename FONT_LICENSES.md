@@ -49,7 +49,8 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 | 검은고딕 (Black Han Sans) — 목판 첩과 티켓 이름 전용 | jsDelivr · `@fontsource/black-han-sans` | `5.3.1` |
 | Reggae One (숫자), Archivo (영문 작은 글자) — 접시와 티켓 · 목판 첩과 티켓 전용 | jsDelivr · `@fontsource/reggae-one`, `@fontsource/archivo` | `5.3.2`, `5.3.1` |
 | 갈무리11 Bold · 갈무리9 — v1.22.0 십자수 이름·날짜 전용 (SIL OFL 1.1) | jsDelivr · npm `galmuri` (제작자 배포) | `2.40.3` |
-| 갈무리11 · 갈무리11 Bold · 갈무리14 — v1.27.0 도트 미연시 · 기판 노벨의 이름과 작은 글자 (SIL OFL 1.1) | jsDelivr · npm `galmuri` (제작자 배포) | `2.40.3` |
+| 갈무리9 · 갈무리11 · 갈무리11 Bold · 갈무리14 — v1.27.0 ST.exe · 레이스 룸 · 바다 신호의 이름과 작은 글자 (SIL OFL 1.1) | jsDelivr · npm `galmuri` (제작자 배포) | `2.40.3` |
+| 검은고딕(Black Han Sans) · Michroma(영문 · 숫자) — v1.27.0 홀로그램 98 전용 (모두 SIL OFL 1.1) | Google Fonts (`fonts.googleapis.com`) | Google Fonts 최신 |
 | 송명(Song Myung) — v1.22.0 어드벤트 하우스 이름 전용, 검은고딕(Black Han Sans) · Great Vibes — v1.22.0 크리스마스 카드 전용 (모두 SIL OFL 1.1) | Google Fonts (`fonts.googleapis.com`) | Google Fonts 최신 |
 
 - 주소는 2026-11-10에 각 저장소의 파일 목록으로 존재를 확인했습니다. v0.23.0에 추가한 11종은 2026-11-25에 jsDelivr 파일 목록(마루 부리는 네이버 CSS)으로 확인했습니다. 11종 모두 OFL이며 웹 사용·임베딩이 허용됩니다. 실제 브라우저 로딩은 사용자 환경에서 확인이 필요합니다.
@@ -110,7 +111,7 @@ v0.3.14부터 이 확장은 **폰트 파일을 하나도 포함하지 않습니�
 | 우아한 세리프 | 디스이즈페어웨이, https://noonnu.cc/font_page/1800 | 미동봉 | 웹사이트·임베딩 사용 가능. 글꼴 파일 판매 금지, 다른 소프트웨어와 배포할 때 출처 표기 권장 |
 | HS봄바람체 3.0 | 토끼네활자공장, https://noonnu.cc/font_page/466 | 미동봉 | 웹사이트·임베딩 사용 가능 |
 | 갈무리9 · 갈무리11 · 갈무리14 | quiple, https://github.com/quiple/galmuri | 미동봉 | SIL OFL 1.1 |
-| Bagel Fat One · 주아 · 구기 · 고딕 A1 · Share Tech Mono · 송명 · 검은고딕 · Great Vibes · 가석체 · Reggae One · Archivo | Google Fonts | 미동봉 | SIL OFL 1.1 |
+| Bagel Fat One · 주아 · 구기 · 고딕 A1 · Share Tech Mono · 송명 · 검은고딕 · Great Vibes · 가석체 · Reggae One · Archivo · Michroma | Google Fonts | 미동봉 | SIL OFL 1.1 |
 | DSEG7 Classic | keshikan, https://github.com/keshikan/DSEG | 미동봉 | SIL OFL 1.1 |
 | Special Elite · Pirata One · Cormorant Garamond | Google Fonts | 미동봉 | Special Elite는 Apache 2.0, 나머지는 SIL OFL 1.1 |
 

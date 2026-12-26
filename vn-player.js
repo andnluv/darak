@@ -52,7 +52,7 @@ let live = null;
 export const closePlayer = () => live?.close();
 /** @param {{from:number, scene:(id:number)=>object|null, save:(id:number)=>boolean, saved:(id:number)=>boolean, name:(id:number)=>string}} o */
 export function openPlayer(o) {
-    closePlayer(); const th = document.documentElement.dataset.ttkTheme, dot = th === 'dotsim', words = dot ? { skip: '넘김', auto: '자동', log: '기록', save: '저장', exit: '나가기' } : { skip: 'SKIP', auto: 'AUTO', log: 'LOG', save: 'SAVE', exit: 'EXIT' };
+    closePlayer(); const th = document.documentElement.dataset.ttkTheme, dot = th === 'dotsim' || th === 'lace', words = dot ? { skip: '넘김', auto: '자동', log: '기록', save: '저장', exit: '나가기' } : { skip: 'SKIP', auto: 'AUTO', log: 'LOG', save: 'SAVE', exit: 'EXIT' };
     const d = el('dialog', 'ttk-vn'), view = el('div', 'ttk-vn-view'), scene = el('div', 'ttk-vn-scene'), mate = el('img', 'ttk-stage-art ttk-stage-mate'), art = el('img', 'ttk-stage-art'), cg = el('img', 'ttk-vn-cg'); art.alt = mate.alt = cg.alt = ''; cg.hidden = true;
     d.setAttribute('aria-label', '전체 화면으로 보기'); scene.append(mate, art, cg); view.append(scene, el('i', 'ttk-stage-rim'));
     const box = el('div', 'ttk-vn-box'), who = el('b', 'ttk-vn-name'), text = el('p', 'ttk-vn-text'), next = el('i', 'ttk-vn-next'), live2 = el('p', 'ttk-vn-sr'); live2.setAttribute('aria-live', 'polite'); text.setAttribute('aria-hidden', 'true'); box.append(who, text, live2, next);

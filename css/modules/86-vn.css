@@ -1,6 +1,6 @@
 /* ==========================================================================
    v1.27.0 — 스탠딩 · 비주얼노벨 테마 공용 (standing.js · vn-stage.js · vn-player.js)
-   색과 배치는 css/themes/dotsim.css, circuit.css에 있습니다. 여기는 두 테마가 같이 쓰는 뼈대와 스탠딩 창입니다.
+   색과 배치는 css/themes/dotsim.css, lace.css, circuit.css, holo.css에 있습니다. 여기는 네 테마가 같이 쓰는 뼈대와 스탠딩 창입니다.
    ========================================================================== */
 /* 스탠딩: 머리 위 여백을 남기고 세운다. 무대보다 작으면 바닥에 붙인다. --sh 높이 비율, --sx·--sy 위치 */
 .ttk-stage-art{image-rendering:auto;position:absolute!important;left:calc(50% + var(--sx,0%));top:calc(max(5%,100% - var(--sh,1) * 100%) + var(--sy,0%));height:calc(var(--sh,1) * 100%)!important;width:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:translateX(-50%);object-fit:contain;pointer-events:none;user-select:none}
@@ -11,19 +11,19 @@
 html[data-ttk-persona-first] [data-pair] .ttk-stage-art:not(.ttk-stage-mate,.ttk-stage-photo){left:calc(67% + var(--sx,0%))}
 html[data-ttk-persona-first] [data-pair] .ttk-stage-mate{left:calc(30% + var(--sx,0%))}
 
-/* 두 테마의 카드 뼈대: 장면 → 책장 → 대사창 */
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes.mes{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:start;justify-items:stretch;gap:0!important;container:ttk-mes/inline-size;isolation:isolate}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > *{grid-column:1!important}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .mesAvatarWrapper{display:none!important}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .ttk-stage{grid-row:1}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .ttk-shelf{grid-row:2}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .mes_block{grid-row:4!important;box-sizing:border-box!important;border-top:0!important;width:auto!important;max-width:none!important;min-width:0!important}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .ttk-now{grid-row:3;box-sizing:border-box;min-width:0;position:relative;z-index:3}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .ttk-now > :is(.ttk-now-eyebrow,.ttk-now-by,.ttk-now-kind,.ttk-now-tok,.ttk-now-tag,.ttk-now-orn){display:none!important}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes .ch_name > .flex-container:first-child{display:none!important}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes .ch_name{margin:0!important}
+/* 네 테마의 카드 뼈대: 장면 → 책장 → 대사창 */
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes.mes{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:start;justify-items:stretch;gap:0!important;isolation:isolate}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > *{grid-column:1!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .mesAvatarWrapper{display:none!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .ttk-stage{grid-row:1}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .ttk-shelf{grid-row:2}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .mes_block{grid-row:4!important;box-sizing:border-box!important;border-top:0!important;width:auto!important;max-width:none!important;min-width:0!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .ttk-now{grid-row:3;box-sizing:border-box;min-width:0;position:relative;z-index:3}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .ttk-now > :is(.ttk-now-eyebrow,.ttk-now-by,.ttk-now-kind,.ttk-now-tok,.ttk-now-tag,.ttk-now-orn){display:none!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ch_name > .flex-container:first-child{display:none!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes .ch_name{margin:0!important}
 /* 저장 버튼이 장면에 있으므로 아래 줄의 책갈피는 장면이 없을 때만 보인다 */
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes:has(> .ttk-stage) .ttk-foot .ttk-bm{display:none!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes:has(> .ttk-stage) .ttk-foot .ttk-bm{display:none!important}
 .ttk-stage{position:relative;box-sizing:border-box;min-width:0}
 .ttk-stage *,.ttk-stage *::before,.ttk-stage *::after,.ttk-vn *,.ttk-vn *::before,.ttk-vn *::after{box-sizing:border-box}
 .ttk-stage button,.ttk-vn button{appearance:none;margin:0;font:inherit;color:inherit;cursor:pointer}
@@ -33,12 +33,12 @@ html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.m
 .ttk-stage-face{image-rendering:auto;background-repeat:no-repeat;overflow:hidden}
 .ttk-stage-rim{position:absolute;pointer-events:none}
 /* 대사창 모양 커스텀. 테마는 --vb(창 색) --vt(글자색) --vm(보조 글자색)을 읽는다 */
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]){--vb:color-mix(in srgb,var(--ttk-vnColor,var(--vn-card)) var(--ttk-vnAlpha,100%),transparent);--vt:var(--ttk-vnText,var(--ttk-text));--vm:var(--ttk-vnMuted,var(--ttk-muted));--vd:var(--ttk-vnTalk,var(--ttk-dialogue));--vn-card:var(--ttk-ai)}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes{--vn-card:var(--ttk-ai);--vb:color-mix(in srgb,var(--ttk-vnColor,var(--vn-card)) var(--ttk-vnAlpha,100%),transparent)}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes[is_user=true]{--vn-card:var(--ttk-user)}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .mes_block{--ttk-text:var(--vt);--ttk-muted:var(--vm);--ttk-dialogue:var(--vd);color:var(--vt)}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes > .mes_block :is(.mes_text,.ttk-tr-text){--ttk-font:var(--ttk-vnFont,var(--vn-body-font));--ttk-dialogueFont:var(--ttk-vnFont,var(--vn-talk-font));color:var(--vt)!important}
-html:is([data-ttk-theme=dotsim],[data-ttk-theme=circuit]) body #chat#chat .mes.mes{--vn-body-font:var(--ttk-font);--vn-talk-font:var(--ttk-dialogueFont)}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]){--vb:color-mix(in srgb,var(--ttk-vnColor,var(--vn-card)) var(--ttk-vnAlpha,100%),transparent);--vt:var(--ttk-vnText,var(--ttk-text));--vm:var(--ttk-vnMuted,var(--ttk-muted));--vd:var(--ttk-vnTalk,var(--ttk-dialogue));--vn-card:var(--ttk-ai)}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes{--vn-card:var(--ttk-ai);--vb:color-mix(in srgb,var(--ttk-vnColor,var(--vn-card)) var(--ttk-vnAlpha,100%),transparent)}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes[is_user=true]{--vn-card:var(--ttk-user)}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .mes_block{--ttk-text:var(--vt);--ttk-muted:var(--vm);--ttk-dialogue:var(--vd);color:var(--vt)}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes > .mes_block :is(.mes_text,.ttk-tr-text){--ttk-font:var(--ttk-vnFont,var(--vn-body-font));--ttk-dialogueFont:var(--ttk-vnFont,var(--vn-talk-font));color:var(--vt)!important}
+html:is([data-ttk-theme=dotsim],[data-ttk-theme=lace],[data-ttk-theme=circuit],[data-ttk-theme=holo]) body #chat#chat .mes.mes{--vn-body-font:var(--ttk-font);--vn-talk-font:var(--ttk-dialogueFont)}
 
 /* 전체 화면 */
 .ttk-vn{box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;outline:0;color:var(--ttk-text);background:var(--ttk-bg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}

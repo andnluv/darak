@@ -5,7 +5,7 @@
  *  to #chat; it never touches SillyTavern's own elements.
  *  v1.26.0: 내가 만든 카드(typing-cards.js)를 골라 두었으면 그 카드를 같은 자리에 대신 띄운다. */
 import {renderTypingCard,clearTypingFonts} from './typing-cards.js';
-const EYEBROW={paper:'NOW WRITING',nocturne:'COMING UP',porcelain:'조판 중',studio:'IN PRODUCTION',mukun:'먹을 가는 중',yuanchuang:'붓을 드는 중',najeon:'자개를 붙이는 중',onebit:'WRITING…',neon:'INCOMING',yeobaek:'붓끝을 고르는 중',stamp:'편지를 쓰는 중',journal:'오려 붙이는 중',mirror:'거울이 비추는 중',veil:'베일을 여미는 중',nightcap:'NOW MIXING',instant:'사진을 현상하는 중',film:'필름을 감는 중',digicam:'사진을 저장하는 중',viewfinder:'초점을 맞추는 중',hkplate:'주문을 받는 중',hkprint:'목판을 찍는 중',advent:'오늘 창문을 여는 중',xstitch:'한 땀씩 놓는 중',xcard:'카드를 쓰는 중',dotsim:'다음 대사를 고르는 중',circuit:'SIGNAL'};
+const EYEBROW={paper:'NOW WRITING',nocturne:'COMING UP',porcelain:'조판 중',studio:'IN PRODUCTION',mukun:'먹을 가는 중',yuanchuang:'붓을 드는 중',najeon:'자개를 붙이는 중',onebit:'WRITING…',neon:'INCOMING',yeobaek:'붓끝을 고르는 중',stamp:'편지를 쓰는 중',journal:'오려 붙이는 중',mirror:'거울이 비추는 중',veil:'베일을 여미는 중',nightcap:'NOW MIXING',instant:'사진을 현상하는 중',film:'필름을 감는 중',digicam:'사진을 저장하는 중',viewfinder:'초점을 맞추는 중',hkplate:'주문을 받는 중',hkprint:'목판을 찍는 중',advent:'오늘 창문을 여는 중',xstitch:'한 땀씩 놓는 중',xcard:'카드를 쓰는 중',dotsim:'다음 대사를 고르는 중',lace:'다음 대사를 고르는 중',circuit:'SIGNAL',holo:'NEXT TRACK'};
 const SKIP=new Set(['quiet','impersonate']);
 let pickCard=()=>null,userPic=()=>'';
 let on=false,node=null,handlers=[],observer=null,failsafe=0;

@@ -31,10 +31,10 @@ export const lineAt = (lines, no) => { const l = String(lines || '').split('\n')
 
 // ---- 놓는 자리 ----
 /** 키가 큰 전신 그림은 얼굴이 작아지지 않게 상반신이 보이는 크기부터 시작한다. 무대 높이에 대한 그림 높이의 비율. */
-// 도트 미연시는 액자가 작아, 머리카락이 옆으로 퍼진 그림도 얼굴이 잘 보이는 크기에서 시작한다.
+// ST.exe는 액자가 작아, 머리카락이 옆으로 퍼진 그림도 얼굴이 잘 보이는 크기에서 시작한다.
 export const baseHeight = (ratio, small = false) => Math.min(1.8, Math.max(small ? 1.36 : .94, .94 + (ratio - 1.15) * .75));
 export function placeArt(node, pic) {
-    const f = pic.fit || { s: 1, x: 0, y: 0 }, h = pic.photo ? 1 : baseHeight(pic.h / pic.w, document.documentElement.dataset.ttkTheme === 'dotsim') * f.s;
+    const f = pic.fit || { s: 1, x: 0, y: 0 }, h = pic.photo ? 1 : baseHeight(pic.h / pic.w, ['dotsim', 'lace'].includes(document.documentElement.dataset.ttkTheme)) * f.s;
     for (const [k, v] of [['--sh', h.toFixed(3)], ['--sf', String(f.s)], ['--sx', `${f.x}%`], ['--sy', `${f.y}%`]]) if (node.style.getPropertyValue(k) !== v) node.style.setProperty(k, v);
     node.classList.toggle('ttk-stage-photo', !!pic.photo);
 }
@@ -44,8 +44,9 @@ export function paintFace(node, pic) {
     const url = `url("${pic.url}")`; if (node.style.backgroundImage !== url) node.style.backgroundImage = url;
     if (pic.photo) { node.style.backgroundSize = 'cover'; node.style.backgroundPosition = 'center 20%'; return; }
     const r = pic.h / pic.w, tall = Math.min(1, Math.max(0, (r - 1.9) / .8)), side = Math.min(1, (.37 - .19 * tall) * r); // 창 한 변 = 그림 너비의 side배. 허벅지까지면 머리가 높이의 3분의 1, 전신이면 6분의 1쯤
-    const kx = 1 / side, ky = r / side, pos = (c, k) => Math.abs(k - 1) < 1e-6 ? 50 : Math.min(100, Math.max(0, (.5 - c * k) / (1 - k) * 100));
-    node.style.backgroundSize = `${kx * 100}% ${ky * 100}%`; node.style.backgroundPosition = `${pos(pic.hx ?? .5, kx)}% 0%`;
+    const kx = 1 / side, pos = (c, k) => Math.abs(k - 1) < 1e-6 ? 50 : Math.min(100, Math.max(0, (.5 - c * k) / (1 - k) * 100));
+    node.style.backgroundSize = `${kx * 100}% auto`; // 높이는 auto: 세로로 긴 창에서도 얼굴이 늘어나지 않는다
+    node.style.backgroundPosition = `${pos(pic.hx ?? .5, kx)}% 0%`;
 }
 
 // ---- 자르기 ----

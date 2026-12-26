@@ -18,7 +18,7 @@ let observer=null,themeObserver=null,timer=null;
 const dirty=new Set();
 const txt=node=>(node?.textContent||'').replace(/\s+/g,' ').trim();
 // v1.17.0 새 테마 5종: 머리 정보를 테마마다 다르게 채운다.
-const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek','stamp','journal','mirror','veil','instant','film','digicam','viewfinder','hkplate','hkprint','xstitch','advent','xcard','dotsim','circuit']);
+const NEW_THEMES=new Set(['mukun','yuanchuang','najeon','onebit','neon','yeobaek','stamp','journal','mirror','veil','instant','film','digicam','viewfinder','hkplate','hkprint','xstitch','advent','xcard','dotsim','lace','circuit','holo']);
 // v1.22.0 카메라 테마: 이름 칸 폭에 맞춰 CSS가 글자 크기를 정하도록, 한 줄로 쓸 때와 두 줄로 나눌 때의 글자 폭(em)을 알려 준다.
 const CAMERA=new Set(['instant','film','digicam','viewfinder']);
 const emOf=s=>[...s].reduce((w,ch)=>w+(ch===' '?.28:/[\u0000-\u024f]/.test(ch)?(/[A-ZMW@%&]/.test(ch)?.76:/[iljtfr.,'|!I1]/.test(ch)?.38:.6):1),0);
@@ -243,7 +243,7 @@ function head(mes){
  if(th!=='hkplate'&&th!=='hkprint')hkHead(mes,'');
  const byline=isUser?(c?.name2?`to ${c.name2}`:''):(c?.name1?`with ${c.name1}`:'');
  const eyebrow=th==='paper'?(isUser?'MY PAGE':'NOW READING'):no===''?'':th==='nocturne'?`S#${no}`:`No. ${no}`;
- stage(mes,th,no,m,time);
+ stage(mes,th,no,m,time,name);
  // v1.21.0 나이트캡: 세 스타일이 같은 칸을 쓰고 CSS가 스타일마다 필요한 칸만 보여 준다.
  // 펍 메뉴판 = ORDER NO.(tag) · DATE(kind) · TIME(meta) · TOKENS(tok) · POUR(by, 봇 답변의 응답 시간).
  if(th==='nightcap'){
@@ -293,6 +293,8 @@ function head(mes){
   if(th==='stamp'){const e=mes.querySelector(':scope > .ttk-now > .ttk-now-tok');if(e&&e.textContent&&!e.firstElementChild)e.replaceChildren(...[...e.textContent].map(ch=>{const i=document.createElement('i');i.textContent=ch;return i;}));}
   // 어드벤트: 창 24개. 메시지 날짜(일)까지 열리고, 그날 창에는 화환이 걸린다. 사진 창의 번호패도 그날 숫자.
   if(th==='advent'){const e=mes.querySelector(':scope > .ttk-now > .ttk-now-tok'),day=m?+m[3]:0;if(e){if(!e.firstElementChild)e.replaceChildren(...Array.from({length:24},(_,k)=>{const i=document.createElement('i');i.textContent=k+1;return i;}));[...e.children].forEach((i,k)=>{const s=k+1===day?'today':k<day?'open':'';if((i.dataset.s||'')!==s)i.dataset.s=s;});}dataSet(box,'ttkDay',day?String(day):'');dataSet(wrap.querySelector(':scope > .ttk-persona-frame'),'ttkDay','♥');}
+  // v1.27.0 비주얼노벨: 이름 폭에 따라 글자 크기를 세 단계로 고른다. 도트 글꼴은 정해진 배수로만 써야 해서 이어지는 크기로 줄이지 않는다.
+  if(VN_THEMES.has(th)){const now=mes.querySelector(':scope > .ttk-now'),w=emOf(name);dataSet(now,'size',w>7.5?'s':w>4.2?'m':'');dataSet(now?.querySelector(':scope > .ttk-now-name'),'t',name);setWave(now,th==='holo'?ctx()?.chat?.[no]?.mes||'':null);}
   // v1.21.0: 사진 칸에 새길 이름·번호와 두 장일 때 짝 이름(베일의 '봇 & 페르소나').
   dataSet(box,'ttkName',name);dataSet(box,'ttkNo',no);
   const mate=wrap.querySelector(':scope > .ttk-persona-frame:not([hidden])')?.dataset.ttkName||'';
@@ -301,13 +303,25 @@ function head(mes){
  }
  nowBlock(mes,{eyebrow,name,by:th==='paper'?byline:'',meta:th==='paper'?[no===''?'':`#${no}`,when].filter(Boolean).join(' · '):when});
 }
+// 메시지를 소리 결로: 글을 80칸으로 나눠 문장이 길수록 높게, 문장이 끝나는 곳은 낮게. 메시지마다 모양이 다르다(홀로그램 98의 이름 밑 줄).
+function waveOf(raw){
+ const t=String(raw||'').replace(/<[^>]*>/g,'').replace(/[*_`#>~]+/g,'').trim(),N=80,env=[];
+ for(const p of t.split(/(?<=[.!?…。？！])|\n+/)){const k=[...p].length;for(let i=0;i<k;i++)env.push(Math.sin((i+.5)/k*Math.PI)**.6*Math.min(1,.34+k/44));}
+ let d='';for(let i=0;i<N;i++){const a=env[Math.floor(i/N*env.length)]||0,c=t.charCodeAt(Math.floor(i/N*t.length))||0,h=Math.max(1,13*a*(.42+(c*37%59)/100));d+=`M${i*10+5} ${(14-h).toFixed(1)}V${(14+h).toFixed(1)}`;}
+ return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 28' preserveAspectRatio='none'><path d='${d}' stroke='#fff' stroke-width='2' vector-effect='non-scaling-stroke'/></svg>`)}")`;
+}
+const waves=new WeakMap();
+function setWave(now,raw){if(!now||(waves.get(now)??null)===raw)return;waves.set(now,raw);if(raw===null)now.style.removeProperty('--ttk-wave');else now.style.setProperty('--ttk-wave',waveOf(raw));}
+const plainText=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/[\s*_`#>~"“”]+/g,'');
 // v1.27.0 비주얼노벨 테마: 메시지 맨 앞에 장면을 둔다. 다른 테마로 바꾸면 치운다.
-function stage(mes,th,no,m,time){
+function stage(mes,th,no,m,time,name){
  const o=VN_THEMES.has(th)&&no!==''?hooks.stage?.(Number(no),mes,th)||null:null;
  if(!o){syncStage(mes,th,null);return;}
  const msg=ctx()?.chat?.[no],ms=hooks.duration?.()&&msg&&!msg.is_user?new Date(msg.gen_finished)-new Date(msg.gen_started):NaN;
  const clock=hhmm(m?m[4]:time),tok=(txt(mes.querySelector('.tokenCounterDisplay')).match(/\d[\d,]*/)||[''])[0].replace(/,/g,'');
- syncStage(mes,th,o,{no,clock,tok,took:Number.isFinite(ms)&&ms>=0?Math.max(1,Math.round(ms/1000)):null},(...a)=>hooks.act?.(...a));
+ // 부호 줄: 이 메시지 글자의 유니코드 값. 꾸밈이지만 메시지마다 실제로 다르다.
+ const code=[...plainText(msg?.mes)].slice(0,24).map(ch=>ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0').slice(-4)).join(' ');
+ syncStage(mes,th,o,{name,code,no,date:m?`${m[1]}.${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',clock,tok,took:Number.isFinite(ms)&&ms>=0?Math.max(1,Math.round(ms/1000)):null},(...a)=>hooks.act?.(...a));
 }
 // 홍콩 두 테마의 머리: 이름 길이(--ttk-nc)에 맞춰 CSS가 글자를 줄이고, 목판 첩은 그림 칸 8개를 orn 안에 둔다.
 const hkMeta=(no,m,clock)=>[no===''?'':`NO.${no}`,m?`${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`:'',clock];
