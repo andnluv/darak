@@ -146,7 +146,7 @@ export class Standing {
         return bits.map(b => { const next = b.mood ? pickMood(b.mood, have) : guess && b.text ? guessMood(b.text, have) : ''; if (next) now = next; return now ? this.byMood(key, now, base) : base; });
     }
     /** 봇이 쓸 수 있는 표정. 자동으로 그리는 중이면 아직 그림이 없는 표정도 쓰게 한다. */
-    askable(key) { const have = this.moodsOf(key); return this.draw.set().auto && this.draw.look(key) && this.draw.command() ? [...new Set([...have, ...MOOD_NAMES])] : have; }
+    askable(key) { const have = this.moodsOf(key); return this.draw.set().auto && this.draw.look(key) && this.draw.ready() ? [...new Set([...have, ...MOOD_NAMES])] : have; }
     /** 표정을 등록한 봇에게만 지시문을 붙인다. */
     syncPrompt() {
         const c = this.ctx(); if (!c?.setExtensionPrompt) return; const m = this.mood(), ch = c.characters?.[c.characterId], on = this.handlers && this.active() && m.on && m.ask && ch?.avatar && !c.groupId;
