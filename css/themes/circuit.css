@@ -124,7 +124,7 @@ html[data-ttk-theme=circuit] .ttk-vn .ttk-stage-face{position:relative;grid-colu
 html[data-ttk-theme=circuit] .ttk-vn .ttk-stage-face::before{content:'';position:absolute;inset:14px calc(50% - 104px);background:radial-gradient(circle,#0000 .7px,#000 1.7px) 0 0/3px 3px;mix-blend-mode:overlay}
 html[data-ttk-theme=circuit] .ttk-vn .ttk-stage-face::after{content:'';position:absolute;inset:14px calc(50% - 104px);background:var(--p);mix-blend-mode:color}
 html[data-ttk-theme=circuit] .ttk-vn :is(.ttk-stage-role,.ttk-stage-deco){display:none}
-html[data-ttk-theme=circuit] .ttk-vn-box{grid-area:box;position:relative;min-height:0;margin:0 0 -1px -1px;padding:70px 26px 34px;border:1px solid var(--ln);background:linear-gradient(var(--vb),var(--vb)),var(--bg);color:var(--vt);font:400 17px/1.9 var(--ttk-vnFont,var(--ttk-font))}
+html[data-ttk-theme=circuit] .ttk-vn-box{grid-area:box;position:relative;min-height:0;margin:0 0 -1px -1px;padding:70px 26px 34px;border:1px solid var(--ln);background:linear-gradient(var(--vb),var(--vb)),var(--bg);color:var(--vt);font:400 calc(17px * var(--ttk-vnSize,1))/1.9 var(--ttk-vnFont,var(--ttk-font))}
 html[data-ttk-theme=circuit] .ttk-vn-box::after{content:'';position:absolute;z-index:5;inset:-4px;pointer-events:none;background:radial-gradient(circle,var(--p) 2.2px,#0000 2.8px) 0 0/7px 7px no-repeat,radial-gradient(circle,var(--p) 2.2px,#0000 2.8px) 100% 0/7px 7px no-repeat,radial-gradient(circle,var(--p) 2.2px,#0000 2.8px) 0 100%/7px 7px no-repeat,radial-gradient(circle,var(--p) 2.2px,#0000 2.8px) 100% 100%/7px 7px no-repeat}
 html[data-ttk-theme=circuit] .ttk-vn-name{position:absolute;left:26px;right:26px;top:16px;color:var(--hi);font:400 30px/36px var(--f14);text-shadow:0 0 9px color-mix(in srgb,var(--p) 80%,#0000)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-ttk-theme=circuit] .ttk-vn-name::before{content:'> ';color:var(--p)}
@@ -138,7 +138,7 @@ html[data-ttk-theme=circuit] .ttk-vn-log{inset:80px calc(clamp(320px,34vw,480px)
 @media(max-width:760px),(max-aspect-ratio:1/1){
  html[data-ttk-theme=circuit] .ttk-vn{grid-template:"side" 42px "view" minmax(0,1fr) "box" 258px "bar" 50px/minmax(0,1fr);padding:16px 16px max(16px,env(safe-area-inset-bottom))}
  html[data-ttk-theme=circuit] .ttk-vn-side{grid-row:1;display:block}html[data-ttk-theme=circuit] .ttk-vn .ttk-stage-no{height:43px;font-size:12px;padding:0 14px}html[data-ttk-theme=circuit] .ttk-vn .ttk-stage-face{display:none}
- html[data-ttk-theme=circuit] .ttk-vn-box{padding:62px 18px 32px;font-size:16px;line-height:1.85}html[data-ttk-theme=circuit] .ttk-vn-name{left:18px;right:18px;top:14px;font:700 24px/32px var(--f11)}html[data-ttk-theme=circuit] .ttk-vn-next{right:18px;bottom:14px}
+ html[data-ttk-theme=circuit] .ttk-vn-box{padding:62px 18px 32px;font-size:calc(16px * var(--ttk-vnSize,1));line-height:1.85}html[data-ttk-theme=circuit] .ttk-vn-name{left:18px;right:18px;top:14px;font:700 24px/32px var(--f11)}html[data-ttk-theme=circuit] .ttk-vn-next{right:18px;bottom:14px}
  html[data-ttk-theme=circuit] .ttk-vn-log{inset:16px 16px 74px;padding:20px 18px}
 }
 html[data-ttk-theme=circuit] #send_form{border:1px solid var(--dim)!important;border-radius:0!important}

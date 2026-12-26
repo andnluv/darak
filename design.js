@@ -300,7 +300,7 @@ export function normalizeDesign(raw={}){
 // v1.27.0: 비주얼노벨 테마의 대사창 모양. 비어 있는 값(null)은 테마 기본을 따른다.
 export const VN_BOX_THEMES=['dotsim','lace','circuit','holo'];
 export const VN_BORDERS=[['theme','테마 기본'],['line','한 줄'],['double','두 줄'],['round','둥근 줄'],['none','없음']];
-export function normalizeVnBox(b){const font=b?.font;return {color:safeHex(b?.color,null),ink:safeHex(b?.ink,null),alpha:Math.round(clamp(b?.alpha,30,100,100)),border:VN_BORDERS.some(([k])=>k===b?.border)?b.border:'theme',font:font&&Object.hasOwn(FONTS,font)?font:null};}
+export function normalizeVnBox(b){const font=b?.font;return {color:safeHex(b?.color,null),ink:safeHex(b?.ink,null),alpha:Math.round(clamp(b?.alpha,30,100,100)),border:VN_BORDERS.some(([k])=>k===b?.border)?b.border:'theme',font:font&&Object.hasOwn(FONTS,font)?font:null,size:Math.round(clamp(b?.size,80,150,100)/5)*5};}
 function normalizeVnBoxes(raw){return Object.fromEntries(VN_BOX_THEMES.map(id=>[id,normalizeVnBox(raw?.[id])]));}
 const mixTo=(hex,to,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-k)+parseInt(to.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('').toUpperCase();
 const ratioOf=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
@@ -316,6 +316,7 @@ export function vnBoxVars(d){
  const on=mixTo(p.bg,own,b.alpha/100);
  if(b.color||b.ink||b.alpha<100){vars.vnText=b.ink||readable(p.text,on,7);vars.vnTalk=readable(talk,on,4.5);vars.vnMuted=readable(p.muted,on,4.5);}
  if(b.font)vars.vnFont=FONTS[b.font].family;
+ if(b.size!==100)vars.vnSize=String(b.size/100);
  return vars;
 }
 export function selectTheme(raw,id){if(!THEMES[id])return normalizeDesign(raw);return normalizeDesign({...normalizeDesign(raw),theme:id});}
