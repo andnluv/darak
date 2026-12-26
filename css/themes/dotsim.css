@@ -126,3 +126,4 @@ html[data-ttk-theme=dotsim] .ttk-vn .ttk-stage-rim::after{right:80px}
  html[data-ttk-theme=dotsim] .ttk-vn-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}html[data-ttk-theme=dotsim] .ttk-vn-bar button{height:42px;letter-spacing:0}
  html[data-ttk-theme=dotsim] .ttk-vn-log{inset:14px}
 }
+html[data-ttk-theme=dotsim] body #chat#chat .mes.mes{--bk-bg:var(--win);--bk-ln:var(--ln);--bk-font:400 12px/1 var(--f11);--bk-r:4px;--bk-fx:var(--edge)}

@@ -131,3 +131,5 @@ html[data-ttk-theme=lace] .ttk-vn-log b{color:var(--dv-line);font:400 12px/1.4 v
  html[data-ttk-theme=lace] .ttk-vn-bar button::before,html[data-ttk-theme=lace] .ttk-vn-bar::after{content:none}
  html[data-ttk-theme=lace] .ttk-vn-log{inset:20px 16px 80px;padding:22px 20px}
 }
+html[data-ttk-theme=lace] body #chat#chat .mes.mes{--bk-bg:var(--dv-paper);--bk-ln:var(--dv-ink);--bk-ink:var(--dv-ink);--bk-font:400 12px/1 var(--dv-f11);--bk-fx:inset 0 0 0 1px #fff}
+html[data-ttk-theme=lace] .ttk-stage-menu button[data-act=save][aria-pressed=true]{background:var(--dv-line)!important;color:#fff!important}

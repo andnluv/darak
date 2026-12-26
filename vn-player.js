@@ -2,7 +2,7 @@
  *
  * 화면에 그려진 글(번역을 켰으면 번역문)을 읽어 나눌 뿐, 채팅은 바꾸지 않습니다. 메시지에 든 그림은 장면을 가득 채우는 한 컷으로 보여 줍니다.
  */
-import { setArt, setFace } from './vn-stage.js';
+import { setArt, setFace, VN_PARTNER } from './vn-stage.js';
 
 const SPEED = 26, AUTO_BASE = 1100, AUTO_CHAR = 62, LIMIT = 150;
 /** 대사창에 들어가는 글자 수. 창 높이는 고정이고(늘었다 줄면 장면과 인물 크기가 따라 흔들린다) 글을 그만큼씩 나눈다. 글꼴마다 폭이 달라서, 이 메시지의 글을 실제 글꼴로 재어 정한다. */
@@ -67,20 +67,24 @@ export function cutText(text, limit = LIMIT) {
     });
     flush(); return out;
 }
+// 화면에서 숨긴 표기([이름], [날씨:비])는 글에서 빼고, 표정 표기는 토막에 달아 둔다.
+const HIDDEN = '.ttk-ftag,.ttk-wtag', MARK = /\uE000([^\uE001]*)\uE001/;
+const wordsOf = n => { if (n.nodeType === 3) return n.nodeValue; if (n.nodeType !== 1 || n.matches(HIDDEN)) return ''; if (n.matches('.ttk-etag')) return n.dataset.mood ? `\uE000${n.dataset.mood}\uE001` : ''; let t = ''; for (const c of n.childNodes) t += wordsOf(c); return t; };
 const hostOf = mes => mes.querySelector('.ttk-tr-text') || mes.querySelector('.mes_text');
 /** 메시지 하나를 토막으로. 상태창(코드·표)과 접힌 칸은 건너뛴다. */
 export function cutMessage(mes, limit = LIMIT, fits = null) {
     const host = hostOf(mes), out = []; if (!host) return out;
     const cut = (t, n) => cutText(t, n).flatMap(b => !fits || n <= 24 || fits(b.text) ? [b] : cut(b.text, Math.max(24, Math.floor(Math.min(n, b.text.length) * .86))).map(x => ({ text: x.text, say: b.say })));
     const image = i => { const src = i.currentSrc || i.getAttribute('src'); if (src && !i.closest('.ttk-face') && (i.naturalWidth || 200) > 96) out.push({ cg: src }); };
+    let mood = '';
     const walk = node => {
-        let loose = ''; const flush = () => { out.push(...cut(loose, limit)); loose = ''; };
+        let loose = ''; const flush = () => { loose.split(MARK).forEach((t, k) => { if (k % 2) mood = t; else for (const b of cut(t, limit)) { if (mood) { b.mood = mood; mood = ''; } out.push(b); } }); loose = ''; };
         for (const n of node.childNodes) {
             if (n.nodeType === 3) { loose += n.nodeValue; continue; } if (n.nodeType !== 1) continue;
-            if (n.matches('pre,table,details,iframe,style,script,button,textarea,.ttk-face,.ttk-ftag,.mes_edit_buttons')) { flush(); continue; }
+            if (n.matches('pre,table,details,iframe,style,script,button,textarea,.ttk-face,.mes_edit_buttons')) { flush(); continue; }
             if (n.tagName === 'IMG') { flush(); image(n); continue; } if (n.tagName === 'BR') { flush(); continue; }
             if (n.matches('p,div,li,ul,ol,blockquote,section,article,h1,h2,h3,h4,h5,h6') || n.querySelector('img,br')) { flush(); walk(n); continue; }
-            loose += n.textContent;
+            loose += wordsOf(n);
         }
         flush();
     };
@@ -91,7 +95,7 @@ let live = null;
 export const closePlayer = () => live?.close();
 /** @param {{from:number, scene:(id:number)=>object|null, save:(id:number)=>boolean, saved:(id:number)=>boolean, name:(id:number)=>string}} o */
 export function openPlayer(o) {
-    closePlayer(); const th = document.documentElement.dataset.ttkTheme, dot = th === 'dotsim' || th === 'lace', words = dot ? { skip: '넘김', auto: '자동', log: '기록', save: '저장', exit: '나가기' } : { skip: 'SKIP', auto: 'AUTO', log: 'LOG', save: 'SAVE', exit: 'EXIT' };
+    closePlayer(); const th = document.documentElement.dataset.ttkTheme, dot = th === 'dotsim' || th === 'lace', words = dot ? { skip: '넘김', auto: '자동', log: '기록', save: '저장', saved: '저장됨', exit: '나가기' } : { skip: 'SKIP', auto: 'AUTO', log: 'LOG', save: 'SAVE', saved: 'SAVED', exit: 'EXIT' };
     const d = el('dialog', 'ttk-vn'), view = el('div', 'ttk-vn-view'), scene = el('div', 'ttk-vn-scene'), mate = el('img', 'ttk-stage-art ttk-stage-mate'), art = el('img', 'ttk-stage-art'), cg = el('img', 'ttk-vn-cg'); art.alt = mate.alt = cg.alt = ''; cg.hidden = true;
     d.setAttribute('aria-label', '전체 화면으로 보기'); scene.append(mate, art, cg); view.append(scene, el('i', 'ttk-stage-rim'));
     const box = el('div', 'ttk-vn-box'), who = el('b', 'ttk-vn-name'), text = el('p', 'ttk-vn-text'), next = el('i', 'ttk-vn-next'), live2 = el('p', 'ttk-vn-sr'); live2.setAttribute('aria-live', 'polite'); text.setAttribute('aria-hidden', 'true'); box.append(who, text, live2, next);
@@ -100,13 +104,14 @@ export function openPlayer(o) {
     for (const [k, label, aria] of [['skip', words.skip, '다음 메시지로'], ['auto', words.auto, '자동으로 넘기기'], ['log', words.log, '지나온 대사 보기'], ['save', words.save, '책갈피에 저장'], ['exit', words.exit, '전체 화면 닫기']]) { const b = el('button', '', label); b.type = 'button'; b.setAttribute('aria-label', aria); keys[k] = b; bar.append(b); }
     d.append(view, side, box, bar, log);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, order = () => [...document.querySelectorAll('#chat .mes')].filter(m => m.getAttribute('is_system') !== 'true').map(m => Number(m.getAttribute('mesid'))).filter(n => n >= o.from);
-    let id = null, bits = [], at = -1, typing = null, wait = null, auto = false, ended = false; const seen = [];
+    let id = null, bits = [], poses = null, scenes = null, at = -1, typing = null, wait = null, auto = false, ended = false; const seen = [];
     const stopTimers = () => { clearInterval(typing); typing = null; clearTimeout(wait); wait = null; };
     const settle = () => { stopTimers(); const b = bits[at]; if (b && !b.cg) text.textContent = b.text; next.hidden = false; if (auto && !ended) wait = setTimeout(() => step(1), AUTO_BASE + (b?.text?.length || 20) * AUTO_CHAR); };
-    const dress = () => { const s = o.scene(id); if (!s) return; d.toggleAttribute('data-pair', !!s.mate); d.dataset.me = String(s.me); setArt(art, s.main); setArt(mate, s.mate); setFace(face, s.face); role.textContent = s.role; no.textContent = `No.${id}`; keys.save.setAttribute('aria-pressed', String(o.saved(id))); };
-    const enter = (n, last = false) => { id = n; const mes = document.querySelector(`#chat .mes[mesid="${n}"]`); bits = []; if (mes) { const room = roomOf(box, text, hostOf(mes)?.textContent || ''); bits = cutMessage(mes, room.limit, room.fits); room.done(); } at = last ? bits.length - 1 : 0; dress(); };
+    const pose = still => { const p = poses?.[at]; if (!p || !scenes) return; const was = art.dataset.k; setArt(art, p); if (!still && was && was !== art.dataset.k && !calm) art.animate?.([{ opacity: .25 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); if (!VN_PARTNER.has(th)) setFace(face, p); };
+    const dress = () => { const s = scenes = o.scene(id); if (!s) return; d.toggleAttribute('data-pair', !!s.mate); d.dataset.me = String(s.me); setArt(art, s.main); setArt(mate, s.mate); setFace(face, s.face); role.textContent = s.role; no.textContent = `No.${id}`; mark(o.saved(id)); };
+    const enter = (n, last = false) => { id = n; const mes = document.querySelector(`#chat .mes[mesid="${n}"]`); bits = []; if (mes) { const room = roomOf(box, text, hostOf(mes) ? wordsOf(hostOf(mes)).replace(/\uE000[^\uE001]*\uE001/g, '') : ''); bits = cutMessage(mes, room.limit, room.fits); room.done(); } at = last ? bits.length - 1 : 0; poses = o.poses?.(n, bits) || null; for (const u of new Set((poses || []).map(p => p.url))) new Image().src = u; dress(); pose(true); };
     const show = (instant = false) => {
-        stopTimers(); ended = false; d.removeAttribute('data-end'); const b = bits[at]; cg.hidden = !b.cg; if (b.cg) { cg.src = b.cg; box.style.visibility = 'hidden'; next.hidden = false; settle(); return; } box.style.visibility = '';
+        stopTimers(); ended = false; d.removeAttribute('data-end'); pose(); const b = bits[at]; cg.hidden = !b.cg; if (b.cg) { cg.src = b.cg; box.style.visibility = 'hidden'; next.hidden = false; settle(); return; } box.style.visibility = '';
         d.dataset.say = String(b.say); const name = o.name(id); who.textContent = b.say ? name : ''; who.hidden = !b.say; live2.textContent = (b.say ? `${name}: ` : '') + b.text;
         if (!instant && !seen.some(x => x.id === id && x.at === at)) seen.push({ id, at, name: b.say ? name : '', text: b.text });
         if (instant || calm) { settle(); return; } next.hidden = true; const chars = [...b.text]; let i = 0; text.textContent = ''; typing = setInterval(() => { i++; text.textContent = chars.slice(0, i).join(''); if (i >= chars.length) settle(); }, SPEED);
@@ -118,13 +123,14 @@ export function openPlayer(o) {
         else if (ended) { ended = false; show(true); return; }
         if (!skip && at + n >= 0 && at + n < bits.length) { at += n; show(n < 0); return; }
         const list = order(), i = list.indexOf(id) + (n > 0 ? 1 : -1);
-        for (let j = i; j >= 0 && j < list.length; j += n > 0 ? 1 : -1) { const was = [id, bits, at]; enter(list[j], n < 0 && !skip); if (bits.length) { show(n < 0); return; } [id, bits, at] = was; }
+        for (let j = i; j >= 0 && j < list.length; j += n > 0 ? 1 : -1) { const was = [id, bits, at, poses, scenes]; enter(list[j], n < 0 && !skip); if (bits.length) { show(n < 0); return; } [id, bits, at, poses, scenes] = was; dress(); pose(true); }
         if (n > 0) finish();
     }
+    const mark = on => { keys.save.setAttribute('aria-pressed', String(on)); keys.save.textContent = on ? words.saved : words.save; };
     const setAuto = on => { auto = on; keys.auto.setAttribute('aria-pressed', String(on)); if (!on) clearTimeout(wait); else if (!typing) settle(); };
     const openLog = on => { log.hidden = !on; keys.log.setAttribute('aria-pressed', String(on)); if (!on) return; setAuto(false); log.replaceChildren(...seen.map(x => { const p = el('p'); if (x.name) p.append(el('b', '', x.name)); p.append(el('span', '', x.text)); return p; })); log.scrollTop = log.scrollHeight; };
     function close() { stopTimers(); live = null; d.close(); d.remove(); document.querySelector(`#chat .mes[mesid="${id}"] .ttk-stage [data-act=play]`)?.focus({ preventScroll: true }); if (id !== o.from) document.querySelector(`#chat .mes[mesid="${id}"]`)?.scrollIntoView({ block: 'start' }); }
-    keys.skip.addEventListener('click', () => step(1, true)); keys.auto.addEventListener('click', () => setAuto(!auto)); keys.log.addEventListener('click', () => openLog(log.hidden)); keys.save.addEventListener('click', () => keys.save.setAttribute('aria-pressed', String(o.save(id)))); keys.exit.addEventListener('click', close);
+    keys.skip.addEventListener('click', () => step(1, true)); keys.auto.addEventListener('click', () => setAuto(!auto)); keys.log.addEventListener('click', () => openLog(log.hidden)); keys.save.addEventListener('click', () => mark(o.save(id))); keys.exit.addEventListener('click', close);
     // 누른 버튼에 초점이 남으면 Enter와 스페이스가 그 버튼을 다시 누르므로, 손가락·마우스로 눌렀을 때는 화면으로 돌려준다.
     bar.addEventListener('click', e => { if (e.detail && live) d.focus({ preventScroll: true }); });
     keys.auto.setAttribute('aria-pressed', 'false'); keys.log.setAttribute('aria-pressed', 'false');
