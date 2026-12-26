@@ -16,11 +16,11 @@ function backdrop(d, w, h) {
     return { c, share: near / edge.length };
 }
 
-/** @param {HTMLCanvasElement} canvas @param {number} strength 0~100, 클수록 더 지운다 @returns {{canvas:HTMLCanvasElement, ok:boolean, why?:string}} */
+/** @param {HTMLCanvasElement} canvas @param {number} strength 0~100, 클수록 더 지운다 @returns {{canvas:HTMLCanvasElement, ok:boolean, clear?:boolean, why?:string}} */
 export function cutBackdrop(canvas, strength = 50) {
     const w = canvas.width, h = canvas.height, n = w * h, out = document.createElement('canvas'); out.width = w; out.height = h;
     const g = out.getContext('2d', { willReadFrequently: true }); g.drawImage(canvas, 0, 0); const img = g.getImageData(0, 0, w, h), d = img.data, bg = backdrop(d, w, h);
-    { let clear = 0; for (let i = 3; i < d.length; i += 64) if (d[i] < 24) clear++; if (clear > d.length / 64 * .12) return { canvas: out, ok: true }; } // 이미 투명한 그림
+    { let clear = 0; for (let i = 3; i < d.length; i += 64) if (d[i] < 24) clear++; if (clear > d.length / 64 * .12) { for (let i = 3; i < d.length; i += 4) if (d[i] < 12) d[i] = 0; g.putImageData(img, 0, 0); return { canvas: out, ok: true, clear: true }; } } // 이미 투명한 그림: 옅은 얼룩만 걷어 낸다
     if (!bg || bg.share < .5) return { canvas: out, ok: false, why: '배경이 한 가지 색이 아니어서 지우지 못했습니다.' };
     const [kr, kg, kb] = bg.c, key = kg > kr && kg > kb ? 1 : kb > kr && kb > kg ? 2 : 0, ko = key === 1 ? Math.max(kr, kb) : key === 2 ? Math.max(kr, kg) : 0, kv = key === 1 ? kg : kb, chroma = key > 0 && kv - ko > 55, bias = (strength - 50) / 50;
     const amount = new Float32Array(n); // 1 = 배경 그대로, 0 = 인물

@@ -6,7 +6,7 @@ const el = (tag, cls = '', text = '') => { const n = document.createElement(tag)
 
 /** @param {{section:HTMLElement, design:()=>object, changed:()=>void, standing:object, withHex:Function, btn:Function}} o @returns {{nodes:HTMLElement[], paint:()=>void}} */
 export function buildVnPanel({ section, design, changed, standing, withHex, btn }) {
-    const { entry, sub, now } = subPanel({ section, title: '스탠딩 · 대사창', note: '장면에 세울 그림과 한마디, 대사창 색 · 투명도 · 글꼴 · 테두리', searchable: true, onOpen: () => { standing.renderAll(); paint(); } });
+    const { entry, sub, now } = subPanel({ section, title: '스탠딩 · 대사창', note: '장면에 세울 그림과 한마디, 대사창 색 · 투명도 · 테두리, 전체 화면 글꼴', searchable: true, onOpen: () => { standing.renderAll(); paint(); } });
     const box = () => design().vnBox[design().theme], set = patch => { const d = design(); d.vnBox[d.theme] = normalizeVnBox({ ...d.vnBox[d.theme], ...patch }); paint(); changed(); };
     const stand = el('div', 'ttk-std-inline'); sub.append(stand, el('p', 'ttk-note', '스탠딩은 서버에 바로 올라가므로 이 창에서 「취소」해도 남습니다. 메시지 하나만 다른 모습으로 바꾸려면 그 메시지의 「모습」 버튼을 누르세요.')); standing.mountInline(stand);
     const shape = el('div', 'ttk-vn-shape'); shape.append(el('strong', '', '대사창 모양'));
@@ -22,7 +22,7 @@ export function buildVnPanel({ section, design, changed, standing, withHex, btn 
     const borderRow = el('div', 'ttk-field ttk-photo-row'), seg = el('div', 'ttk-seg'), buttons = {}; borderRow.append(el('strong', '', '창 테두리')); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '창 테두리');
     for (const [v, label] of VN_BORDERS) { const b = el('button', 'ttk-seg-btn', label); b.type = 'button'; b.addEventListener('click', () => set({ border: v })); buttons[v] = b; seg.append(b); } borderRow.append(seg); shape.append(borderRow);
     paints.push(() => { for (const [v, b] of Object.entries(buttons)) b.setAttribute('aria-pressed', String(box().border === v)); });
-    const fontRow = el('label', 'ttk-field'), font = el('select'); fontRow.append(el('strong', '', '대사창 글꼴'), font); font.setAttribute('aria-label', '대사창 글꼴'); shape.append(fontRow);
+    const fontRow = el('label', 'ttk-field'), font = el('select'); fontRow.append(el('strong', '', '전체 화면 글꼴'), font, el('small', 'ttk-note', '전체 화면으로 볼 때만 쓰입니다. 평소 채팅은 「본문 글꼴」을 따릅니다.')); font.setAttribute('aria-label', '전체 화면 글꼴'); shape.append(fontRow);
     const fill = () => { font.replaceChildren(new Option('본문 글꼴과 같게 (기본)', '')); for (const [k, label] of Object.entries(FONT_GROUPS)) { const g = el('optgroup'); g.label = label; for (const [id, f] of Object.entries(FONTS)) if (f.category === k) g.append(new Option(f.name, id)); if (g.children.length) font.append(g); } };
     font.addEventListener('change', () => set({ font: font.value || null })); paints.push(() => { fill(); font.value = box().font || ''; });
     const acts = el('div', 'ttk-actions'); acts.append(btn('대사창 모양 처음으로', () => { const d = design(); d.vnBox[d.theme] = normalizeVnBox(); paint(); changed(); })); shape.append(acts); sub.append(shape);
