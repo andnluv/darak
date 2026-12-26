@@ -121,6 +121,15 @@ html[data-ttk-theme=holo] .ttk-vn-log{inset:44px calc(clamp(320px,34vw,480px) + 
  html[data-ttk-theme=holo] .ttk-vn-box{padding:68px 2px 30px;font-size:calc(16px * var(--ttk-vnSize,1));line-height:1.85}html[data-ttk-theme=holo] .ttk-vn-name{top:14px;font-size:36px}html[data-ttk-theme=holo] .ttk-vn-bar{gap:6px}
  html[data-ttk-theme=holo] .ttk-vn-log{inset:20px 18px 84px;padding:22px 20px}
 }
+/* 가로로 눕힌 휴대폰: 높이가 모자라 글 칸이 사라지지 않게 왼쪽에 장면, 오른쪽에 대사와 버튼을 둔다. */
+@media(max-height:600px) and (min-aspect-ratio:1/1){
+ html[data-ttk-theme=holo] .ttk-vn{grid-template:"view box" minmax(0,1fr) "view bar" 40px/minmax(0,10fr) minmax(0,11fr);gap:8px 24px;padding:26px max(26px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))}
+ html[data-ttk-theme=holo] .ttk-vn-side{display:none}
+ html[data-ttk-theme=holo] .ttk-vn-box{padding:58px 2px 26px;font-size:calc(16px * var(--ttk-vnSize,1));line-height:1.8}
+ html[data-ttk-theme=holo] .ttk-vn-name{top:4px;font-size:36px}
+ html[data-ttk-theme=holo] .ttk-vn-bar{gap:6px}html[data-ttk-theme=holo] .ttk-vn-bar button{font-size:10px}
+ html[data-ttk-theme=holo] .ttk-vn-log{inset:20px 20px calc(max(26px,env(safe-area-inset-bottom)) + 48px);padding:22px 20px}
+}
 html[data-ttk-theme=holo] #send_form{border:1px solid var(--ln)!important;border-radius:14px!important}
 @media(prefers-reduced-motion:reduce){html[data-ttk-theme=holo] .ttk-stage-rim{animation:none}}
 html[data-ttk-theme=holo][data-ttk-vn-narrow] .mes.mes.mes .ttk-stage-view{margin:0 6px 22px 0}html[data-ttk-theme=holo][data-ttk-vn-narrow] .mes.mes.mes .ttk-stage-no{margin-right:6px}

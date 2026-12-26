@@ -131,5 +131,17 @@ html[data-ttk-theme=lace] .ttk-vn-log b{color:var(--dv-line);font:400 12px/1.4 v
  html[data-ttk-theme=lace] .ttk-vn-bar button::before,html[data-ttk-theme=lace] .ttk-vn-bar::after{content:none}
  html[data-ttk-theme=lace] .ttk-vn-log{inset:20px 16px 80px;padding:22px 20px}
 }
+/* 가로로 눕힌 휴대폰: 높이가 모자라 글 칸이 사라지지 않게 왼쪽에 장면, 오른쪽에 대사와 버튼을 둔다. */
+@media(max-height:600px) and (min-aspect-ratio:1/1){
+ html[data-ttk-theme=lace] .ttk-vn{grid-template:"view box" minmax(0,1fr) "view bar" 40px/minmax(0,10fr) minmax(0,11fr);gap:8px 18px;padding:34px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ html[data-ttk-theme=lace] .ttk-vn-side{display:none}
+ html[data-ttk-theme=lace] .ttk-vn-view{margin-bottom:0}
+ html[data-ttk-theme=lace] .ttk-vn-box{width:100%;height:auto;margin:0;padding:42px 36px 34px;font-size:calc(16px * var(--ttk-vnSize,1));line-height:1.7}
+ html[data-ttk-theme=lace] .ttk-vn-name{left:22px;top:-20px;padding:7px 18px 8px;font:700 24px/28px var(--dv-f11)}
+ html[data-ttk-theme=lace] .ttk-vn-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0}
+ html[data-ttk-theme=lace] .ttk-vn-bar button{height:40px;padding:0;letter-spacing:0;text-align:center}
+ html[data-ttk-theme=lace] .ttk-vn-bar button::before,html[data-ttk-theme=lace] .ttk-vn-bar::after{content:none}
+ html[data-ttk-theme=lace] .ttk-vn-log{inset:14px 14px calc(max(16px,env(safe-area-inset-bottom)) + 48px)}
+}
 html[data-ttk-theme=lace] body #chat#chat .mes.mes{--bk-bg:var(--dv-paper);--bk-ln:var(--dv-ink);--bk-ink:var(--dv-ink);--bk-font:400 12px/1 var(--dv-f11);--bk-fx:inset 0 0 0 1px #fff}
 html[data-ttk-theme=lace] .ttk-stage-menu button[data-act=save][aria-pressed=true]{background:var(--dv-line)!important;color:#fff!important}
