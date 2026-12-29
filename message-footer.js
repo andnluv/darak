@@ -203,7 +203,8 @@ function replyDetails(mes,wrap,id){
   const label='응답 '+duration;
   if(time.textContent!==label)time.textContent=label;
  }else time?.remove();
- const photo=reply&&hooks.persona?.(Number(id));
+ // 비주얼노벨은 장면 안에서 두 번째 인물을 처리한다. 일반 테마에서 남은 사진 틀도 아래에서 치운다.
+ const photo=reply&&!VN_THEMES.has(theme())&&hooks.persona?.(Number(id));
  let frame=wrap.querySelector(':scope > .ttk-persona-frame');
  if(!photo||!wrap.querySelector(':scope > .avatar img')){frame?.remove();return;}
  if(frame?.dataset.source===photo.url&&frame.dataset.original===photo.original){dataSet(frame,'ttkName',photo.name||'');dataSet(frame,'ttkNo',id);return;}
