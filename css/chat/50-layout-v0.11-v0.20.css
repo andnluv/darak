@@ -336,6 +336,8 @@ html[data-ttk-theme] body #chat#chat .mes .ttk-shelf-toggle:hover{filter:brightn
 html[data-ttk-theme] body #chat#chat :is(.mes_reasoning_details,.mes_reasoning_header,.mes_reasoning_header_block,.mes_reasoning_summary,summary.mes_reasoning_summary,.mes_reasoning),
 html[data-ttk-theme] body #chat#chat :is(.mes_reasoning_header,.mes_reasoning_summary,summary.mes_reasoning_summary):is(:hover,:focus-visible,:active){background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 html[data-ttk-theme] body #chat#chat .mes_reasoning_details{margin:0 0 .6em}
+/* 사유 영역의 오른쪽 여백을 없앴으므로 버튼 줄의 음수 여백도 함께 없앤다. */
+html[data-ttk-theme] #chat .mes_reasoning_details > .mes_reasoning_summary{margin-right:0}
 html[data-ttk-theme] body #chat#chat :is(.mes_reasoning_header,.mes_reasoning_summary,summary.mes_reasoning_summary){padding-left:0!important;padding-right:0!important;color:var(--ttk-muted)!important}
 html[data-ttk-theme] body #chat#chat :is(.mes_reasoning_header,.mes_reasoning_summary) :is(h4,span,.mes_reasoning_header_title,.mes_reasoning_arrow,svg,i,.fa-solid,.fa-regular){color:var(--ttk-muted)!important}
 html[data-ttk-theme] body #chat#chat .mes_reasoning{padding-left:0!important;padding-right:0!important}
