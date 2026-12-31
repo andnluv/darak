@@ -59,7 +59,7 @@ function withHex(color,label){const box=el('span','ttk-color-pair');const hex=el
 
 const KEY='darak';
 const LEGACY_KEY='tavern_toolkit_independent'; // 이전 이름의 설정 키 — 첫 실행 때 한 번 옮겨 옵니다.
-const VERSION = '1.29.4';
+const VERSION = '1.29.5';
 const SELF_FOLDER=decodeURIComponent(new URL(import.meta.url).pathname.split('/third-party/')[1]?.split('/')[0]||'');
 const DEFAULT_MODULES={design:true,localization:true,translation:false,qr:false,inventory:false,ghostwrite:false,optimization:false,avatars:false,faces:false,themeImages:false,gallery:false,weather:false,cssDrawer:false,names:false,snippets:false,pages:false};
 let settings,save,promptTranslator,uiTranslator,messageTranslator,ghostwriter,qrVault,inventory,optimizer,avatars,faces,themeImages,gallery,weather,cssDrawer,names,snippets,pages,typingCards,browserTab,standing,conflictToastShown=false,settingsWindow,committed,ctxRef,hold=false,pending=false,inWindow=false;
@@ -545,6 +545,8 @@ function build(){
  {const row=el('label','ttk-slider ttk-opt-distance');const line=el('span','ttk-slider-label');const out=el('output','',`화면 ${O().distance}개`);line.append(el('strong','','건너뛰기 시작 거리'),out);const input=el('input');input.type='range';Object.assign(input,{min:OFFSCREEN_DISTANCE.min,max:OFFSCREEN_DISTANCE.max,step:1,value:O().distance});input.addEventListener('input',()=>{O().distance=clampDistance(input.value);out.textContent=`화면 ${O().distance}개`;});input.addEventListener('change',()=>{O().distance=clampDistance(input.value);optChanged();});row.append(line,input,el('small','ttk-note','화면 위아래로 이만큼 떨어진 메시지부터 건너뜁니다. 크게 하면 빠르게 스크롤할 때 빈 자리가 덜 보이고, 작게 하면 더 가볍습니다. 기본은 2입니다.'));optBody.append(row);}
  optRow('블러·그림자 효과 끄기','배경 흐림(blur)과 글자·상자 그림자를 끕니다. 모바일에서 부담이 큰 효과입니다.','effects');
  optRow('입력할 때 화면 확대 방지','입력칸 글자를 16px 이상으로 맞춰 iOS가 입력할 때 화면을 확대하지 않게 합니다.','zoom');
+ optRow('요술봉 메뉴 잘림 방지 (모바일)','긴 글 입력 중에도 요술봉 메뉴의 높이와 위치를 화면 안에 맞추고, 모든 항목을 스크롤로 볼 수 있게 합니다. 입력창의 크기는 그대로 유지하며 PC에는 적용하지 않습니다.','wandMenu');
+ optRow('장문 입력창 높이 조절 (모바일)','긴 글은 화면에 보이는 높이의 약 40%까지 자동으로 늘고 그 이상은 입력창 안에서 스크롤합니다. 짧은 글의 높이와 PC 동작은 그대로 유지합니다.','longInput');
  optRow('애니메이션 줄이기','전환·움직임 효과를 없앱니다. 로딩 표시 회전은 유지합니다. 화면이 딱딱하게 느껴질 수 있어 기본은 꺼짐입니다.','motion');
  optBody.append(el('p','ttk-note','함께 보면 좋은 SillyTavern 설정: 사용자 설정의 "불러올 메시지 수"를 50~100으로 두면 긴 채팅을 여는 속도가 가장 크게 좋아집니다. 이 값은 다락방이 바꾸지 않습니다.'));
  body.append(optPanel);

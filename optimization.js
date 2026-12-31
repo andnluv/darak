@@ -1,10 +1,13 @@
 /** DARAK — 모바일 최적화.
  *
- * Independent of every other module: it imports nothing from them and works with all of them off.
+ * Independent of every other feature module; works with all of them off.
  * It only sets a marker on <html> (data-ttk-opt) that style.css keys its rules on, plus image
  * hints on chat messages. No SillyTavern setting is changed.
  */
-export const DEFAULT_OPTIMIZATION = Object.freeze({ scope: 'mobile', effects: true, offscreen: true, motion: false, zoom: true, distance: 2 });
+import { WandMenuFit } from './wand-menu-fit.js';
+import { MobileInputHeight } from './mobile-input-height.js';
+
+export const DEFAULT_OPTIMIZATION = Object.freeze({ scope: 'mobile', effects: true, offscreen: true, motion: false, zoom: true, wandMenu: true, longInput: true, distance: 2 });
 /** v1.8.0: 화면 밖 메시지 건너뛰기를 시작하는 거리(화면 높이의 몇 배). */
 export const OFFSCREEN_DISTANCE = Object.freeze({ min: 1, max: 5 });
 export function clampDistance(v) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(OFFSCREEN_DISTANCE.max, Math.max(OFFSCREEN_DISTANCE.min, n)) : DEFAULT_OPTIMIZATION.distance; }
@@ -16,6 +19,8 @@ export function normalizeOptimization(raw = {}) {
         offscreen: r.offscreen !== false,
         motion: r.motion === true,
         zoom: r.zoom !== false,
+        wandMenu: r.wandMenu !== false,
+        longInput: r.longInput !== false,
         distance: r.distance === undefined ? DEFAULT_OPTIMIZATION.distance : clampDistance(r.distance),
     };
 }
@@ -27,6 +32,8 @@ export class MobileOptimizer {
         // SillyTavern's own mobile layout starts at 1000px; touch-first devices count as mobile at any width.
         this.media = window.matchMedia('(max-width: 1000px), (pointer: coarse)');
         this.onMedia = () => this.apply();
+        this.wandMenu = new WandMenuFit();
+        this.longInput = new MobileInputHeight();
     }
     isMobile() { return this.media.matches; }
     active() { return this.enabled && (this.getSettings().scope === 'always' || this.isMobile()); }
@@ -39,6 +46,10 @@ export class MobileOptimizer {
     }
     apply() {
         const s = this.getSettings(), on = this.active();
+        if (this.enabled && this.isMobile() && s.wandMenu !== false) this.wandMenu.start();
+        else this.wandMenu.stop();
+        if (this.enabled && this.isMobile() && s.longInput !== false) this.longInput.start();
+        else this.longInput.stop();
         const flags = on ? FLAGS.filter(f => s[f]) : [];
         if (flags.length) document.documentElement.dataset.ttkOpt = flags.join(' '); else delete document.documentElement.dataset.ttkOpt;
         this.disconnect();

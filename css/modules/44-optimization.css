@@ -23,3 +23,28 @@ html[data-ttk-opt~=motion] *::after {animation-duration:.001ms!important;animati
 /* zoom — iOS Safari zooms the page when a focused field is smaller than 16px. */
 html[data-ttk-opt~=zoom] :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]):not([type=submit])) {font-size:max(16px,1em)!important}
 #ttk-panel .ttk-opt-state:empty {display:none}
+
+/* Mobile wand menu: bounds-only override. Native menu and Popper remain intact otherwise. */
+#extensionsMenu {
+  --ttk-wand-safe-top:env(safe-area-inset-top,0px);
+  --ttk-wand-safe-right:env(safe-area-inset-right,0px);
+  --ttk-wand-safe-bottom:env(safe-area-inset-bottom,0px);
+  --ttk-wand-safe-left:env(safe-area-inset-left,0px);
+}
+#extensionsMenu.ttk-wand-fit {
+  position:fixed!important;
+  top:var(--ttk-wand-top)!important;
+  left:var(--ttk-wand-left)!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  max-height:var(--ttk-wand-maxh)!important;
+  max-width:var(--ttk-wand-maxw)!important;
+  box-sizing:border-box!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+}
+
+/* Preserve the native field-sizing/textarea editing; cap only the mobile draft's maximum height. */
+#send_textarea.ttk-long-input-fit {max-height:var(--ttk-long-input-maxh)!important}
+#send_textarea.ttk-long-input-fit:not(:placeholder-shown) {overflow-y:auto!important}
